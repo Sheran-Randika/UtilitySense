@@ -1,0 +1,6 @@
+node_modules
+dist
+mysql-data
+.env
+test-results
+playwright-report
