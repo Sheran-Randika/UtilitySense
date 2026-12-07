@@ -10,7 +10,7 @@ Initially tailored for **Sri Lankan residential households** (CEB / EDL, LECO, a
 
 ## Core Capabilities
 
-- **Interactive Landing Showcase (`/` / `/welcome`)**: Live Sri Lankan PUCSL & NWSDB bill estimator with 60/180 kWh slab-cliff alerts, interactive household preview profiles, on-device e-bill/SMS extraction demo, utility priority poll, FAQ accordion, and browser-local customer inquiry form.
+- **Interactive Landing Showcase (`/` / `/welcome`)**: Live Sri Lankan PUCSL & NWSDB bill estimator with 60/180 kWh slab-cliff alerts, on-device e-bill/SMS extraction sandbox, utility priority poll, FAQ accordion, and browser-local customer inquiry form.
 - **Personalized Dashboard & Date-Range Filtering**: Current cycle expenses, estimated next bills (electricity & water), budget pace, outstanding balances, day-normalized period comparisons, interactive charts, and explicit provenance labels (`Official Bill`, `Actual Meter`, `Estimated`, `Forecast`).
 - **Electricity & Water Bill Management + Local Bill/Meter OCR**: Full billing breakdown (energy/usage, fixed/service, sewerage, SSCL 2.5% / VAT 18%, arrears, adjustments), partial payments, receipt/bill image & PDF attachments (up to 5 MB stored locally), client-side **Tesseract.js WASM OCR** bill & meter photo scanning with automatic field extraction (plus E-Bill/SMS text paste) and a mandatory **Editable Confirmation Screen**, search, and filters.
 - **Electrical Appliance & Water Activity Inventories**: 26 appliance preset categories + 16 water activity categories, 6 electricity calculation modes (rated hours, duty cycle, measured average, per-cycle, measured daily, annual label), standby energy separation without double-counting, flow calibration calculator, and room-level breakdowns.
@@ -20,7 +20,24 @@ Initially tailored for **Sri Lankan residential households** (CEB / EDL, LECO, a
 - **Reconciliation, Smart Insights & Forecasting**: Explains *why* bills increased by separating daily usage changes, cycle duration, tariff slab jumps, fixed charges, and arrears — while guarding against blaming unexplained variances on theft or confirmed leaks.
 - **What-If Savings Simulator & Replacement Payback Planner**: Real-time sliders using full household tariff math without touching real inventory until explicitly applied.
 - **Water Leak Detection Assistant**: Controlled zero-use meter difference test (`L/hour`, monthly loss, NWSDB cost impact) with practical EPA WaterSense fixture checks.
-- **Offline-First PWA + Login-Free Personalization + Optional Pro Sync**: Full JSON export/restore, isolated Demo Mode, anonymous device-local personalization (`deviceId`, focus priority, insight dismissal), `/pricing` tier showcase & local Preview Mode, installable PWA shell, and optional Supabase Auth + RLS-protected `subscriptions` & cloud backups (`supabase/schema.sql`).
+- **Authenticated MySQL Persistence & Offline PWA**: Express 5 + MySQL 9 backend (`backend/server.mjs`, `backend/db.mjs`, `backend/schema.sql`) with `scrypt` authentication, SHA-256 session tokens, multi-device MySQL synchronization, JSON/CSV/PDF exports, local IndexedDB offline cache, and `/pricing` account tiers.
+
+---
+
+## Project Layout
+
+```text
+backend/
+  db.mjs          # MySQL pool, .env/.env.local loader, local MySQL auto-start & schema init
+  schema.sql      # MySQL schema (18 tables)
+  server.mjs      # Express REST API (:4000) + static frontend serving for production
+  dev.mjs         # Launches backend (:4000) and frontend (:3000) together
+frontend/
+  public/         # PWA icons & static assets
+  src/            # React UI, calculation engines, Dexie store, unit tests
+  index.html      # Vite HTML entry
+tests/e2e/        # Playwright end-to-end verification tests
+```
 
 ---
 
@@ -36,17 +53,17 @@ Initially tailored for **Sri Lankan residential households** (CEB / EDL, LECO, a
 # Install dependencies
 npm install
 
-# Start local MySQL + Express API + Vite dev server together (saves directly to MySQL)
-npm run dev:mysql
-
-# Initialize/verify MySQL database & 17 tables cleanly
-npm run db:init
-
-# Start frontend-only offline mode (IndexedDB)
+# Start Backend API (:4000) + Frontend (:3000) together in development
 npm run dev
 
-# Start MySQL backend API server standalone (port 4000)
-npm run server
+# Start only the Backend Express + MySQL API (port 4000)
+npm run backend
+
+# Start only the Frontend Vite dev server (port 3000)
+npm run frontend
+
+# Initialize/verify MySQL database & 18 tables
+npm run db:init
 
 # Run TypeScript type check
 npm run lint
@@ -54,21 +71,17 @@ npm run lint
 # Run unit & integration tests (Vitest)
 npm run test
 
-# Build production bundle & PWA service worker
+# Build frontend into dist/ & run single-server production mode (port 4000)
 npm run build
-
-# Preview production build
-npm run preview
+npm start
 
 # Run Playwright end-to-end tests
 npx playwright test
 ```
 
-### Optional Cloud Sync Environment Variables
-UtilitySense works 100% locally without any API keys or backend. To enable optional Supabase sync:
-1. Copy `.env.example` to `.env`.
-2. Provide `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (never place a `service_role` key in frontend env files).
-3. Execute `supabase/schema.sql` in your Supabase SQL editor to create RLS-protected tables.
+### MySQL Environment Configuration
+1. Copy `.env.example` to `.env` or `.env.local` and adjust `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, and `API_PORT` if needed (defaults match `127.0.0.1:3306/utilitysense`).
+2. Initialize/verify the MySQL database schema (`npm run db:init`) and launch the full stack with `npm run dev`.
 
 ---
 

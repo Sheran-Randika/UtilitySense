@@ -27,6 +27,8 @@ function makeApiProxy(): Record<string, ProxyOptions> {
 }
 
 export default defineConfig({
+  root: path.resolve(__dirname, "frontend"),
+  envDir: __dirname,
   plugins: [
     react(),
     VitePWA({
@@ -86,13 +88,19 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src")
+      "@": path.resolve(__dirname, "frontend/src")
     }
   },
+  build: {
+    outDir: path.resolve(__dirname, "dist"),
+    emptyOutDir: true
+  },
   server: {
+    port: 3000,
     proxy: makeApiProxy()
   },
   preview: {
+    port: 3000,
     proxy: makeApiProxy()
   }
 });

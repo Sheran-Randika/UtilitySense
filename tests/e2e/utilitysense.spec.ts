@@ -1,10 +1,65 @@
 import { test, expect } from "@playwright/test";
+// @ts-ignore JS module helper for cleaning E2E rows from MySQL
+import { closeMysqlPool, getMysqlPool } from "../../backend/db.mjs";
+
+async function registerMySqlAccountInUi(page: import("@playwright/test").Page, displayName: string, email: string) {
+  await page.getByLabel("Full Name *").fill(displayName);
+  await page.getByLabel("Email *").fill(email);
+  await page.getByLabel(/Password \(min 6 chars\)/i).fill("Password123!");
+  await page.getByRole("button", { name: /Create Account & Enter/i }).click();
+}
 
 test.describe("UtilitySense End-to-End Verification", () => {
+  test.afterAll(async () => {
+    try {
+      const pool = getMysqlPool();
+      const [users] = (await pool.query(
+        "SELECT id FROM users WHERE email LIKE '%@utilitysense.test'"
+      )) as [Array<{ id: string }>, unknown];
+      const userIds = users.map((u) => u.id);
+      if (userIds.length > 0) {
+        const bundleKeys = userIds.map((id) => `user:${id}`);
+        await pool.query("DELETE FROM user_sessions WHERE user_id IN (?)", [userIds]);
+        await pool.query("DELETE FROM household_sync_bundles WHERE bundle_key IN (?)", [bundleKeys]);
+        await pool.query("DELETE FROM user_profiles WHERE id IN (?)", [userIds]);
+        await pool.query("DELETE FROM users WHERE id IN (?)", [userIds]);
+      }
+
+      const [hhs] = (await pool.query(
+        "SELECT id FROM households WHERE name IN ('Colombo Test Home', 'QA Multi-Route Home')"
+      )) as [Array<{ id: string }>, unknown];
+      const hhIds = hhs.map((h) => h.id);
+      if (hhIds.length > 0) {
+        const childTables = [
+          "leak_tests",
+          "consumption_events",
+          "budgets",
+          "water_activities",
+          "appliances",
+          "payments",
+          "bills",
+          "meter_readings",
+          "meters",
+          "utility_accounts",
+          "rooms",
+          "household_members"
+        ];
+        for (const tbl of childTables) {
+          await pool.query(`DELETE FROM ${tbl} WHERE household_id IN (?)`, [hhIds]);
+        }
+        await pool.query("DELETE FROM households WHERE id IN (?)", [hhIds]);
+      }
+
+      await pool.query("DELETE FROM customer_inquiries WHERE name = 'Test Customer'");
+    } finally {
+      await closeMysqlPool();
+    }
+  });
+
   test("Full core user journey: Onboarding -> Bill -> Appliance -> Water Activity -> Meter -> Payment -> Simulator -> Persistence", async ({
     page,
     context
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -18,22 +73,35 @@ test.describe("UtilitySense End-to-End Verification", () => {
     ).toBeVisible();
 
     // Verify interactive customer features on Landing Page
-    await page.getByRole("button", { name: /High-AC Residence/i }).click();
     await page.getByRole("button", { name: "185 kWh", exact: true }).click();
     await expect(page.getByText(/Above 180 kWh Cliff Detected/i)).toBeVisible();
 
-    await page.getByRole("button", { name: /LECO e-Bill SMS/i }).click();
+    await page
+      .locator("#landing-ocr-text")
+      .fill("LECO e-Bill Notice\nAccount: 2290184712\nUnits Consumed: 120 kWh\nTotal Payable: 4500.00");
     await expect(page.getByText("Detected: LECO")).toBeVisible();
 
     await page.getByRole("button", { name: /Air conditioners & cooling bills/i }).click();
     await expect(page.getByText("Recommended Next Action")).toBeVisible();
 
-    await page.getByLabel("Your Name *").fill("Nimal Perera");
+    await page.getByLabel("Your Name *").fill("Test Customer");
     await page.getByLabel("Message or Utility Question *").fill("Interested in solar net-metering tariff tracking.");
     await page.getByRole("button", { name: /Submit Inquiry/i }).click();
     await expect(page.getByText(/Saved Local Inquiries \(1\)/i)).toBeVisible();
 
-    await page.getByRole("button", { name: /Start Free Setup/i }).first().click();
+    // Visiting /dashboard before signing in redirects to /login
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: /Sign in to UtilitySense/i })).toBeVisible();
+    await page.getByRole("button", { name: /Landing Page/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    // Sign Up / Create Account link opens /login?tab=register & registers real MySQL user
+    await page.getByRole("button", { name: /Create Free Account/i }).first().click();
+    await expect(page).toHaveURL(/\/login\?tab=register/);
+
+    const journeyEmail = `e2e_journey_${Date.now()}_${testInfo.project.name.replace(/\W+/g, "")}@utilitysense.test`;
+    await registerMySqlAccountInUi(page, "E2E Journey User", journeyEmail);
     await expect(page).toHaveURL(/\/onboarding/);
     await expect(page.getByRole("heading", { name: /Welcome to UtilitySense/i })).toBeVisible();
 
@@ -53,7 +121,7 @@ test.describe("UtilitySense End-to-End Verification", () => {
     await page.getByRole("button", { name: /Save & Start Tracking/i }).click();
 
     // Redirected to Dashboard
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("heading", { name: /Colombo Test Home/i })).toBeVisible();
 
     // 2. Scan Bill / Extract Details Confirmation -> Save Electricity Bill (1000 -> 1180 = 180 kWh)
@@ -120,20 +188,25 @@ test.describe("UtilitySense End-to-End Verification", () => {
     await expect(page.getByRole("heading", { name: /What-If Savings Simulator/i })).toBeVisible();
     await page.getByRole("button", { name: /Efficient Showerhead/i }).click();
 
-    // 9. Verify Offline Persistence after hard reload & offline context
+    // 9. Verify Offline Persistence after hard reload & offline context + `/` stays Landing Page
     await page.reload();
     await expect(page.getByRole("heading", { name: /What-If Savings Simulator/i })).toBeVisible();
     await context.setOffline(true);
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: /Colombo Test Home/i })).toBeVisible();
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /Know where every kWh and litre goes/i })
+    ).toBeVisible();
     await context.setOffline(false);
 
-    // Verify Pricing Developer Preview Mode & Anonymous Personalization
+    // Verify Pricing Page Plans & Account Security
     await page.goto("/pricing");
-    await expect(page.getByRole("heading", { name: /Start without login/i })).toBeVisible();
-    await page.getByRole("button", { name: "Preview Pro", exact: true }).click();
-    await expect(page.getByText(/Current active tier: UtilitySense Pro/i)).toBeVisible();
-    await page.getByRole("button", { name: "Free Local", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /Transparent plans for single homes/i })).toBeVisible();
+    await expect(page.getByText(/Current Account Plan & Limits/i)).toBeVisible();
+    await page.getByRole("button", { name: /Upgrade to UtilitySense Pro/i }).click();
+    await expect(page.getByRole("heading", { name: /Activate UtilitySense Pro/i })).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
 
     await page.goto("/insights");
     const dismissBtn = page.getByRole("button", { name: /Dismiss/i }).first();
@@ -146,23 +219,30 @@ test.describe("UtilitySense End-to-End Verification", () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test("Demo Mode + Multi-Viewport Overflow, Dark Mode, Touch Targets, and All 30 Routes Check", async ({
+  test("Authenticated MySQL Account + Multi-Viewport Overflow, Dark Mode, Touch Targets, and All 30 Routes Check", async ({
     page
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
 
-    await page.goto("/onboarding");
-    await page.getByRole("button", { name: /Try Demo Mode/i }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: /Perera Residence \(Demo\)/i })).toBeVisible();
+    await page.goto("/login?tab=register");
+    const routesEmail = `e2e_routes_${Date.now()}_${testInfo.project.name.replace(/\W+/g, "")}@utilitysense.test`;
+    await registerMySqlAccountInUi(page, "E2E Routes User", routesEmail);
+    await expect(page).toHaveURL(/\/onboarding/);
+    await page.getByLabel("Household Name *").fill("QA Multi-Route Home");
+    await page.getByRole("button", { name: /Continue/i }).click();
+    await page.getByRole("button", { name: /Continue/i }).click();
+    await page.getByRole("button", { name: /Save & Start Tracking/i }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("heading", { name: /QA Multi-Route Home/i })).toBeVisible();
+    await expect(page.locator("aside").getByText("Landing Showcase")).toHaveCount(0);
 
     const widths = [320, 360, 390, 430, 768, 1024, 1440];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
-      for (const path of ["/", "/welcome", "/pricing"]) {
+      for (const path of ["/", "/login", "/dashboard", "/pricing"]) {
         await page.goto(path);
         const hasOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -170,13 +250,13 @@ test.describe("UtilitySense End-to-End Verification", () => {
         expect(hasOverflow, `Horizontal overflow on ${path} at width ${width}px`).toBe(false);
       }
     }
-    await page.goto("/");
+    await page.goto("/dashboard");
 
     // Check mobile bottom navigation & quick-add sheet at 390px
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Quick Actions" })).toBeVisible();
-    await expect(page.getByText("Add electricity bill")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("Add electricity bill")).toBeVisible();
     await page.getByRole("button", { name: "Close dialog" }).click();
 
     // Verify Dark mode toggle
@@ -215,7 +295,9 @@ test.describe("UtilitySense End-to-End Verification", () => {
       "/settings/backup",
       "/settings/app",
       "/help",
-      "/welcome",
+      "/",
+      "/dashboard",
+      "/login",
       "/pricing"
     ];
     for (const route of routes) {
@@ -227,12 +309,13 @@ test.describe("UtilitySense End-to-End Verification", () => {
       expect(hasOverflow, `Overflow on route ${route}`).toBe(false);
     }
 
-    // Verify Pricing Developer Preview Mode & Anonymous Personalization
+    // Verify Pricing Page Plans & Account Security
     await page.goto("/pricing");
-    await expect(page.getByRole("heading", { name: /Start without login/i })).toBeVisible();
-    await page.getByRole("button", { name: "Preview Pro", exact: true }).click();
-    await expect(page.getByText(/Current active tier: UtilitySense Pro/i)).toBeVisible();
-    await page.getByRole("button", { name: "Free Local", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /Transparent plans for single homes/i })).toBeVisible();
+    await expect(page.getByText(/Current Account Plan & Limits/i)).toBeVisible();
+    await page.getByRole("button", { name: /Upgrade to UtilitySense Pro/i }).click();
+    await expect(page.getByRole("heading", { name: /Activate UtilitySense Pro/i })).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
 
     await page.goto("/insights");
     const dismissBtn = page.getByRole("button", { name: /Dismiss/i }).first();

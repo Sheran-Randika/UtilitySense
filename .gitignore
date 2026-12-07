@@ -2,5 +2,6 @@ node_modules
 dist
 mysql-data
 .env
+.env.local
 test-results
 playwright-report
