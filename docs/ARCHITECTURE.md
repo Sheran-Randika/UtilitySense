@@ -2,15 +2,13 @@
 
 ## Layer Breakdown
 
-```
-backend/
-  db.mjs              # MySQL connection pool, .env/.env.local loader, auto-start & schema init
-  schema.sql          # MySQL schema (18 tables)
-  server.mjs          # Express 5 REST API (:4000) & single-server production SPA host
-  dev.mjs             # Development launcher (starts backend :4000 + frontend :3000)
+```text
+scripts/
+  init-neon.mjs       # CLI schema initializer (`npm run db:init`)
 
-frontend/src/
-  components/         # Reusable shadcn/ui primitives & common UI wrappers (CommonUI.tsx)
+src/
+  app/                # Next.js 15 App Router routes, root layout, manifest & /api/* route handlers
+  components/         # Reusable shadcn/ui primitives, AppBootProvider & ScanExtractModal
   config/             # Verified default PUCSL/NWSDB tariff versions & preset libraries
   database/           # Dexie.js IndexedDB schema (v1) & reference system config seeding
   engines/            # Pure, framework-agnostic calculation & analytics engines (fully unit-tested)
@@ -27,18 +25,20 @@ frontend/src/
     leakDetection.ts
   hooks/              # Reactive Dexie live-query + memoized engine orchestration (useHouseholdData)
   layouts/            # Responsive AppLayout (Desktop collapsible sidebar + Mobile 5-tab bar & Add sheet)
+  lib/                # Server helpers: Neon Postgres pool + 18-table DDL, scrypt/bearer auth, Cloudinary signing
   locales/            # Translation dictionaries for English (en), Sinhala (si), and Tamil (ta)
-  pages/              # All 30+ functional routes covering onboarding, CRUD, analytics, tools & settings
   repositories/       # Storage abstraction (IStorageRepository -> DexieStorageRepository)
-  services/           # Client services (MySQL sync & auth API client, OCR parser)
-  store/              # Zustand persisted UI preferences (theme, locale, active household, date range)
+  services/           # Client services: backendSync (Neon API), cloudinaryClient, ocrParser, entitlements
+  store/              # Zustand persisted UI preferences (theme, locale, active household, date range, session)
   tests/              # Vitest calculation & IndexedDB persistence test suite
-  types/              # Strict TypeScript domain models for all 25+ database entities
+  types/              # Strict TypeScript domain models for all database entities
   utils/              # Currency/number formatting & Asia/Colombo calendar-safe date helpers
+  views/              # Client screen implementations mounted by App Router page wrappers
 ```
 
-## Storage & Offline-First Design
-- **MySQL Backend Persistence (`backend/schema.sql`, `backend/server.mjs`, `backend/db.mjs`)**: Express 5 + `mysql2` API (`backend/server.mjs` on port `4000`, proxied via `/api` during dev or serving `dist/` directly via `npm start`) provides `scrypt` account registration/authentication (`users`, `user_sessions`) and transactional persistence across 18 MySQL tables inside database `utilitysense`.
-- **Automatic Sync & Offline Cache (`frontend/src/services/mysqlSync.ts`)**: Once authenticated, Dexie table hooks automatically push changes inside transactional SQL batches to MySQL while preserving local IndexedDB (`UtilitySenseDB`) caching for offline PWA availability.
-- **Repository Abstraction**: `frontend/src/repositories/storageAdapter.ts` exposes `exportFullBundle()`, `importBundle()`, and `clearAllHouseholdData()`.
-- **Account Plans & Entitlements**: `frontend/src/services/entitlements.ts` enforces Free vs. Pro/Family property quotas cleanly per signed-in account.
+## Storage, Cloud Sync & Media Architecture
+- **Neon PostgreSQL Serverless Backend (`src/lib/neon.ts`, `src/lib/schema.sql`, `src/app/api/*`)**: Node runtime Next.js Route Handlers backed by `@neondatabase/serverless` (`DATABASE_URL`) provide `scrypt` account registration/login (`users`, `user_sessions`) and transactional scoped batch sync across all 18 Postgres tables.
+- **Cloudinary Signed Attachments (`src/lib/cloudinary.ts`, `src/app/api/cloudinary/*`, `src/services/cloudinaryClient.ts`)**: Authenticated users request short-lived server signatures for direct Cloudinary uploads (`utilitysense/<userId>`) and clean up deleted bill/meter proofs via `/api/cloudinary/delete`; falls back cleanly to local data URLs when Cloudinary environment variables are not set.
+- **Automatic Sync & Offline Cache (`src/services/backendSync.ts`)**: Once authenticated, Dexie table hooks automatically debounce and push changes cleanly to `/api/sync/push` while maintaining local IndexedDB (`UtilitySenseDB`) caching.
+- **Repository Abstraction**: `src/repositories/storageAdapter.ts` exposes `exportFullBundle()`, `importBundle()`, and `clearAllHouseholdData()`.
+- **Account Plans & Entitlements**: `src/services/entitlements.ts` enforces Free vs. Pro/Family property quotas per signed-in account.

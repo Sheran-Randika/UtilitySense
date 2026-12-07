@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4000",
+    baseURL: "http://127.0.0.1:3100",
     trace: "on-first-retry"
   },
   projects: [
@@ -22,9 +22,9 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: "npm start",
-    url: "http://127.0.0.1:4000/api/health",
-    reuseExistingServer: !process.env.CI,
+    command: "npm run start -- -H 127.0.0.1 -p 3100",
+    url: "http://127.0.0.1:3100",
+    reuseExistingServer: false,
     timeout: 60000
   }
 });

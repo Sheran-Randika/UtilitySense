@@ -4,14 +4,14 @@ import path from "path";
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./frontend/src")
+      "@": path.resolve(__dirname, "./src")
     }
   },
   test: {
     globals: true,
     environment: "jsdom",
-    setupFiles: ["./frontend/src/tests/setup.ts"],
-    include: ["frontend/src/tests/**/*.test.ts", "frontend/src/tests/**/*.test.tsx"],
+    setupFiles: ["./src/tests/setup.ts"],
+    include: ["src/tests/**/*.test.ts", "src/tests/**/*.test.tsx"],
     exclude: ["tests/e2e/**", "node_modules/**"]
   }
 });
