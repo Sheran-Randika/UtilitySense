@@ -15,7 +15,7 @@ import {
   Sparkles,
   AlertTriangle,
   ArrowRight,
-  Plus
+  Plus,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -30,12 +30,24 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
-  Legend
+  Legend,
 } from "recharts";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { DateRangePreset, useAppStore } from "@/store/useAppStore";
-import { PageHeader, StatCard, DataProvenanceBadge, EmptyState, SkeletonCard } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  StatCard,
+  DataProvenanceBadge,
+  EmptyState,
+  SkeletonCard,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, SelectNative } from "@/components/ui/input";
@@ -43,7 +55,14 @@ import { Progress } from "@/components/ui/controls";
 import { formatCurrency, formatNumber } from "@/utils/formatters";
 import { addDaysIso, formatShortDate, todayIso } from "@/utils/dates";
 
-const CHART_COLORS = ["#059669", "#f59e0b", "#0ea5e9", "#8b5cf6", "#ec4899", "#14b8a6"];
+const CHART_COLORS = [
+  "#059669",
+  "#f59e0b",
+  "#0ea5e9",
+  "#8b5cf6",
+  "#ec4899",
+  "#14b8a6",
+];
 
 export function DashboardPage() {
   const router = useRouter();
@@ -53,7 +72,7 @@ export function DashboardPage() {
     customStartDate,
     customEndDate,
     setCustomDateRange,
-    setQuickAddOpen
+    setQuickAddOpen,
   } = useAppStore();
   const data = useHouseholdData();
 
@@ -78,7 +97,9 @@ export function DashboardPage() {
         description="Complete quick household onboarding to track bills, appliances, meter readings, forecasts, and personalized savings."
         action={
           <div className="flex flex-wrap gap-2 justify-center">
-            <Button onClick={() => router.push("/onboarding")}>Start Household Setup</Button>
+            <Button onClick={() => router.push("/onboarding")}>
+              Start Household Setup
+            </Button>
           </div>
         }
       />
@@ -100,7 +121,7 @@ export function DashboardPage() {
     waterBudgetEval,
     insights,
     unpaidBills,
-    totalOutstandingLkr
+    totalOutstandingLkr,
   } = derived;
 
   // Date range filter logic for charts & filtered metrics
@@ -108,7 +129,10 @@ export function DashboardPage() {
   const { filterStart, filterEnd } = (() => {
     switch (dateRangePreset) {
       case "current_period":
-        return { filterStart: currentWindow.startDate, filterEnd: currentWindow.endDate };
+        return {
+          filterStart: currentWindow.startDate,
+          filterEnd: currentWindow.endDate,
+        };
       case "last_month":
         return { filterStart: addDaysIso(refToday, -35), filterEnd: refToday };
       case "last_3_months":
@@ -120,16 +144,16 @@ export function DashboardPage() {
       case "custom":
         return {
           filterStart: customStartDate || addDaysIso(refToday, -185),
-          filterEnd: customEndDate || refToday
+          filterEnd: customEndDate || refToday,
         };
     }
   })();
 
   const filteredElecBills = electricityBills.filter(
-    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd
+    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd,
   );
   const filteredWaterBills = waterBills.filter(
-    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd
+    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd,
   );
 
   // Compute monthly combined series for charts
@@ -155,7 +179,7 @@ export function DashboardPage() {
       elecCost: 0,
       waterM3: 0,
       waterEstM3: Number(waterSummary.totalCubicMetres.toFixed(2)),
-      waterCost: 0
+      waterCost: 0,
     };
     cur.elecKwh += b.consumedUnits;
     cur.elecCost += b.currentPeriodTotal;
@@ -171,7 +195,7 @@ export function DashboardPage() {
       elecCost: 0,
       waterM3: 0,
       waterEstM3: Number(waterSummary.totalCubicMetres.toFixed(2)),
-      waterCost: 0
+      waterCost: 0,
     };
     cur.waterM3 += b.consumedUnits;
     cur.waterCost += b.currentPeriodTotal;
@@ -179,21 +203,27 @@ export function DashboardPage() {
   }
 
   const trendSeries = Array.from(monthMap.values()).sort((a, b) =>
-    a.month.localeCompare(b.month)
+    a.month.localeCompare(b.month),
   );
 
   // Current month estimated total expenses
   const currentMonthEstimatedTotal =
-    electricityForecast.expectedFinalBillLkr + waterForecast.expectedFinalBillLkr;
+    electricityForecast.expectedFinalBillLkr +
+    waterForecast.expectedFinalBillLkr;
 
   const combinedBudget =
     activeBudget?.combinedCostBudget ??
-    ((activeBudget?.electricityCostBudget ?? 0) + (activeBudget?.waterCostBudget ?? 0) || undefined);
+    ((activeBudget?.electricityCostBudget ?? 0) +
+      (activeBudget?.waterCostBudget ?? 0) ||
+      undefined);
 
   const estimatedSpendToDate =
-    electricityBudgetEval.estimatedCostToDate + waterBudgetEval.estimatedCostToDate;
+    electricityBudgetEval.estimatedCostToDate +
+    waterBudgetEval.estimatedCostToDate;
   const budgetRemaining =
-    combinedBudget !== undefined ? combinedBudget - estimatedSpendToDate : undefined;
+    combinedBudget !== undefined
+      ? combinedBudget - estimatedSpendToDate
+      : undefined;
 
   const latestElec = electricityBills[0];
   const prevElec = electricityBills[1];
@@ -211,24 +241,28 @@ export function DashboardPage() {
 
   // Potential monthly savings estimate (20% AC/top load trim + LED/standby check)
   const potentialMonthlySavings =
-    (topAppliance?.marginalSavingsIfRemoved ? topAppliance.marginalSavingsIfRemoved * 0.2 : 0) +
-    (electricitySummary.totalStandbyKwh > 0 ? electricitySummary.totalStandbyKwh * 28 : 0);
+    (topAppliance?.marginalSavingsIfRemoved
+      ? topAppliance.marginalSavingsIfRemoved * 0.2
+      : 0) +
+    (electricitySummary.totalStandbyKwh > 0
+      ? electricitySummary.totalStandbyKwh * 28
+      : 0);
 
   const appliancePieData = electricitySummary.items.slice(0, 5).map((item) => ({
     name: item.name,
     value: Number(item.totalPeriodKwh.toFixed(1)),
-    id: item.applianceId
+    id: item.applianceId,
   }));
 
   const roomBarData = electricitySummary.byRoom.slice(0, 6).map((rm) => ({
     room: rm.roomName,
-    kWh: Number(rm.totalKwh.toFixed(1))
+    kWh: Number(rm.totalKwh.toFixed(1)),
   }));
 
   const waterBarData = waterSummary.items.slice(0, 6).map((w) => ({
     activity: w.name,
     m3: Number(w.totalCubicMetres.toFixed(2)),
-    id: w.activityId
+    id: w.activityId,
   }));
 
   return (
@@ -242,7 +276,9 @@ export function DashboardPage() {
               aria-label="Dashboard date range"
               className="min-h-[40px] h-10 w-auto text-xs sm:text-sm"
               value={dateRangePreset}
-              onChange={(e) => setDateRangePreset(e.target.value as DateRangePreset)}
+              onChange={(e) =>
+                setDateRangePreset(e.target.value as DateRangePreset)
+              }
             >
               <option value="current_period">Current billing period</option>
               <option value="last_month">Last month</option>
@@ -267,7 +303,9 @@ export function DashboardPage() {
                 type="date"
                 className="h-9 min-h-[36px] w-auto"
                 value={customStartDate}
-                onChange={(e) => setCustomDateRange(e.target.value, customEndDate)}
+                onChange={(e) =>
+                  setCustomDateRange(e.target.value, customEndDate)
+                }
               />
             </div>
             <div className="flex items-center gap-2">
@@ -276,7 +314,9 @@ export function DashboardPage() {
                 type="date"
                 className="h-9 min-h-[36px] w-auto"
                 value={customEndDate}
-                onChange={(e) => setCustomDateRange(customStartDate, e.target.value)}
+                onChange={(e) =>
+                  setCustomDateRange(customStartDate, e.target.value)
+                }
               />
             </div>
           </CardContent>
@@ -306,10 +346,21 @@ export function DashboardPage() {
         <StatCard
           tone="electricity"
           title="Estimated Next Electricity Bill"
-          value={formatCurrency(electricityForecast.expectedFinalBillLkr, currency)}
+          value={formatCurrency(
+            electricityForecast.expectedFinalBillLkr,
+            currency,
+          )}
           subvalue={`${formatNumber(electricityForecast.observedUnitsToDate, 1)} kWh to date → ${formatNumber(electricityForecast.expectedFinalUnits, 1)} kWh proj.`}
           icon={<Zap className="h-5 w-5" />}
-          badge={<DataProvenanceBadge kind={electricityForecast.method === "meter_based" ? "meter_reading" : "estimated"} />}
+          badge={
+            <DataProvenanceBadge
+              kind={
+                electricityForecast.method === "meter_based"
+                  ? "meter_reading"
+                  : "estimated"
+              }
+            />
+          }
           onClick={() => router.push("/electricity")}
         />
         <StatCard
@@ -318,7 +369,15 @@ export function DashboardPage() {
           value={formatCurrency(waterForecast.expectedFinalBillLkr, currency)}
           subvalue={`${formatNumber(waterForecast.observedUnitsToDate, 2)} m³ to date → ${formatNumber(waterForecast.expectedFinalUnits, 2)} m³ proj.`}
           icon={<Droplets className="h-5 w-5" />}
-          badge={<DataProvenanceBadge kind={waterForecast.method === "meter_based" ? "meter_reading" : "estimated"} />}
+          badge={
+            <DataProvenanceBadge
+              kind={
+                waterForecast.method === "meter_based"
+                  ? "meter_reading"
+                  : "estimated"
+              }
+            />
+          }
           onClick={() => router.push("/water")}
         />
         <StatCard
@@ -333,7 +392,13 @@ export function DashboardPage() {
           icon={<CreditCard className="h-5 w-5" />}
           badge={
             nextDueBill ? (
-              <Badge variant={nextDueBill.paymentStatus === "overdue" ? "destructive" : "warning"}>
+              <Badge
+                variant={
+                  nextDueBill.paymentStatus === "overdue"
+                    ? "destructive"
+                    : "warning"
+                }
+              >
                 <Calendar className="h-3 w-3" /> {unpaidBills.length} pending
               </Badge>
             ) : (
@@ -385,9 +450,21 @@ export function DashboardPage() {
         <StatCard
           title="Highest Consuming Drivers"
           value={topAppliance ? topAppliance.name : "No appliances"}
-          subvalue={`Elec: ${topAppliance ? `${formatNumber(topAppliance.totalPeriodKwh, 1)} kWh` : "—"} · Water: ${topWaterActivity ? topWaterActivity.name : "—"}`}
-          icon={topAppliance ? <Cpu className="h-5 w-5" /> : <Waves className="h-5 w-5" />}
-          onClick={() => router.push(topAppliance ? `/appliances/${topAppliance.applianceId}` : "/appliances/new")}
+          subvalue={`Elec: ${topAppliance ? `${formatNumber(topAppliance.totalPeriodKwh, 1)} kWh` : "-"} · Water: ${topWaterActivity ? topWaterActivity.name : "-"}`}
+          icon={
+            topAppliance ? (
+              <Cpu className="h-5 w-5" />
+            ) : (
+              <Waves className="h-5 w-5" />
+            )
+          }
+          onClick={() =>
+            router.push(
+              topAppliance
+                ? `/appliances/${topAppliance.applianceId}`
+                : "/appliances/new",
+            )
+          }
         />
         <StatCard
           tone="emerald"
@@ -400,13 +477,15 @@ export function DashboardPage() {
       </div>
 
       {/* Budget Progress Bars */}
-      {(activeBudget?.electricityCostBudget || activeBudget?.waterCostBudget) && (
+      {(activeBudget?.electricityCostBudget ||
+        activeBudget?.waterCostBudget) && (
         <Card>
           <CardContent className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-medium flex items-center gap-1.5">
-                  <Zap className="h-4 w-4 text-amber-500" /> Electricity Budget Pace
+                  <Zap className="h-4 w-4 text-amber-500" /> Electricity Budget
+                  Pace
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {electricityBudgetEval.costProgressPercent.toFixed(0)}% used
@@ -415,15 +494,20 @@ export function DashboardPage() {
               <Progress
                 value={electricityBudgetEval.costProgressPercent}
                 indicatorClassName={
-                  electricityBudgetEval.costProgressPercent >= 90 ? "bg-red-500" : "bg-amber-500"
+                  electricityBudgetEval.costProgressPercent >= 90
+                    ? "bg-red-500"
+                    : "bg-amber-500"
                 }
               />
-              <p className="text-xs text-muted-foreground">{electricityBudgetEval.guidanceMessage}</p>
+              <p className="text-xs text-muted-foreground">
+                {electricityBudgetEval.guidanceMessage}
+              </p>
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-medium flex items-center gap-1.5">
-                  <Droplets className="h-4 w-4 text-sky-500" /> Water Budget Pace
+                  <Droplets className="h-4 w-4 text-sky-500" /> Water Budget
+                  Pace
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {waterBudgetEval.costProgressPercent.toFixed(0)}% used
@@ -432,10 +516,14 @@ export function DashboardPage() {
               <Progress
                 value={waterBudgetEval.costProgressPercent}
                 indicatorClassName={
-                  waterBudgetEval.costProgressPercent >= 90 ? "bg-red-500" : "bg-sky-500"
+                  waterBudgetEval.costProgressPercent >= 90
+                    ? "bg-red-500"
+                    : "bg-sky-500"
                 }
               />
-              <p className="text-xs text-muted-foreground">{waterBudgetEval.guidanceMessage}</p>
+              <p className="text-xs text-muted-foreground">
+                {waterBudgetEval.guidanceMessage}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -447,10 +535,18 @@ export function DashboardPage() {
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <CardTitle>Electricity Usage & Modeled Benchmark (kWh)</CardTitle>
-                <CardDescription>Actual billed kWh vs current appliance inventory estimate</CardDescription>
+                <CardTitle>
+                  Electricity Usage & Modeled Benchmark (kWh)
+                </CardTitle>
+                <CardDescription>
+                  Actual billed kWh vs current appliance inventory estimate
+                </CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/electricity")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/electricity")}
+              >
                 Details <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -497,9 +593,15 @@ export function DashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <CardTitle>Water Usage & Modeled Benchmark (m³)</CardTitle>
-                <CardDescription>Actual billed cubic metres vs activity estimate</CardDescription>
+                <CardDescription>
+                  Actual billed cubic metres vs activity estimate
+                </CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/water")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/water")}
+              >
                 Details <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -543,8 +645,12 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Monthly Utility Expense Comparison ({currency})</CardTitle>
-            <CardDescription>Electricity vs water charges by billing month</CardDescription>
+            <CardTitle>
+              Monthly Utility Expense Comparison ({currency})
+            </CardTitle>
+            <CardDescription>
+              Electricity vs water charges by billing month
+            </CardDescription>
           </CardHeader>
           <CardContent className="h-64">
             {trendSeries.length > 0 ? (
@@ -555,8 +661,21 @@ export function DashboardPage() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="elecCost" name="Electricity" stackId="a" fill="#f59e0b" isAnimationActive={false} />
-                  <Bar dataKey="waterCost" name="Water" stackId="a" fill="#0ea5e9" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar
+                    dataKey="elecCost"
+                    name="Electricity"
+                    stackId="a"
+                    fill="#f59e0b"
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="waterCost"
+                    name="Water"
+                    stackId="a"
+                    fill="#0ea5e9"
+                    radius={[4, 4, 0, 0]}
+                    isAnimationActive={false}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -572,9 +691,15 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Appliance Consumption Breakdown</CardTitle>
-                <CardDescription>Tap any slice or open inventory for details</CardDescription>
+                <CardDescription>
+                  Tap any slice or open inventory for details
+                </CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/appliances")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/appliances")}
+              >
                 Inventory <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -599,7 +724,10 @@ export function DashboardPage() {
                     className="cursor-pointer"
                   >
                     {appliancePieData.map((_, i) => (
-                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      <Cell
+                        key={i}
+                        fill={CHART_COLORS[i % CHART_COLORS.length]}
+                      />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -619,9 +747,15 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Room-Based Energy Breakdown (kWh)</CardTitle>
-                <CardDescription>Modeled cycle consumption by household zone</CardDescription>
+                <CardDescription>
+                  Modeled cycle consumption by household zone
+                </CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/rooms")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/rooms")}
+              >
                 Rooms <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -629,12 +763,26 @@ export function DashboardPage() {
           <CardContent className="h-64">
             {roomBarData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={roomBarData} layout="vertical" margin={{ left: 10 }}>
+                <BarChart
+                  data={roomBarData}
+                  layout="vertical"
+                  margin={{ left: 10 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
                   <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="room" width={100} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="room"
+                    width={100}
+                    tick={{ fontSize: 11 }}
+                  />
                   <Tooltip />
-                  <Bar dataKey="kWh" fill="#059669" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                  <Bar
+                    dataKey="kWh"
+                    fill="#059669"
+                    radius={[0, 6, 6, 0]}
+                    isAnimationActive={false}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -650,9 +798,15 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Water Activity Breakdown (m³)</CardTitle>
-                <CardDescription>Estimated volume by household water end-use</CardDescription>
+                <CardDescription>
+                  Estimated volume by household water end-use
+                </CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/water-activities")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/water-activities")}
+              >
                 Activities <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -660,10 +814,19 @@ export function DashboardPage() {
           <CardContent className="h-64">
             {waterBarData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={waterBarData} layout="vertical" margin={{ left: 10 }}>
+                <BarChart
+                  data={waterBarData}
+                  layout="vertical"
+                  margin={{ left: 10 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
                   <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="activity" width={115} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="activity"
+                    width={115}
+                    tick={{ fontSize: 11 }}
+                  />
                   <Tooltip />
                   <Bar
                     dataKey="m3"
@@ -671,7 +834,8 @@ export function DashboardPage() {
                     radius={[0, 6, 6, 0]}
                     isAnimationActive={false}
                     onClick={(entry: { id?: string }) => {
-                      if (entry?.id) router.push(`/water-activities/${entry.id}/edit`);
+                      if (entry?.id)
+                        router.push(`/water-activities/${entry.id}/edit`);
                     }}
                     className="cursor-pointer"
                   />
@@ -693,7 +857,9 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Smart Alerts & Insights</CardTitle>
-                <CardDescription>Explainable observations from your utility records</CardDescription>
+                <CardDescription>
+                  Explainable observations from your utility records
+                </CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/insights">All Insights</Link>
@@ -742,7 +908,9 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Recent Household Events & Activity</CardTitle>
-                <CardDescription>Context timeline linked to usage periods</CardDescription>
+                <CardDescription>
+                  Context timeline linked to usage periods
+                </CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/events">Timeline</Link>
@@ -751,7 +919,10 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2.5">
             {events.slice(0, 4).map((ev) => (
-              <div key={ev.id} className="rounded-xl border p-3 flex items-start justify-between gap-2">
+              <div
+                key={ev.id}
+                className="rounded-xl border p-3 flex items-start justify-between gap-2"
+              >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{ev.title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -759,7 +930,15 @@ export function DashboardPage() {
                     {ev.endDate ? ` – ${formatShortDate(ev.endDate)}` : ""}
                   </p>
                 </div>
-                <Badge variant={ev.utilityType === "electricity" ? "electricity" : ev.utilityType === "water" ? "water" : "default"}>
+                <Badge
+                  variant={
+                    ev.utilityType === "electricity"
+                      ? "electricity"
+                      : ev.utilityType === "water"
+                        ? "water"
+                        : "default"
+                  }
+                >
                   {ev.utilityType}
                 </Badge>
               </div>

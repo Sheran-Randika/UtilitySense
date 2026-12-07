@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "UtilitySense — Smart Home Utility Manager",
+    name: "UtilitySense - Smart Home Utility Manager",
     short_name: "UtilitySense",
     description:
       "Track electricity & water bills, meters, appliances, forecasts, and tariff simulations.",
@@ -14,18 +14,18 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         src: "/icons/icon-192.png",
         sizes: "192x192",
-        type: "image/png"
+        type: "image/png",
       },
       {
         src: "/icons/icon-512.png",
         sizes: "512x512",
-        type: "image/png"
+        type: "image/png",
       },
       {
         src: "/icons/icon.svg",
         sizes: "any",
-        type: "image/svg+xml"
-      }
-    ]
+        type: "image/svg+xml",
+      },
+    ],
   };
 }

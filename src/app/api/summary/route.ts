@@ -7,17 +7,18 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const pool = await ensureNeonSchema();
-    const counts = await getLiveCounts(pool);
     const authUser = await getAuthenticatedUser(req);
-    const bundleRes = authUser
-      ? await pool.query(
-          "SELECT bundle_key, exported_at, updated_at FROM household_sync_bundles WHERE bundle_key = $1",
-          [`user:${authUser.id}`]
-        )
-      : await pool.query(
-          "SELECT bundle_key, exported_at, updated_at FROM household_sync_bundles ORDER BY updated_at DESC LIMIT 1"
-        );
+    if (!authUser) {
+      return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
+    }
+
+    const pool = await ensureNeonSchema();
+    const bundleRes = await pool.query(
+      "SELECT bundle_key, exported_at, updated_at FROM household_sync_bundles WHERE bundle_key = $1",
+      [`user:${authUser.id}`]
+    );
+
+    const counts = authUser.role === "superadmin" ? await getLiveCounts(pool) : undefined;
     return NextResponse.json({
       ok: true,
       counts,

@@ -1,7 +1,7 @@
 import { db } from "@/database/db";
 import { ensureSystemSeeded } from "@/database/seed";
 import { storageRepository } from "@/repositories/storageAdapter";
-import { useAppStore } from "@/store/useAppStore";
+import { useAppStore, type PlanTier, type UserPermissionOverrides } from "@/store/useAppStore";
 import type { ExportBundle } from "@/types/models";
 
 export interface BackendHealthInfo {
@@ -315,13 +315,152 @@ export async function saveInquiryToBackend(payload: {
   }
 }
 
+export interface AuthUserPayload {
+  id: string;
+  email: string;
+  displayName: string;
+  role?: "user" | "superadmin";
+  planTier?: PlanTier;
+  approvalStatus?: "pending" | "approved" | "suspended";
+  permissions?: UserPermissionOverrides;
+}
+
+export interface PackagePlanRecord {
+  tier: string;
+  name: string;
+  tagline: string;
+  monthlyPriceLkr: number;
+  annualPriceLkr: number;
+  monthlyPriceUsd: number;
+  annualPriceUsd: number;
+  maxRealHouseholds: number | null;
+  maxSharedMembers: number;
+  features: string[];
+  highlighted: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export interface HouseholdShareRecord {
+  id: string;
+  ownerUserId: string;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
+  sharedWithEmail: string;
+  householdName: string;
+  accessLevel: "viewer" | "editor" | "manager";
+  status: "active" | "pending" | "revoked";
+  canEditBills: boolean;
+  canManageAppliances: boolean;
+  canExportReports: boolean;
+  grantedBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlanUpgradeRequestRecord {
+  id: string;
+  userId: string;
+  userEmail?: string | null;
+  userName?: string | null;
+  currentTier?: PlanTier;
+  requestedTier: string;
+  billingCycle: "monthly" | "annual";
+  paymentReference?: string | null;
+  notes?: string | null;
+  status: "pending" | "approved" | "rejected";
+  adminNotes?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "user" | "superadmin";
+  planTier: PlanTier;
+  approvalStatus: "pending" | "approved" | "suspended";
+  permissions?: UserPermissionOverrides;
+  lastLoginAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  activeSessionCount: number;
+  lastSyncedAt?: string | null;
+  pendingRequestCount: number;
+}
+
+export interface AdminInquiryRecord {
+  id: string;
+  name: string;
+  contact?: string | null;
+  propertyType: string;
+  topic: string;
+  message: string;
+  status: "new" | "in_review" | "approved" | "resolved" | "rejected";
+  adminNotes?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+}
+
+export interface AdminOverviewResponse {
+  ok: boolean;
+  error?: string;
+  generatedAt?: string;
+  metrics?: {
+    totalUsers: number;
+    activeSessions: number;
+    newUsersLast7d: number;
+    newUsersLast30d: number;
+    superadminCount: number;
+    freeUsers: number;
+    proUsers: number;
+    familyProUsers: number;
+    paidCustomers: number;
+    suspendedUsers: number;
+    pendingAccounts: number;
+    pendingUpgradeRequests: number;
+    openInquiries: number;
+    activeSharesCount?: number;
+    estimatedMrrLkr: number;
+    estimatedMrrUsd: number;
+  };
+  appTelemetry?: Record<string, number>;
+  users?: AdminUserRecord[];
+  upgradeRequests?: PlanUpgradeRequestRecord[];
+  inquiries?: AdminInquiryRecord[];
+  packages?: PackagePlanRecord[];
+  shares?: HouseholdShareRecord[];
+}
+
+function applyUserPayloadToStore(token: string, u: AuthUserPayload) {
+  const store = useAppStore.getState();
+  const nextTier: PlanTier = String(u.planTier ?? "").trim().toLowerCase() || "free";
+  const nextRole = u.role === "superadmin" ? "superadmin" : "user";
+  store.setPlanTier(nextTier);
+  store.setAuthSession({
+    token,
+    userId: u.id,
+    email: u.email,
+    displayName: u.displayName,
+    provider: "neon",
+    role: nextRole,
+    planTier: nextTier,
+    permissions: u.permissions ?? {}
+  });
+}
+
 export async function loginAccount(
   email: string,
   password: string
 ): Promise<{
   ok: boolean;
   error?: string;
-  user?: { id: string; email: string; displayName: string };
+  user?: AuthUserPayload;
 }> {
   try {
     const { ok, json } = await fetchJsonWithTimeout(
@@ -331,7 +470,7 @@ export async function loginAccount(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
       },
-      5000
+      8000
     );
     if (!ok || json.ok !== true || !json.token || !json.user) {
       return {
@@ -339,14 +478,8 @@ export async function loginAccount(
         error: String(json.error ?? "Invalid login credentials.")
       };
     }
-    const u = json.user as { id: string; email: string; displayName: string };
-    useAppStore.getState().setAuthSession({
-      token: String(json.token),
-      userId: u.id,
-      email: u.email,
-      displayName: u.displayName,
-      provider: "neon"
-    });
+    const u = json.user as AuthUserPayload;
+    applyUserPayloadToStore(String(json.token), u);
     backendReachable = true;
     writeCachedOffline(false);
     return { ok: true, user: u };
@@ -362,7 +495,7 @@ export async function registerAccount(
 ): Promise<{
   ok: boolean;
   error?: string;
-  user?: { id: string; email: string; displayName: string };
+  user?: AuthUserPayload;
 }> {
   try {
     const { ok, json } = await fetchJsonWithTimeout(
@@ -372,7 +505,7 @@ export async function registerAccount(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ displayName, email, password })
       },
-      5000
+      8000
     );
     if (!ok || json.ok !== true || !json.token || !json.user) {
       return {
@@ -380,19 +513,35 @@ export async function registerAccount(
         error: String(json.error ?? "Registration failed.")
       };
     }
-    const u = json.user as { id: string; email: string; displayName: string };
-    useAppStore.getState().setAuthSession({
-      token: String(json.token),
-      userId: u.id,
-      email: u.email,
-      displayName: u.displayName,
-      provider: "neon"
-    });
+    const u = json.user as AuthUserPayload;
+    applyUserPayloadToStore(String(json.token), u);
     backendReachable = true;
     writeCachedOffline(false);
     return { ok: true, user: u };
   } catch {
     return { ok: false, error: "Could not reach backend server." };
+  }
+}
+
+export async function refreshAuthSession(): Promise<AuthUserPayload | null> {
+  const session = useAppStore.getState().authSession;
+  if (!session?.token || session.provider !== "neon") return null;
+  try {
+    const { status, ok, json } = await fetchJsonWithTimeout(
+      "/api/auth/me",
+      { headers: { ...getAuthHeaders() } },
+      6000
+    );
+    if (status === 401 || status === 403) {
+      useAppStore.getState().clearAuthSession();
+      return null;
+    }
+    if (!ok || json.ok !== true || !json.user) return null;
+    const u = json.user as AuthUserPayload;
+    applyUserPayloadToStore(session.token, u);
+    return u;
+  } catch {
+    return null;
   }
 }
 
@@ -406,5 +555,250 @@ export async function logoutAccount(): Promise<void> {
   } catch {
     // Clear local session regardless
   }
+  useAppStore.getState().setPlanTier("free");
   useAppStore.getState().clearAuthSession();
+}
+
+export async function fetchMyPlanRequests(): Promise<{
+  ok: boolean;
+  requests?: PlanUpgradeRequestRecord[];
+  error?: string;
+}> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/plans/request",
+      { headers: { ...getAuthHeaders() } },
+      6000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Unable to load requests") };
+    }
+    return { ok: true, requests: (json.requests as PlanUpgradeRequestRecord[]) ?? [] };
+  } catch {
+    return { ok: false, error: "Failed to reach server." };
+  }
+}
+
+export async function fetchPublicPlanCatalog(): Promise<PackagePlanRecord[] | null> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout("/api/plans", undefined, 5000);
+    if (!ok || json.ok !== true || !Array.isArray(json.plans)) return null;
+    return json.plans as PackagePlanRecord[];
+  } catch {
+    return null;
+  }
+}
+
+export async function submitPlanUpgradeRequest(payload: {
+  requestedTier: string;
+  billingCycle: "monthly" | "annual";
+  paymentReference?: string;
+  notes?: string;
+}): Promise<{ ok: boolean; request?: PlanUpgradeRequestRecord; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/plans/request",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload)
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to submit upgrade request.") };
+    }
+    return { ok: true, request: json.request as PlanUpgradeRequestRecord };
+  } catch {
+    return { ok: false, error: "Network error submitting upgrade request." };
+  }
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverviewResponse> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/overview",
+      { headers: { ...getAuthHeaders() } },
+      10000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to load Superadmin overview.") };
+    }
+    return json as unknown as AdminOverviewResponse;
+  } catch {
+    return { ok: false, error: "Could not reach Superadmin API." };
+  }
+}
+
+export async function adminUpdateUser(payload: {
+  userId: string;
+  role?: "user" | "superadmin";
+  planTier?: PlanTier;
+  approvalStatus?: "pending" | "approved" | "suspended";
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/users",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload)
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to update user.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error updating user." };
+  }
+}
+
+export async function adminReviewRequest(
+  payload:
+    | { kind: "upgrade"; requestId: string; decision: "approved" | "rejected"; adminNotes?: string }
+    | {
+        kind: "inquiry";
+        inquiryId: string;
+        status: "new" | "in_review" | "approved" | "resolved" | "rejected";
+        adminNotes?: string;
+      }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/requests",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload)
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Action failed.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error updating request." };
+  }
+}
+
+export async function adminSavePackage(payload: {
+  tier: string;
+  name: string;
+  tagline: string;
+  monthlyPriceLkr: number;
+  annualPriceLkr: number;
+  monthlyPriceUsd: number;
+  annualPriceUsd: number;
+  maxRealHouseholds: number | null;
+  maxSharedMembers: number;
+  features: string[];
+  highlighted: boolean;
+  isActive: boolean;
+  sortOrder: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/packages",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ action: "upsert", ...payload })
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to save package.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error saving package." };
+  }
+}
+
+export async function adminDeletePackage(tier: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/packages",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ action: "delete", tier })
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to delete package.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error deleting package." };
+  }
+}
+
+export async function adminUpdateUserPermissions(
+  userId: string,
+  permissions: UserPermissionOverrides
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/permissions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ kind: "user_permissions", userId, permissions })
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to update permissions.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error saving permissions." };
+  }
+}
+
+export async function adminManageShare(
+  payload:
+    | {
+        kind: "create_share";
+        ownerUserId: string;
+        sharedWithEmail: string;
+        householdName: string;
+        accessLevel: "viewer" | "editor" | "manager";
+        canEditBills: boolean;
+        canManageAppliances: boolean;
+        canExportReports: boolean;
+      }
+    | {
+        kind: "update_share";
+        shareId: string;
+        status: "active" | "pending" | "revoked";
+        accessLevel: "viewer" | "editor" | "manager";
+        canEditBills: boolean;
+        canManageAppliances: boolean;
+        canExportReports: boolean;
+      }
+    | { kind: "delete_share"; shareId: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/admin/permissions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload)
+      },
+      7000
+    );
+    if (!ok || json.ok !== true) {
+      return { ok: false, error: String(json.error ?? "Failed to update sharing access.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error updating sharing access." };
+  }
 }

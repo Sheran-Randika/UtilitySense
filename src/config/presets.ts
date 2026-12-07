@@ -2,7 +2,7 @@ import {
   ApplianceCalculationMode,
   ApplianceCategory,
   WaterActivityCategory,
-  WaterCalculationMode
+  WaterCalculationMode,
 } from "@/types/models";
 
 export interface AppliancePreset {
@@ -22,7 +22,7 @@ export interface AppliancePreset {
 
 /**
  * Searchable preset library with editable example wattages.
- * Note: Preset wattages are illustrative examples only — verify nameplate ratings or measured consumption.
+ * Note: Preset wattages are illustrative examples only - verify nameplate ratings or measured consumption.
  */
 export const APPLIANCE_PRESETS: AppliancePreset[] = [
   {
@@ -35,7 +35,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "5W – 15W",
-    guidanceNote: "Group identical bulbs using Quantity rather than creating separate records."
+    guidanceNote:
+      "Group identical bulbs using Quantity rather than creating separate records.",
   },
   {
     category: "cfl_bulb",
@@ -47,7 +48,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "11W – 24W",
-    guidanceNote: "Replacing a 18W CFL with a 9W LED halves lighting consumption."
+    guidanceNote:
+      "Replacing a 18W CFL with a 9W LED halves lighting consumption.",
   },
   {
     category: "incandescent_bulb",
@@ -59,7 +61,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "40W – 100W",
-    guidanceNote: "High-priority LED replacement candidate (up to 85% savings)."
+    guidanceNote:
+      "High-priority LED replacement candidate (up to 85% savings).",
   },
   {
     category: "ceiling_fan",
@@ -71,7 +74,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "30W (BLDC) – 75W (AC)",
-    guidanceNote: "BLDC ceiling fans draw ~28-35W vs 60-75W for conventional AC motors."
+    guidanceNote:
+      "BLDC ceiling fans draw ~28-35W vs 60-75W for conventional AC motors.",
   },
   {
     category: "pedestal_fan",
@@ -83,7 +87,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "40W – 65W",
-    guidanceNote: "Medium speed typically draws 15-25% less than max speed."
+    guidanceNote: "Medium speed typically draws 15-25% less than max speed.",
   },
   {
     category: "refrigerator",
@@ -96,7 +100,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultCalculationMode: "rated_duty_cycle",
     defaultAnnualLabelKwh: 438,
     typicalWattageRange: "90W – 220W rated",
-    guidanceNote: "Virginia Tech Ext. 2901-9014 estimates compressor run-time at ~1/3 of plugged-in hours (or use Annual Energy Label kWh)."
+    guidanceNote:
+      "Virginia Tech Ext. 2901-9014 estimates compressor run-time at ~1/3 of plugged-in hours (or use Annual Energy Label kWh).",
   },
   {
     category: "freezer",
@@ -108,7 +113,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 0.4,
     defaultCalculationMode: "rated_duty_cycle",
     typicalWattageRange: "120W – 250W",
-    guidanceNote: "Duty cycle depends on ambient kitchen temperature and door openings."
+    guidanceNote:
+      "Duty cycle depends on ambient kitchen temperature and door openings.",
   },
   {
     category: "air_conditioner",
@@ -120,7 +126,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "700W (avg inverter) – 1800W (non-inverter)",
-    guidanceNote: "Enter effective full-power hours or switch to Duty Cycle mode if modeling compressor cycling."
+    guidanceNote:
+      "Enter effective full-power hours or switch to Duty Cycle mode if modeling compressor cycling.",
   },
   {
     category: "television",
@@ -132,7 +139,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "45W – 160W",
-    guidanceNote: "Include standby wattage if kept on wall power overnight."
+    guidanceNote: "Include standby wattage if kept on wall power overnight.",
   },
   {
     category: "desktop_computer",
@@ -144,7 +151,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "100W – 450W",
-    guidanceNote: "Does not include external monitor unless grouped."
+    guidanceNote: "Does not include external monitor unless grouped.",
   },
   {
     category: "laptop",
@@ -156,7 +163,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "25W – 90W",
-    guidanceNote: "Average draw during mixed work/charging is often 35–55W."
+    guidanceNote: "Average draw during mixed work/charging is often 35–55W.",
   },
   {
     category: "monitor",
@@ -168,7 +175,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "20W – 60W",
-    guidanceNote: "Auto-sleep lowers off-hours draw to <1W."
+    guidanceNote: "Auto-sleep lowers off-hours draw to <1W.",
   },
   {
     category: "router",
@@ -180,7 +187,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "8W – 20W",
-    guidanceNote: "Runs continuously (~8.6 kWh/month for 12W)."
+    guidanceNote: "Runs continuously (~8.6 kWh/month for 12W).",
   },
   {
     category: "rice_cooker",
@@ -192,7 +199,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "400W – 1000W",
-    guidanceNote: "Active cooking takes ~30-45 mins; keep-warm mode draws ~40-60W."
+    guidanceNote:
+      "Active cooking takes ~30-45 mins; keep-warm mode draws ~40-60W.",
   },
   {
     category: "electric_kettle",
@@ -205,7 +213,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultCalculationMode: "per_cycle",
     defaultKwhPerCycle: 0.12,
     typicalWattageRange: "1500W – 2200W",
-    guidanceNote: "Boiling 1L takes ~3-4 minutes (~0.11–0.13 kWh per cycle)."
+    guidanceNote: "Boiling 1L takes ~3-4 minutes (~0.11–0.13 kWh per cycle).",
   },
   {
     category: "washing_machine",
@@ -218,7 +226,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultCalculationMode: "per_cycle",
     defaultKwhPerCycle: 0.45,
     typicalWattageRange: "350W – 2000W (with heater)",
-    guidanceNote: "Cold-water front/top-load cycles use ~0.3–0.6 kWh/cycle; hot-water washes use 1.2–2.0 kWh."
+    guidanceNote:
+      "Cold-water front/top-load cycles use ~0.3–0.6 kWh/cycle; hot-water washes use 1.2–2.0 kWh.",
   },
   {
     category: "iron",
@@ -230,7 +239,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 0.7,
     defaultCalculationMode: "rated_duty_cycle",
     typicalWattageRange: "1000W – 2200W",
-    guidanceNote: "Thermostat cycles off once heated (~60–75% duty cycle)."
+    guidanceNote: "Thermostat cycles off once heated (~60–75% duty cycle).",
   },
   {
     category: "water_pump",
@@ -242,7 +251,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "370W (0.5 HP) – 1100W (1.5 HP)",
-    guidanceNote: "Check float switches for short-cycling or tank overflow losses."
+    guidanceNote:
+      "Check float switches for short-cycling or tank overflow losses.",
   },
   {
     category: "water_heater",
@@ -254,7 +264,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "1500W – 4500W (instant shower)",
-    guidanceNote: "One of the highest power draw loads; timers reduce unnecessary reheating."
+    guidanceNote:
+      "One of the highest power draw loads; timers reduce unnecessary reheating.",
   },
   {
     category: "microwave_oven",
@@ -266,7 +277,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "800W – 1500W input",
-    guidanceNote: "Input power is typically 30–40% higher than rated microwave cooking output."
+    guidanceNote:
+      "Input power is typically 30–40% higher than rated microwave cooking output.",
   },
   {
     category: "electric_oven",
@@ -278,7 +290,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 0.65,
     defaultCalculationMode: "rated_duty_cycle",
     typicalWattageRange: "1500W – 3000W",
-    guidanceNote: "Heating element cycles once cavity reaches target temperature."
+    guidanceNote:
+      "Heating element cycles once cavity reaches target temperature.",
   },
   {
     category: "induction_cooker",
@@ -290,7 +303,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 0.75,
     defaultCalculationMode: "rated_duty_cycle",
     typicalWattageRange: "1000W – 2100W",
-    guidanceNote: "Medium heat typically averages 800–1300W."
+    guidanceNote: "Medium heat typically averages 800–1300W.",
   },
   {
     category: "phone_charger",
@@ -302,7 +315,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "5W – 65W",
-    guidanceNote: "Group family phone chargers via Quantity."
+    guidanceNote: "Group family phone chargers via Quantity.",
   },
   {
     category: "cctv_system",
@@ -314,7 +327,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "25W – 90W total system",
-    guidanceNote: "Continuous 24/7 load (~32.4 kWh/month for 45W)."
+    guidanceNote: "Continuous 24/7 load (~32.4 kWh/month for 45W).",
   },
   {
     category: "ev_charger",
@@ -326,7 +339,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "2200W – 7400W",
-    guidanceNote: "Charging off-peak (22:30–05:30) can significantly save on ToU plans."
+    guidanceNote:
+      "Charging off-peak (22:30–05:30) can significantly save on ToU plans.",
   },
   {
     category: "other",
@@ -338,8 +352,9 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     defaultDutyCycle: 1,
     defaultCalculationMode: "rated_hours",
     typicalWattageRange: "Custom",
-    guidanceNote: "Specify nameplate watts, measured average power, or daily kWh."
-  }
+    guidanceNote:
+      "Specify nameplate watts, measured average power, or daily kWh.",
+  },
 ];
 
 export interface WaterActivityPreset {
@@ -366,7 +381,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 80,
     frequencyScope: "per_quantity",
     operatingDaysPerWeek: 7,
-    guidanceNote: "EPA WaterSense showerheads use ≤7.6 L/min (2.0 gpm). Older heads run 9–12 L/min."
+    guidanceNote:
+      "EPA WaterSense showerheads use ≤7.6 L/min (2.0 gpm). Older heads run 9–12 L/min.",
   },
   {
     category: "bathing",
@@ -378,7 +394,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 45,
     frequencyScope: "per_quantity",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Typical bucket bath uses ~35–55 L per person."
+    guidanceNote: "Typical bucket bath uses ~35–55 L per person.",
   },
   {
     category: "toilet_flushing",
@@ -390,7 +406,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 6,
     frequencyScope: "per_quantity",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Dual-flush/WaterSense toilets use 3–4.8 L per flush; older cisterns use 9–13 L."
+    guidanceNote:
+      "Dual-flush/WaterSense toilets use 3–4.8 L per flush; older cisterns use 9–13 L.",
   },
   {
     category: "hand_washing",
@@ -402,7 +419,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 7,
     frequencyScope: "per_quantity",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Turning tap off while soaping or brushing saves ~60%."
+    guidanceNote: "Turning tap off while soaping or brushing saves ~60%.",
   },
   {
     category: "washing_dishes",
@@ -414,7 +431,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 48,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Household total usage (set Quantity = 1 so household members aren't multiplied twice)."
+    guidanceNote:
+      "Household total usage (set Quantity = 1 so household members aren't multiplied twice).",
   },
   {
     category: "washing_clothes",
@@ -426,7 +444,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 65,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 4,
-    guidanceNote: "Front-loaders use ~45–60 L/load; top-loaders ~70–110 L/load."
+    guidanceNote:
+      "Front-loaders use ~45–60 L/load; top-loaders ~70–110 L/load.",
   },
   {
     category: "cooking",
@@ -438,7 +457,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 20,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Includes washing rice, vegetables, and boiling."
+    guidanceNote: "Includes washing rice, vegetables, and boiling.",
   },
   {
     category: "drinking_water",
@@ -450,7 +469,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 2.5,
     frequencyScope: "per_quantity",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Includes RO filter waste ratio if applicable."
+    guidanceNote: "Includes RO filter waste ratio if applicable.",
   },
   {
     category: "floor_cleaning",
@@ -462,7 +481,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 25,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 3,
-    guidanceNote: "Typically 2–3 buckets per cleaning day."
+    guidanceNote: "Typically 2–3 buckets per cleaning day.",
   },
   {
     category: "gardening",
@@ -474,7 +493,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 144,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 4,
-    guidanceNote: "Use flow calibration calculator with a 10L bucket to measure hose flow."
+    guidanceNote:
+      "Use flow calibration calculator with a 10L bucket to measure hose flow.",
   },
   {
     category: "vehicle_washing",
@@ -486,7 +506,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 60,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 1,
-    guidanceNote: "Bucket washing uses ~40–60 L vs ~200+ L with a running hose."
+    guidanceNote:
+      "Bucket washing uses ~40–60 L vs ~200+ L with a running hose.",
   },
   {
     category: "outdoor_taps",
@@ -498,7 +519,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 40,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 5,
-    guidanceNote: "General outdoor rinsing and utility tap usage."
+    guidanceNote: "General outdoor rinsing and utility tap usage.",
   },
   {
     category: "swimming_pool",
@@ -510,7 +531,7 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 150,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 2,
-    guidanceNote: "Evaporation replacement and filter backwash."
+    guidanceNote: "Evaporation replacement and filter backwash.",
   },
   {
     category: "water_tank_filling",
@@ -522,7 +543,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 50,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Only track if tank overflows or is not already captured in end-use activities."
+    guidanceNote:
+      "Only track if tank overflows or is not already captured in end-use activities.",
   },
   {
     category: "potential_leak",
@@ -534,7 +556,8 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 144,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Even a 0.1 L/min toilet flapper seepage loses 144 L/day (4.3 m³/month)."
+    guidanceNote:
+      "Even a 0.1 L/min toilet flapper seepage loses 144 L/day (4.3 m³/month).",
   },
   {
     category: "custom",
@@ -546,6 +569,6 @@ export const WATER_ACTIVITY_PRESETS: WaterActivityPreset[] = [
     litresPerUse: 30,
     frequencyScope: "household_total",
     operatingDaysPerWeek: 7,
-    guidanceNote: "Custom water usage estimate."
-  }
+    guidanceNote: "Custom water usage estimate.",
+  },
 ];

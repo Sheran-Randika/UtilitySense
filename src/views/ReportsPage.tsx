@@ -3,7 +3,13 @@
 import { Download, Printer, FileJson, FileSpreadsheet } from "lucide-react";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { PageHeader, EmptyState, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatNumber } from "@/utils/formatters";
 import { formatShortDate, todayIso } from "@/utils/dates";
@@ -44,11 +50,15 @@ export function ReportsPage() {
     electricityReconciliation,
     waterReconciliation,
     elecTariffPlanId,
-    waterTariffPlanId
+    waterTariffPlanId,
   } = derived;
 
-  const activeElecVer = tariffVersions.find((v) => v.tariffPlanId === elecTariffPlanId && !v.expiryDate);
-  const activeWaterVer = tariffVersions.find((v) => v.tariffPlanId === waterTariffPlanId && !v.expiryDate);
+  const activeElecVer = tariffVersions.find(
+    (v) => v.tariffPlanId === elecTariffPlanId && !v.expiryDate,
+  );
+  const activeWaterVer = tariffVersions.find(
+    (v) => v.tariffPlanId === waterTariffPlanId && !v.expiryDate,
+  );
 
   const exportCsv = () => {
     const headers = [
@@ -67,7 +77,7 @@ export function ReportsPage() {
       "Total Payable",
       "Paid Amount",
       "Status",
-      "Origin"
+      "Origin",
     ];
     const rows = [...electricityBills, ...waterBills]
       .sort((a, b) => b.billingEndDate.localeCompare(a.billingEndDate))
@@ -87,16 +97,24 @@ export function ReportsPage() {
         b.totalPayable,
         b.paidAmount,
         b.paymentStatus,
-        b.origin
+        b.origin,
       ]);
 
     const meta = [
-      `# UtilitySense Report — ${household.name} — Generated ${todayIso()}`,
+      `# UtilitySense Report - ${household.name} - Generated ${todayIso()}`,
       `# Electricity Tariff: ${activeElecVer?.versionLabel ?? "Custom"}`,
-      `# Water Tariff: ${activeWaterVer?.versionLabel ?? "Custom"}`
+      `# Water Tariff: ${activeWaterVer?.versionLabel ?? "Custom"}`,
     ];
-    const csv = [...meta, headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    downloadBlob(csv, `utilitysense-report-${todayIso()}.csv`, "text/csv;charset=utf-8");
+    const csv = [
+      ...meta,
+      headers.join(","),
+      ...rows.map((r) => r.join(",")),
+    ].join("\n");
+    downloadBlob(
+      csv,
+      `utilitysense-report-${todayIso()}.csv`,
+      "text/csv;charset=utf-8",
+    );
     notify("CSV Report downloaded");
   };
 
@@ -107,7 +125,7 @@ export function ReportsPage() {
         name: household.name,
         occupantsCount: household.occupantsCount,
         currency: household.currency,
-        timezone: household.timezone
+        timezone: household.timezone,
       },
       assumptions: {
         electricityTariff: activeElecVer?.versionLabel,
@@ -116,19 +134,19 @@ export function ReportsPage() {
         waterTariffSource: activeWaterVer?.sourceUrl,
         forecastMethods: {
           electricity: electricityForecast.methodLabel,
-          water: waterForecast.methodLabel
-        }
+          water: waterForecast.methodLabel,
+        },
       },
       forecasts: { electricityForecast, waterForecast },
       reconciliation: { electricityReconciliation, waterReconciliation },
       applianceRanking: electricitySummary.items,
       waterActivityRanking: waterSummary.items,
-      bills: [...electricityBills, ...waterBills]
+      bills: [...electricityBills, ...waterBills],
     };
     downloadBlob(
       JSON.stringify(payload, null, 2),
       `utilitysense-report-${todayIso()}.json`,
-      "application/json"
+      "application/json",
     );
     notify("JSON Report downloaded");
   };
@@ -160,9 +178,12 @@ export function ReportsPage() {
         <CardHeader className="border-b">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <CardTitle className="text-xl">UtilitySense Household Utility Report</CardTitle>
+              <CardTitle className="text-xl">
+                UtilitySense Household Utility Report
+              </CardTitle>
               <CardDescription>
-                {household.name} · {household.occupantsCount} occupants · Generated {formatShortDate(todayIso())}
+                {household.name} · {household.occupantsCount} occupants ·
+                Generated {formatShortDate(todayIso())}
               </CardDescription>
             </div>
           </div>
@@ -171,9 +192,14 @@ export function ReportsPage() {
           {/* Executive Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border p-3">
-              <p className="text-xs text-muted-foreground">Est. Next Electricity</p>
+              <p className="text-xs text-muted-foreground">
+                Est. Next Electricity
+              </p>
               <p className="text-base font-bold tabular-nums mt-0.5">
-                {formatCurrency(electricityForecast.expectedFinalBillLkr, currency)}
+                {formatCurrency(
+                  electricityForecast.expectedFinalBillLkr,
+                  currency,
+                )}
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {formatNumber(electricityForecast.expectedFinalUnits, 1)} kWh
@@ -194,7 +220,9 @@ export function ReportsPage() {
                 {electricityReconciliation.coveragePercent.toFixed(0)}%
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Diff: {formatNumber(electricityReconciliation.unexplainedUnits, 1)} kWh
+                Diff:{" "}
+                {formatNumber(electricityReconciliation.unexplainedUnits, 1)}{" "}
+                kWh
               </p>
             </div>
             <div className="rounded-xl border p-3">
@@ -210,7 +238,9 @@ export function ReportsPage() {
 
           {/* Appliance Ranking Table */}
           <div>
-            <h3 className="font-semibold text-sm mb-2">Top Electrical Appliances (30-Day Estimate)</h3>
+            <h3 className="font-semibold text-sm mb-2">
+              Top Electrical Appliances (30-Day Estimate)
+            </h3>
             <div className="overflow-x-auto rounded-xl border">
               <table className="w-full text-xs">
                 <thead className="bg-muted/60 text-muted-foreground">
@@ -218,15 +248,21 @@ export function ReportsPage() {
                     <th className="text-left py-2 px-3">Appliance</th>
                     <th className="text-right py-2 px-3">kWh / 30d</th>
                     <th className="text-right py-2 px-3">Share %</th>
-                    <th className="text-right py-2 px-3">Allocated Energy Cost</th>
+                    <th className="text-right py-2 px-3">
+                      Allocated Energy Cost
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {electricitySummary.items.slice(0, 10).map((item) => (
                     <tr key={item.applianceId} className="border-t">
                       <td className="py-1.5 px-3 font-medium">{item.name}</td>
-                      <td className="py-1.5 px-3 text-right tabular-nums">{formatNumber(item.monthly30DayKwh, 1)}</td>
-                      <td className="py-1.5 px-3 text-right tabular-nums">{item.sharePercent.toFixed(1)}%</td>
+                      <td className="py-1.5 px-3 text-right tabular-nums">
+                        {formatNumber(item.monthly30DayKwh, 1)}
+                      </td>
+                      <td className="py-1.5 px-3 text-right tabular-nums">
+                        {item.sharePercent.toFixed(1)}%
+                      </td>
                       <td className="py-1.5 px-3 text-right tabular-nums">
                         {formatCurrency(item.allocatedEnergyCost, currency)}
                       </td>
@@ -239,18 +275,24 @@ export function ReportsPage() {
 
           {/* Calculation Assumptions & Tariff Versions */}
           <div className="rounded-xl bg-muted/40 p-4 text-xs space-y-1.5">
-            <p className="font-semibold text-sm">Calculation Assumptions & Tariff Sources</p>
+            <p className="font-semibold text-sm">
+              Calculation Assumptions & Tariff Sources
+            </p>
             <p>
-              <strong>Electricity Tariff:</strong> {activeElecVer?.versionLabel ?? "Default"} —{" "}
+              <strong>Electricity Tariff:</strong>{" "}
+              {activeElecVer?.versionLabel ?? "Default"} -{" "}
               {activeElecVer?.sourceCitation ?? "Configured schedule"}
             </p>
             <p>
-              <strong>Water Tariff:</strong> {activeWaterVer?.versionLabel ?? "Default"} —{" "}
+              <strong>Water Tariff:</strong>{" "}
+              {activeWaterVer?.versionLabel ?? "Default"} -{" "}
               {activeWaterVer?.sourceCitation ?? "Configured schedule"}
             </p>
             <p>
-              <strong>Forecasting:</strong> Electricity uses {electricityForecast.methodLabel}; Water uses{" "}
-              {waterForecast.methodLabel}. Scenario bounds represent simple +/- variance estimates, not statistical confidence intervals.
+              <strong>Forecasting:</strong> Electricity uses{" "}
+              {electricityForecast.methodLabel}; Water uses{" "}
+              {waterForecast.methodLabel}. Scenario bounds represent simple +/-
+              variance estimates, not statistical confidence intervals.
             </p>
           </div>
         </CardContent>

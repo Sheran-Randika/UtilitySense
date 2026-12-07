@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Zap,
@@ -36,7 +36,13 @@ import {
   DatabaseBackup,
   ScanLine,
   Crown,
-  LogOut
+  LogOut,
+  ShieldCheck,
+  Users,
+  Clock,
+  KeyRound,
+  Package,
+  MessageSquare
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useEntitlements } from "@/services/entitlements";
@@ -60,6 +66,8 @@ import { storageRepository } from "@/repositories/storageAdapter";
 export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
   const router = useRouter();
   const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
+  const activeAdminTab = searchParams?.get("tab") || "overview";
   const {
     theme,
     setTheme,
@@ -118,6 +126,9 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
     {
       label: "System",
       items: [
+        ...(authSession?.role === "superadmin"
+          ? [{ to: "/admin", label: "Superadmin Console", icon: ShieldCheck }]
+          : []),
         { to: "/tariffs", label: dict.nav.tariffs, icon: Scale },
         { to: "/reports", label: dict.nav.reports, icon: FileText },
         { to: "/settings/backup", label: "Backup & Restore", icon: DatabaseBackup },
@@ -200,6 +211,45 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
     router.push("/login");
   };
 
+  const isSuperadmin = authSession?.role === "superadmin";
+  const isSuperadminConsole =
+    isSuperadmin && (pathname.startsWith("/admin") || data.households.length === 0);
+
+  const superadminSidebarGroups: Array<{
+    label: string;
+    items: Array<{
+      to: string;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      end?: boolean;
+      tabKey?: string;
+    }>;
+  }> = [
+    {
+      label: "Platform Administration",
+      items: [
+        { to: "/admin", label: "Overview & Process", icon: ShieldCheck, end: true, tabKey: "overview" },
+        { to: "/admin?tab=approvals", label: "Approvals Queue", icon: Clock, tabKey: "approvals" },
+        { to: "/admin?tab=users", label: "All Users", icon: Users, tabKey: "users" },
+        { to: "/admin?tab=permissions", label: "Permissions & Sharing", icon: KeyRound, tabKey: "permissions" },
+        { to: "/admin?tab=packages", label: "Packages (Custom)", icon: Package, tabKey: "packages" },
+        { to: "/admin?tab=inquiries", label: "Admin Requests", icon: MessageSquare, tabKey: "inquiries" }
+      ]
+    },
+    {
+      label: "Platform Settings",
+      items: [
+        { to: "/pricing", label: "Live Pricing Preview", icon: Crown },
+        { to: "/login", label: "Account & Security", icon: Settings },
+        ...(data.households.length > 0
+          ? [{ to: "/dashboard", label: "Consumer Workspace", icon: Home }]
+          : [])
+      ]
+    }
+  ];
+
+  const activeSidebarGroups = isSuperadminConsole ? superadminSidebarGroups : sidebarGroups;
+
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* Desktop Collapsible Sidebar */}
@@ -211,9 +261,14 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         )}
       >
         <div className="flex items-center justify-between gap-2 px-4 h-16 border-b">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
-              <Sparkles className="h-5 w-5" />
+          <Link href={isSuperadminConsole ? "/admin" : "/dashboard"} className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={cn(
+                "h-9 w-9 rounded-xl flex items-center justify-center text-white font-bold shadow-sm shrink-0",
+                isSuperadminConsole ? "bg-violet-600" : "bg-emerald-600"
+              )}
+            >
+              {isSuperadminConsole ? <ShieldCheck className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
@@ -221,7 +276,7 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
                   {dict.appName}
                 </span>
                 <span className="text-[11px] text-muted-foreground block truncate">
-                  Track · Understand · Save
+                  {isSuperadminConsole ? "Superadmin Console" : "Track · Understand · Save"}
                 </span>
               </div>
             )}
@@ -238,7 +293,7 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-          {sidebarGroups.map((group) => (
+          {activeSidebarGroups.map((group) => (
             <div key={group.label}>
               {!sidebarCollapsed && (
                 <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -248,9 +303,12 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = item.end
-                    ? pathname === item.to
-                    : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                  const tabKey = "tabKey" in item ? item.tabKey : undefined;
+                  const isActive = tabKey
+                    ? pathname === "/admin" && activeAdminTab === tabKey
+                    : item.end
+                      ? pathname === item.to
+                      : pathname === item.to || pathname.startsWith(`${item.to}/`);
                   return (
                     <Link
                       key={item.to}
@@ -259,7 +317,9 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
                       className={cn(
                         "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors min-h-[40px]",
                         isActive
-                          ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-300"
+                          ? isSuperadminConsole
+                            ? "bg-violet-600/15 text-violet-700 dark:text-violet-300"
+                            : "bg-emerald-600/10 text-emerald-700 dark:text-emerald-300"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         sidebarCollapsed && "justify-center px-2"
                       )}
@@ -275,14 +335,16 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         </nav>
 
         <div className="p-3 border-t space-y-2">
-          <Button
-            onClick={() => setQuickAddOpen(true)}
-            className="w-full"
-            aria-label="Open quick add menu"
-          >
-            <Plus className="h-4 w-4" />
-            {!sidebarCollapsed && <span>Quick Add</span>}
-          </Button>
+          {!isSuperadminConsole && (
+            <Button
+              onClick={() => setQuickAddOpen(true)}
+              className="w-full"
+              aria-label="Open quick add menu"
+            >
+              <Plus className="h-4 w-4" />
+              {!sidebarCollapsed && <span>Quick Add</span>}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -301,14 +363,21 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         {/* Top Utility Bar */}
         <header className="no-print sticky top-0 z-30 h-14 sm:h-16 border-b bg-card/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Link href="/dashboard" className="lg:hidden flex items-center gap-2 min-w-0">
-              <div className="h-8 w-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0">
-                <Sparkles className="h-4 w-4" />
+            <Link href={isSuperadminConsole ? "/admin" : "/dashboard"} className="lg:hidden flex items-center gap-2 min-w-0">
+              <div
+                className={cn(
+                  "h-8 w-8 rounded-xl flex items-center justify-center text-white shrink-0",
+                  isSuperadminConsole ? "bg-violet-600" : "bg-emerald-600"
+                )}
+              >
+                {isSuperadminConsole ? <ShieldCheck className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
               </div>
-              <span className="font-bold text-sm sm:text-base truncate">{dict.appName}</span>
+              <span className="font-bold text-sm sm:text-base truncate">
+                {isSuperadminConsole ? "UtilitySense Admin" : dict.appName}
+              </span>
             </Link>
 
-            {data.households.length > 0 && (
+            {!isSuperadminConsole && data.households.length > 0 && (
               <div className="hidden sm:flex items-center gap-2 min-w-0">
                 <Home className="h-4 w-4 text-muted-foreground shrink-0" />
                 <SelectNative
@@ -333,6 +402,15 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
                 <WifiOff className="h-3 w-3" />
                 <span className="hidden sm:inline">Offline</span>
               </Badge>
+            )}
+
+            {authSession?.role === "superadmin" && (
+              <Link href="/admin" className="hidden sm:inline-flex">
+                <Badge variant="default" className="text-[11px] bg-violet-600 hover:bg-violet-700 text-white">
+                  <ShieldCheck className="h-3 w-3" />
+                  Superadmin
+                </Badge>
+              </Link>
             )}
 
             {entitlements.tier !== "free" && (
@@ -373,15 +451,17 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="hidden sm:inline-flex"
-              onClick={() => setQuickAddOpen(true)}
-            >
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
+            {!isSuperadminConsole && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={() => setQuickAddOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+                Add
+              </Button>
+            )}
           </div>
         </header>
 
@@ -391,12 +471,76 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (5 exact items: Home, Utilities, Add, Insights, More) */}
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile bottom navigation"
         className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t bg-card/95 backdrop-blur-md safe-pb"
       >
-        <div className="grid grid-cols-5 items-center h-16 px-1">
+        {isSuperadminConsole ? (
+          <div className="grid grid-cols-5 items-center h-16 px-1">
+            <Link
+              href="/admin"
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-medium rounded-xl",
+                pathname === "/admin" && activeAdminTab === "overview"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              <ShieldCheck className="h-5 w-5" />
+              <span>Overview</span>
+            </Link>
+            <Link
+              href="/admin?tab=approvals"
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-medium rounded-xl",
+                pathname === "/admin" && activeAdminTab === "approvals"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              <Clock className="h-5 w-5" />
+              <span>Approvals</span>
+            </Link>
+            <Link
+              href="/admin?tab=users"
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-medium rounded-xl",
+                pathname === "/admin" && activeAdminTab === "users"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              <Users className="h-5 w-5" />
+              <span>Users</span>
+            </Link>
+            <Link
+              href="/admin?tab=permissions"
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-medium rounded-xl",
+                pathname === "/admin" && activeAdminTab === "permissions"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              <KeyRound className="h-5 w-5" />
+              <span>Sharing</span>
+            </Link>
+            <Link
+              href="/admin?tab=packages"
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10px] font-medium rounded-xl",
+                pathname === "/admin" && activeAdminTab === "packages"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : "text-muted-foreground"
+              )}
+            >
+              <Package className="h-5 w-5" />
+              <span>Packages</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-5 items-center h-16 px-1">
           <Link
             href="/dashboard"
             className={cn(
@@ -461,6 +605,7 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
             <span>{dict.nav.more}</span>
           </Link>
         </div>
+        )}
       </nav>
 
       {/* Mobile-friendly Quick-Action Menu Bottom Sheet / Dialog */}

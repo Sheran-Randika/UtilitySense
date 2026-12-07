@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "UtilitySense — Smart Home Utility Manager. Track. Understand. Control. Save.",
+  "description": "UtilitySense - Smart Home Utility Manager. Track. Understand. Control. Save.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

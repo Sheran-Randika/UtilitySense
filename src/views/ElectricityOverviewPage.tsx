@@ -10,7 +10,7 @@ import {
   Gauge,
   AlertTriangle,
   CheckCircle2,
-  Sliders
+  Sliders,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -19,11 +19,22 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  CartesianGrid
+  CartesianGrid,
 } from "recharts";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
-import { PageHeader, StatCard, DataProvenanceBadge, EmptyState } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  StatCard,
+  DataProvenanceBadge,
+  EmptyState,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { calculateElectricityBill } from "@/engines/electricityTariff";
@@ -32,7 +43,8 @@ import { formatShortDate } from "@/utils/dates";
 
 export function ElectricityOverviewPage() {
   const router = useRouter();
-  const { household, derived, tariffVersions, userSettings } = useHouseholdData();
+  const { household, derived, tariffVersions, userSettings } =
+    useHouseholdData();
 
   if (!household || !derived) {
     return (
@@ -40,7 +52,11 @@ export function ElectricityOverviewPage() {
         icon={<Zap className="h-8 w-8" />}
         title="No household configured"
         description="Set up a household to view electricity analytics."
-        action={<Button onClick={() => router.push("/onboarding")}>Start Onboarding</Button>}
+        action={
+          <Button onClick={() => router.push("/onboarding")}>
+            Start Onboarding
+          </Button>
+        }
       />
     );
   }
@@ -52,14 +68,19 @@ export function ElectricityOverviewPage() {
     electricityForecast,
     electricityReconciliation,
     elecTariffPlanId,
-    currentWindow
+    currentWindow,
   } = derived;
 
   const latestBill = electricityBills[0];
   const prevBill = electricityBills[1];
-  const latestDaily = latestBill ? latestBill.consumedUnits / Math.max(1, latestBill.billingDays) : 0;
-  const prevDaily = prevBill ? prevBill.consumedUnits / Math.max(1, prevBill.billingDays) : 0;
-  const dailyChangePct = prevDaily > 0 ? ((latestDaily - prevDaily) / prevDaily) * 100 : 0;
+  const latestDaily = latestBill
+    ? latestBill.consumedUnits / Math.max(1, latestBill.billingDays)
+    : 0;
+  const prevDaily = prevBill
+    ? prevBill.consumedUnits / Math.max(1, prevBill.billingDays)
+    : 0;
+  const dailyChangePct =
+    prevDaily > 0 ? ((latestDaily - prevDaily) / prevDaily) * 100 : 0;
 
   const forecastBillBreakdown = calculateElectricityBill({
     units: electricityForecast.expectedFinalUnits,
@@ -68,7 +89,7 @@ export function ElectricityOverviewPage() {
     endDate: currentWindow.endDate,
     versions: tariffVersions,
     tariffPlanId: elecTariffPlanId,
-    includeTaxes: userSettings?.includeElectricitySsclByDefault ?? true
+    includeTaxes: userSettings?.includeElectricitySsclByDefault ?? true,
   });
 
   const billChartData = [...electricityBills]
@@ -77,7 +98,7 @@ export function ElectricityOverviewPage() {
     .map((b) => ({
       period: b.billingEndDate.slice(0, 7),
       kWh: Number(b.consumedUnits.toFixed(1)),
-      cost: b.currentPeriodTotal
+      cost: b.currentPeriodTotal,
     }));
 
   return (
@@ -105,7 +126,10 @@ export function ElectricityOverviewPage() {
         <StatCard
           tone="electricity"
           title="Estimated Next Bill"
-          value={formatCurrency(electricityForecast.expectedFinalBillLkr, currency)}
+          value={formatCurrency(
+            electricityForecast.expectedFinalBillLkr,
+            currency,
+          )}
           subvalue={`Range: ${formatCurrency(electricityForecast.lowerFinalBillLkr, currency, 0)} – ${formatCurrency(electricityForecast.upperFinalBillLkr, currency, 0)}`}
           icon={<Zap className="h-5 w-5" />}
           badge={<DataProvenanceBadge kind="forecast" />}
@@ -116,7 +140,11 @@ export function ElectricityOverviewPage() {
           value={`${formatNumber(electricityForecast.expectedFinalUnits, 1)} kWh`}
           subvalue={`${electricityForecast.methodLabel} (${electricityForecast.confidence} confidence)`}
           icon={<Gauge className="h-5 w-5" />}
-          badge={<Badge variant="electricity">{forecastBillBreakdown.selectedBandName.split("(")[0].trim()}</Badge>}
+          badge={
+            <Badge variant="electricity">
+              {forecastBillBreakdown.selectedBandName.split("(")[0].trim()}
+            </Badge>
+          }
         />
         <StatCard
           title="Modeled Appliance Load"
@@ -128,14 +156,22 @@ export function ElectricityOverviewPage() {
         />
         <StatCard
           title="Last Official Bill"
-          value={latestBill ? formatCurrency(latestBill.currentPeriodTotal, currency) : "No bills"}
+          value={
+            latestBill
+              ? formatCurrency(latestBill.currentPeriodTotal, currency)
+              : "No bills"
+          }
           subvalue={
             latestBill
               ? `${latestBill.consumedUnits} kWh (${latestBill.billingDays}d) · ${prevBill ? `${dailyChangePct >= 0 ? "+" : ""}${dailyChangePct.toFixed(1)}%/day vs prior` : "Baseline"}`
               : "Record your first CEB/LECO bill"
           }
           icon={<Receipt className="h-5 w-5" />}
-          badge={latestBill ? <DataProvenanceBadge kind={latestBill.origin} /> : undefined}
+          badge={
+            latestBill ? (
+              <DataProvenanceBadge kind={latestBill.origin} />
+            ) : undefined
+          }
           onClick={() => router.push("/electricity/bills")}
         />
       </div>
@@ -151,7 +187,13 @@ export function ElectricityOverviewPage() {
                   {forecastBillBreakdown.tariffVersionLabel}
                 </CardDescription>
               </div>
-              <DataProvenanceBadge kind={forecastBillBreakdown.verificationStatus === "verified" ? "verified" : "illustrative"} />
+              <DataProvenanceBadge
+                kind={
+                  forecastBillBreakdown.verificationStatus === "verified"
+                    ? "verified"
+                    : "illustrative"
+                }
+              />
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -169,39 +211,70 @@ export function ElectricityOverviewPage() {
                   {forecastBillBreakdown.blocks.map((blk, i) => (
                     <tr key={i} className="border-t">
                       <td className="py-2 px-3">{blk.label}</td>
-                      <td className="py-2 px-3 text-right tabular-nums">{blk.unitsInBlock.toFixed(2)}</td>
-                      <td className="py-2 px-3 text-right tabular-nums">{formatCurrency(blk.ratePerUnit, currency)}</td>
+                      <td className="py-2 px-3 text-right tabular-nums">
+                        {blk.unitsInBlock.toFixed(2)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums">
+                        {formatCurrency(blk.ratePerUnit, currency)}
+                      </td>
                       <td className="py-2 px-3 text-right font-medium tabular-nums">
                         {formatCurrency(blk.charge, currency)}
                       </td>
                     </tr>
                   ))}
                   <tr className="border-t bg-muted/30">
-                    <td colSpan={3} className="py-2 px-3 font-medium">Fixed Charge</td>
+                    <td colSpan={3} className="py-2 px-3 font-medium">
+                      Fixed Charge
+                    </td>
                     <td className="py-2 px-3 text-right font-medium tabular-nums">
-                      {formatCurrency(forecastBillBreakdown.fixedCharge, currency)}
+                      {formatCurrency(
+                        forecastBillBreakdown.fixedCharge,
+                        currency,
+                      )}
                     </td>
                   </tr>
                   {forecastBillBreakdown.taxesAndLevies > 0 && (
                     <tr className="border-t bg-muted/30">
-                      <td colSpan={3} className="py-2 px-3 font-medium">SSCL (2.5%)</td>
+                      <td colSpan={3} className="py-2 px-3 font-medium">
+                        SSCL (2.5%)
+                      </td>
                       <td className="py-2 px-3 text-right font-medium tabular-nums">
-                        {formatCurrency(forecastBillBreakdown.taxesAndLevies, currency)}
+                        {formatCurrency(
+                          forecastBillBreakdown.taxesAndLevies,
+                          currency,
+                        )}
                       </td>
                     </tr>
                   )}
                   <tr className="border-t bg-emerald-50/50 dark:bg-emerald-950/30 font-bold">
-                    <td colSpan={3} className="py-2.5 px-3">Projected Total Payable</td>
+                    <td colSpan={3} className="py-2.5 px-3">
+                      Projected Total Payable
+                    </td>
                     <td className="py-2.5 px-3 text-right tabular-nums">
-                      {formatCurrency(forecastBillBreakdown.totalBill, currency)}
+                      {formatCurrency(
+                        forecastBillBreakdown.totalBill,
+                        currency,
+                      )}
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="text-xs text-muted-foreground">
-              Marginal rate at current usage: <strong>{formatCurrency(forecastBillBreakdown.marginalRatePerKwh, currency)}/kWh</strong>. Crossing 60 or 180 kWh changes earlier block rates too — check the{" "}
-              <Link href="/simulator" className="text-primary underline">What-If Simulator</Link>.
+              Marginal rate at current usage:{" "}
+              <strong>
+                {formatCurrency(
+                  forecastBillBreakdown.marginalRatePerKwh,
+                  currency,
+                )}
+                /kWh
+              </strong>
+              . Crossing 60 or 180 kWh changes earlier block rates too - check
+              the{" "}
+              <Link href="/simulator" className="text-primary underline">
+                What-If Simulator
+              </Link>
+              .
             </p>
           </CardContent>
         </Card>
@@ -210,13 +283,18 @@ export function ElectricityOverviewPage() {
           <CardHeader>
             <CardTitle>Meter vs Appliance Reconciliation</CardTitle>
             <CardDescription>
-              Comparing actual bill ({formatShortDate(electricityReconciliation.periodStart)} – {formatShortDate(electricityReconciliation.periodEnd)}) with your appliance inventory
+              Comparing actual bill (
+              {formatShortDate(electricityReconciliation.periodStart)} –{" "}
+              {formatShortDate(electricityReconciliation.periodEnd)}) with your
+              appliance inventory
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-muted/50 p-3">
-                <p className="text-[11px] text-muted-foreground">Actual Billed</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Actual Billed
+                </p>
                 <p className="text-base font-bold tabular-nums mt-0.5">
                   {formatNumber(electricityReconciliation.actualUnits, 1)} kWh
                 </p>
@@ -224,14 +302,19 @@ export function ElectricityOverviewPage() {
               <div className="rounded-xl bg-muted/50 p-3">
                 <p className="text-[11px] text-muted-foreground">Modeled</p>
                 <p className="text-base font-bold tabular-nums mt-0.5">
-                  {formatNumber(electricityReconciliation.estimatedUnits, 1)} kWh
+                  {formatNumber(electricityReconciliation.estimatedUnits, 1)}{" "}
+                  kWh
                 </p>
               </div>
               <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 p-3">
                 <p className="text-[11px] text-muted-foreground">Unexplained</p>
                 <p className="text-base font-bold tabular-nums mt-0.5 text-amber-700 dark:text-amber-300">
                   {electricityReconciliation.unexplainedUnits >= 0 ? "+" : ""}
-                  {formatNumber(electricityReconciliation.unexplainedUnits, 1)} kWh
+                  {formatNumber(
+                    electricityReconciliation.unexplainedUnits,
+                    1,
+                  )}{" "}
+                  kWh
                 </p>
               </div>
             </div>
@@ -243,7 +326,9 @@ export function ElectricityOverviewPage() {
                 <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1.5">
-                <p className="font-medium">{electricityReconciliation.explanation}</p>
+                <p className="font-medium">
+                  {electricityReconciliation.explanation}
+                </p>
                 {electricityReconciliation.possibleFactors.length > 0 && (
                   <ul className="list-disc pl-4 text-xs text-muted-foreground space-y-0.5">
                     {electricityReconciliation.possibleFactors.map((f, idx) => (
@@ -273,7 +358,9 @@ export function ElectricityOverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Monthly Electricity Trend (kWh)</CardTitle>
-            <CardDescription>Actual recorded monthly billing periods</CardDescription>
+            <CardDescription>
+              Actual recorded monthly billing periods
+            </CardDescription>
           </CardHeader>
           <CardContent className="h-64">
             {billChartData.length > 0 ? (
@@ -283,7 +370,12 @@ export function ElectricityOverviewPage() {
                   <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="kWh" fill="#f59e0b" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar
+                    dataKey="kWh"
+                    fill="#f59e0b"
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -299,7 +391,9 @@ export function ElectricityOverviewPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Top Electrical Appliances</CardTitle>
-                <CardDescription>Ranked by cycle kWh & allocated energy cost</CardDescription>
+                <CardDescription>
+                  Ranked by cycle kWh & allocated energy cost
+                </CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/appliances">View All</Link>
@@ -316,7 +410,8 @@ export function ElectricityOverviewPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold truncate">{item.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatNumber(item.totalPeriodKwh, 1)} kWh · {item.sharePercent.toFixed(1)}% share
+                    {formatNumber(item.totalPeriodKwh, 1)} kWh ·{" "}
+                    {item.sharePercent.toFixed(1)}% share
                   </p>
                 </div>
                 <div className="text-right shrink-0">

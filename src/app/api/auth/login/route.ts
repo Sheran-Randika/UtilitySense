@@ -1,6 +1,13 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { hashToken, verifyPassword } from "@/lib/auth";
+import {
+  hashToken,
+  normalizeApprovalStatus,
+  normalizePlanTier,
+  parsePermissionsJson,
+  resolveEffectiveRole,
+  verifyPassword
+} from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
 
 export const runtime = "nodejs";
@@ -22,8 +29,14 @@ export async function POST(req: NextRequest) {
       displayName: string;
       passwordHash: string;
       passwordSalt: string;
+      role: string;
+      planTier: string;
+      approvalStatus: string;
+      permissionsJson: string | null;
     }>(
-      `SELECT id, email, display_name AS "displayName", password_hash AS "passwordHash", password_salt AS "passwordSalt"
+      `SELECT id, email, display_name AS "displayName", password_hash AS "passwordHash",
+              password_salt AS "passwordSalt", role, plan_tier AS "planTier",
+              approval_status AS "approvalStatus", permissions_json AS "permissionsJson"
        FROM users WHERE email = $1`,
       [email]
     );
@@ -33,9 +46,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Invalid email or password." }, { status: 401 });
     }
 
+    const approvalStatus = normalizeApprovalStatus(user.approvalStatus);
+    if (approvalStatus === "suspended") {
+      return NextResponse.json(
+        { ok: false, error: "This account has been suspended by an administrator." },
+        { status: 403 }
+      );
+    }
+
+    const effectiveRole = resolveEffectiveRole(user.role, user.email);
+    const planTier = normalizePlanTier(user.planTier);
     const now = new Date().toISOString();
     const rawToken = crypto.randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    await pool.query(
+      "UPDATE users SET last_login_at = $1, role = $2, updated_at = $1 WHERE id = $3",
+      [now, effectiveRole, user.id]
+    );
+
     await pool.query(
       `INSERT INTO user_sessions (token_hash, user_id, expires_at, created_at)
        VALUES ($1, $2, $3, $4)`,
@@ -45,7 +74,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       token: rawToken,
-      user: { id: user.id, email: user.email, displayName: user.displayName }
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        role: effectiveRole,
+        planTier,
+        approvalStatus,
+        permissions: parsePermissionsJson(user.permissionsJson)
+      }
     });
   } catch (err) {
     return NextResponse.json(

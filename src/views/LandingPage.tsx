@@ -26,7 +26,7 @@ import {
   Languages,
   HelpCircle,
   LayoutDashboard,
-  LogIn
+  LogIn,
 } from "lucide-react";
 import { DEFAULT_TARIFF_VERSIONS } from "@/config/tariffs";
 import { calculateElectricityBill } from "@/engines/electricityTariff";
@@ -37,7 +37,13 @@ import { useAppStore } from "@/store/useAppStore";
 import { formatCurrency } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input, Label, SelectNative, Textarea } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -59,45 +65,45 @@ const POLL_OPTIONS = [
     id: "ac_cooling",
     title: "Air conditioners & cooling bills",
     hint: "Model AC inverter duty cycles, runtime schedules, and room consumption.",
-    recommendedPath: "/simulator"
+    recommendedPath: "/simulator",
   },
   {
     id: "slab_cliff",
     title: "Sudden CEB / LECO tariff slab jumps",
     hint: "Watch 60 kWh and 180 kWh cliffs in real time before your cycle closes.",
-    recommendedPath: "/tariffs"
+    recommendedPath: "/tariffs",
   },
   {
     id: "water_leak",
     title: "Unexplained water spikes or hidden leaks",
     hint: "Run the guided zero-use meter difference test and bucket flow calibration.",
-    recommendedPath: "/leak-detection"
+    recommendedPath: "/leak-detection",
   },
   {
     id: "bill_tracking",
     title: "Tracking receipts, arrears & due dates",
     hint: "Scan paper or SMS bills locally with on-device OCR and track partial payments.",
-    recommendedPath: "/payments"
-  }
+    recommendedPath: "/payments",
+  },
 ] as const;
 
 const FAQ_ITEMS = [
   {
     q: "How are CEB, LECO, and NWSDB bills calculated?",
-    a: "UtilitySense embeds verified PUCSL Domestic D-1 schedules (Jan 2025 through May/Jul/Nov 2026 decisions, prorated with floor(limit × days / 30)), Domestic ToU, LECO Pre-paid, and NWSDB Gazette 2398/19 & 2343/28 water tiers including optional 2.5% SSCL and 18% VAT."
+    a: "UtilitySense embeds verified PUCSL Domestic D-1 schedules (Jan 2025 through May/Jul/Nov 2026 decisions, prorated with floor(limit × days / 30)), Domestic ToU, LECO Pre-paid, and NWSDB Gazette 2398/19 & 2343/28 water tiers including optional 2.5% SSCL and 18% VAT.",
   },
   {
     q: "Are my bill photos or household account numbers uploaded anywhere?",
-    a: "Bill photos can stay local during Tesseract.js WASM OCR or optionally upload securely to Cloudinary. Structured household profiles, bills, appliances, and meter readings are cached locally in IndexedDB and synced to your authenticated Neon PostgreSQL database."
+    a: "Bill photos can stay local during Tesseract.js WASM OCR or optionally upload securely to Cloudinary. Structured household profiles, bills, appliances, and meter readings are cached locally in IndexedDB and synced to your authenticated Neon PostgreSQL database.",
   },
   {
     q: "Can I use UtilitySense completely offline on mobile or desktop?",
-    a: "Yes. UtilitySense builds as an installable Progressive Web App (PWA). Once loaded, logging meter readings, bills, appliances, water checks, pasted e-bill parsing, and simulations work offline without an internet connection."
+    a: "Yes. UtilitySense builds as an installable Progressive Web App (PWA). Once loaded, logging meter readings, bills, appliances, water checks, pasted e-bill parsing, and simulations work offline without an internet connection.",
   },
   {
     q: "Can I manage multiple houses, annexes, or rental units?",
-    a: "Yes. You can switch between multiple households, maintain separate CEB/LECO/NWSDB utility accounts, customize tariff rates in the UI, and export full JSON or printable PDF reports anytime."
-  }
+    a: "Yes. You can switch between multiple households, maintain separate CEB/LECO/NWSDB utility accounts, customize tariff rates in the UI, and export full JSON or printable PDF reports anytime.",
+  },
 ];
 
 export function LandingPage() {
@@ -106,10 +112,14 @@ export function LandingPage() {
   const isSignedIn = Boolean(authSession);
 
   // Interactive Tariff Estimator state (starts clean at zero with live calculation)
-  const [calcTab, setCalcTab] = React.useState<"electricity" | "water">("electricity");
+  const [calcTab, setCalcTab] = React.useState<"electricity" | "water">(
+    "electricity",
+  );
   const [elecUnits, setElecUnits] = React.useState(0);
   const [elecDays, setElecDays] = React.useState(30);
-  const [elecPlanId, setElecPlanId] = React.useState<"plan_ceb_domestic" | "plan_leco_domestic">("plan_ceb_domestic");
+  const [elecPlanId, setElecPlanId] = React.useState<
+    "plan_ceb_domestic" | "plan_leco_domestic"
+  >("plan_ceb_domestic");
   const [includeSscl, setIncludeSscl] = React.useState(true);
 
   const [waterM3, setWaterM3] = React.useState(0);
@@ -131,10 +141,16 @@ export function LandingPage() {
   // Customer Inquiry / Feedback Form state
   const [inqName, setInqName] = React.useState("");
   const [inqContact, setInqContact] = React.useState("");
-  const [inqProperty, setInqProperty] = React.useState("Family Home (3–5 occupants)");
-  const [inqTopic, setInqTopic] = React.useState("Early Feedback / General Inquiry");
+  const [inqProperty, setInqProperty] = React.useState(
+    "Family Home (3–5 occupants)",
+  );
+  const [inqTopic, setInqTopic] = React.useState(
+    "Early Feedback / General Inquiry",
+  );
   const [inqMessage, setInqMessage] = React.useState("");
-  const [submittedInquiries, setSubmittedInquiries] = React.useState<SavedInquiry[]>(() => {
+  const [submittedInquiries, setSubmittedInquiries] = React.useState<
+    SavedInquiry[]
+  >(() => {
     try {
       const raw = localStorage.getItem("utilitysense_landing_inquiries");
       return raw ? (JSON.parse(raw) as SavedInquiry[]) : [];
@@ -158,9 +174,9 @@ export function LandingPage() {
         billingDays: 30,
         versions: DEFAULT_TARIFF_VERSIONS,
         tariffPlanId: elecPlanId,
-        includeTaxes: includeSscl
+        includeTaxes: includeSscl,
       }),
-    [elecUnits, elecPlanId, includeSscl]
+    [elecUnits, elecPlanId, includeSscl],
   );
   const heroWater = React.useMemo(
     () =>
@@ -169,9 +185,9 @@ export function LandingPage() {
         billingDays: 30,
         versions: DEFAULT_TARIFF_VERSIONS,
         tariffPlanId: "plan_nwsdb_domestic",
-        includeVat
+        includeVat,
       }),
-    [waterM3, includeVat]
+    [waterM3, includeVat],
   );
 
   // Real-time interactive electricity tariff calculation
@@ -182,9 +198,9 @@ export function LandingPage() {
         billingDays: Math.max(1, elecDays),
         versions: DEFAULT_TARIFF_VERSIONS,
         tariffPlanId: elecPlanId,
-        includeTaxes: includeSscl
+        includeTaxes: includeSscl,
       }),
-    [elecUnits, elecDays, elecPlanId, includeSscl]
+    [elecUnits, elecDays, elecPlanId, includeSscl],
   );
 
   const elecReducedEstimate = React.useMemo(
@@ -194,9 +210,9 @@ export function LandingPage() {
         billingDays: Math.max(1, elecDays),
         versions: DEFAULT_TARIFF_VERSIONS,
         tariffPlanId: elecPlanId,
-        includeTaxes: includeSscl
+        includeTaxes: includeSscl,
       }),
-    [elecUnits, elecDays, elecPlanId, includeSscl]
+    [elecUnits, elecDays, elecPlanId, includeSscl],
   );
 
   // Real-time interactive water tariff calculation
@@ -207,9 +223,9 @@ export function LandingPage() {
         billingDays: Math.max(1, waterDays),
         versions: DEFAULT_TARIFF_VERSIONS,
         tariffPlanId: "plan_nwsdb_domestic",
-        includeVat
+        includeVat,
       }),
-    [waterM3, waterDays, includeVat]
+    [waterM3, waterDays, includeVat],
   );
 
   // Real-time OCR parser sandbox output
@@ -222,13 +238,20 @@ export function LandingPage() {
     } catch {
       // Ignore storage quota errors
     }
-    notify("Preference saved", "Tailored UtilitySense insight highlighted below.");
+    notify(
+      "Preference saved",
+      "Tailored UtilitySense insight highlighted below.",
+    );
   };
 
   const handleSubmitInquiry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inqName.trim() || !inqMessage.trim()) {
-      notify("Missing required details", "Please provide your name and message before submitting.", "error");
+      notify(
+        "Missing required details",
+        "Please provide your name and message before submitting.",
+        "error",
+      );
       return;
     }
 
@@ -239,13 +262,16 @@ export function LandingPage() {
       propertyType: inqProperty,
       topic: inqTopic,
       message: inqMessage.trim(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     const updated = [nextItem, ...submittedInquiries].slice(0, 10);
     setSubmittedInquiries(updated);
     try {
-      localStorage.setItem("utilitysense_landing_inquiries", JSON.stringify(updated));
+      localStorage.setItem(
+        "utilitysense_landing_inquiries",
+        JSON.stringify(updated),
+      );
     } catch {
       // Ignore storage quota errors
     }
@@ -254,7 +280,10 @@ export function LandingPage() {
     setInqContact("");
     setInqMessage("");
     void saveInquiryToBackend(nextItem);
-    notify("Inquiry Saved", "Thank you! Your feedback summary is recorded and synced to Neon when configured.");
+    notify(
+      "Inquiry Saved",
+      "Thank you! Your feedback summary is recorded and synced to Neon when configured.",
+    );
   };
 
   const handleCopyLatestInquiry = async (inq: SavedInquiry) => {
@@ -263,7 +292,11 @@ export function LandingPage() {
       await navigator.clipboard.writeText(summary);
       notify("Copied to clipboard", "Inquiry details copied cleanly.");
     } catch {
-      notify("Clipboard unavailable", "Select and copy the inquiry text directly.", "info");
+      notify(
+        "Clipboard unavailable",
+        "Select and copy the inquiry text directly.",
+        "info",
+      );
     }
   };
 
@@ -283,14 +316,19 @@ export function LandingPage() {
               <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <span className="font-bold text-sm sm:text-base tracking-tight block whitespace-nowrap">UtilitySense</span>
+              <span className="font-bold text-sm sm:text-base tracking-tight block whitespace-nowrap">
+                UtilitySense
+              </span>
               <span className="text-[11px] text-muted-foreground hidden sm:block truncate">
                 Track · Understand · Control · Save
               </span>
             </div>
           </Link>
 
-          <nav aria-label="Landing page sections" className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav
+            aria-label="Landing page sections"
+            className="hidden md:flex items-center gap-6 text-sm font-medium"
+          >
             <button
               type="button"
               onClick={() => scrollToSection("calculator")}
@@ -340,10 +378,18 @@ export function LandingPage() {
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
               className="h-9 w-9 sm:h-10 sm:w-10"
             >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </Button>
 
             {isSignedIn ? (
@@ -357,7 +403,11 @@ export function LandingPage() {
                 >
                   <span>Account</span>
                 </Button>
-                <Button size="sm" className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 text-xs sm:text-sm" onClick={() => router.push("/dashboard")}>
+                <Button
+                  size="sm"
+                  className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 text-xs sm:text-sm"
+                  onClick={() => router.push("/dashboard")}
+                >
                   <LayoutDashboard className="h-4 w-4 hidden sm:inline" />
                   <span className="sm:hidden">App</span>
                   <span className="hidden sm:inline">Dashboard</span>
@@ -409,21 +459,30 @@ export function LandingPage() {
 
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.15]">
                   Know where every{" "}
-                  <span className="text-amber-600 dark:text-amber-400">kWh</span> and{" "}
-                  <span className="text-sky-600 dark:text-sky-400">litre</span> goes before your bill arrives.
+                  <span className="text-amber-600 dark:text-amber-400">
+                    kWh
+                  </span>{" "}
+                  and{" "}
+                  <span className="text-sky-600 dark:text-sky-400">litre</span>{" "}
+                  goes before your bill arrives.
                 </h1>
 
                 <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
-                  UtilitySense helps households track electricity and water meters, scan official bills
-                  on-device, uncover hidden AC or leak costs, and prevent surprise PUCSL & NWSDB tariff
-                  jumps — with zero subscription fees and 100% private local storage.
+                  UtilitySense helps households track electricity and water
+                  meters, scan official bills on-device, uncover hidden AC or
+                  leak costs, and prevent surprise PUCSL & NWSDB tariff jumps -
+                  with zero subscription fees and 100% private local storage.
                 </p>
 
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   <Button
                     type="button"
                     size="lg"
-                    onClick={() => router.push(isSignedIn ? "/dashboard" : "/login?tab=register")}
+                    onClick={() =>
+                      router.push(
+                        isSignedIn ? "/dashboard" : "/login?tab=register",
+                      )
+                    }
                     className="w-full sm:w-auto"
                   >
                     {isSignedIn ? "Open My Dashboard" : "Create Free Account"}
@@ -452,20 +511,34 @@ export function LandingPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">CEB & LECO</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">PUCSL May–Nov 2026 rates verified</p>
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                      CEB & LECO
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      PUCSL May–Nov 2026 rates verified
+                    </p>
                   </div>
                   <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-sky-600 dark:text-sky-400">NWSDB Water</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Gazette 2398/19 tiered water math</p>
+                    <p className="text-xs font-semibold text-sky-600 dark:text-sky-400">
+                      NWSDB Water
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Gazette 2398/19 tiered water math
+                    </p>
                   </div>
                   <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">On-Device OCR</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Tesseract.js WASM, private images</p>
+                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                      On-Device OCR
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Tesseract.js WASM, private images
+                    </p>
                   </div>
                   <div className="rounded-xl border bg-card/80 p-3">
                     <p className="text-xs font-semibold">en · si · ta</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Localized multi-household PWA</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Localized multi-household PWA
+                    </p>
                   </div>
                 </div>
               </div>
@@ -476,8 +549,13 @@ export function LandingPage() {
                   <CardHeader className="pb-3 border-b">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <CardTitle className="text-base">Live Tariff Estimator</CardTitle>
-                        <CardDescription>Adjust kWh and m³ below to calculate real PUCSL + NWSDB rates</CardDescription>
+                        <CardTitle className="text-base">
+                          Live Tariff Estimator
+                        </CardTitle>
+                        <CardDescription>
+                          Adjust kWh and m³ below to calculate real PUCSL +
+                          NWSDB rates
+                        </CardDescription>
                       </div>
                       <Badge variant="success">Live Math</Badge>
                     </div>
@@ -487,7 +565,9 @@ export function LandingPage() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <Label htmlFor="hero-kwh">Electricity (kWh)</Label>
-                          <span className="font-semibold tabular-nums">{elecUnits} kWh</span>
+                          <span className="font-semibold tabular-nums">
+                            {elecUnits} kWh
+                          </span>
                         </div>
                         <input
                           id="hero-kwh"
@@ -504,7 +584,9 @@ export function LandingPage() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <Label htmlFor="hero-m3">Water (m³)</Label>
-                          <span className="font-semibold tabular-nums">{waterM3} m³</span>
+                          <span className="font-semibold tabular-nums">
+                            {waterM3} m³
+                          </span>
                         </div>
                         <input
                           id="hero-m3"
@@ -542,16 +624,22 @@ export function LandingPage() {
                           {formatCurrency(heroWater.totalBill, "LKR")}
                         </p>
                         <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                          Inc. Rs. {heroWater.serviceCharge.toFixed(0)} service {includeVat ? "+ 18% VAT" : ""}
+                          Inc. Rs. {heroWater.serviceCharge.toFixed(0)} service{" "}
+                          {includeVat ? "+ 18% VAT" : ""}
                         </p>
                       </div>
                     </div>
 
                     <div className="rounded-xl border p-3.5 bg-muted/30 space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-muted-foreground">Combined 30-Day Utility Total</span>
+                        <span className="text-muted-foreground">
+                          Combined 30-Day Utility Total
+                        </span>
                         <span className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                          {formatCurrency(heroElec.totalBill + heroWater.totalBill, "LKR")}
+                          {formatCurrency(
+                            heroElec.totalBill + heroWater.totalBill,
+                            "LKR",
+                          )}
                         </span>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
@@ -570,25 +658,34 @@ export function LandingPage() {
         </section>
 
         {/* Interactive Customer Tool #1: Live Utility Bill & Tariff Slab Calculator */}
-        <section id="calculator" className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-6">
+        <section
+          id="calculator"
+          className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-6"
+        >
           <div className="max-w-2xl space-y-2">
             <Badge variant="electricity">Interactive Utility Sandbox</Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Calculate your CEB, LECO, or NWSDB bill in real time
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Drag the sliders to test day-prorated billing cycles and spot tariff cliff jumps before
-              they hit your wallet. Powered by UtilitySense&apos;s verified engine.
+              Drag the sliders to test day-prorated billing cycles and spot
+              tariff cliff jumps before they hit your wallet. Powered by
+              UtilitySense&apos;s verified engine.
             </p>
           </div>
 
-          <Tabs value={calcTab} onValueChange={(v) => setCalcTab(v as "electricity" | "water")}>
+          <Tabs
+            value={calcTab}
+            onValueChange={(v) => setCalcTab(v as "electricity" | "water")}
+          >
             <TabsList>
               <TabsTrigger value="electricity">
-                <Zap className="h-4 w-4 mr-1.5 text-amber-500" /> Electricity (CEB / LECO)
+                <Zap className="h-4 w-4 mr-1.5 text-amber-500" /> Electricity
+                (CEB / LECO)
               </TabsTrigger>
               <TabsTrigger value="water">
-                <Droplets className="h-4 w-4 mr-1.5 text-sky-500" /> Water (NWSDB)
+                <Droplets className="h-4 w-4 mr-1.5 text-sky-500" /> Water
+                (NWSDB)
               </TabsTrigger>
             </TabsList>
 
@@ -598,7 +695,9 @@ export function LandingPage() {
                   <div className="lg:col-span-6 space-y-5 min-w-0">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="landing-elec-kwh">Monthly Electricity Usage (kWh)</Label>
+                        <Label htmlFor="landing-elec-kwh">
+                          Monthly Electricity Usage (kWh)
+                        </Label>
                         <span className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
                           {elecUnits} kWh
                         </span>
@@ -624,7 +723,7 @@ export function LandingPage() {
                               "px-2.5 py-1 rounded-lg border text-xs font-medium min-h-[34px] transition-colors",
                               elecUnits === preset
                                 ? "bg-amber-500 text-white border-amber-500"
-                                : "hover:bg-muted"
+                                : "hover:bg-muted",
                             )}
                           >
                             {preset} kWh
@@ -635,16 +734,26 @@ export function LandingPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="landing-elec-provider">Utility Provider</Label>
+                        <Label htmlFor="landing-elec-provider">
+                          Utility Provider
+                        </Label>
                         <SelectNative
                           id="landing-elec-provider"
                           value={elecPlanId}
                           onChange={(e) =>
-                            setElecPlanId(e.target.value as "plan_ceb_domestic" | "plan_leco_domestic")
+                            setElecPlanId(
+                              e.target.value as
+                                | "plan_ceb_domestic"
+                                | "plan_leco_domestic",
+                            )
                           }
                         >
-                          <option value="plan_ceb_domestic">CEB Domestic (PUCSL D-1)</option>
-                          <option value="plan_leco_domestic">LECO Domestic (PUCSL D-1)</option>
+                          <option value="plan_ceb_domestic">
+                            CEB Domestic (PUCSL D-1)
+                          </option>
+                          <option value="plan_leco_domestic">
+                            LECO Domestic (PUCSL D-1)
+                          </option>
                         </SelectNative>
                       </div>
 
@@ -656,19 +765,32 @@ export function LandingPage() {
                           min={15}
                           max={45}
                           value={elecDays}
-                          onChange={(e) => setElecDays(Math.max(15, Math.min(45, Number(e.target.value) || 30)))}
+                          onChange={(e) =>
+                            setElecDays(
+                              Math.max(
+                                15,
+                                Math.min(45, Number(e.target.value) || 30),
+                              ),
+                            )
+                          }
                         />
                       </div>
                     </div>
 
                     <label className="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
                       <div>
-                        <p className="text-sm font-medium">Include Retail 2.5% SSCL</p>
+                        <p className="text-sm font-medium">
+                          Include Retail 2.5% SSCL
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          Toggle off to match PUCSL&apos;s pre-tax calculator or on for CEB/LECO retail bills.
+                          Toggle off to match PUCSL&apos;s pre-tax calculator or
+                          on for CEB/LECO retail bills.
                         </p>
                       </div>
-                      <Switch checked={includeSscl} onCheckedChange={setIncludeSscl} />
+                      <Switch
+                        checked={includeSscl}
+                        onCheckedChange={setIncludeSscl}
+                      />
                     </label>
 
                     {elecUnits > 180 && (
@@ -678,9 +800,18 @@ export function LandingPage() {
                           Above 180 kWh Cliff Detected
                         </p>
                         <p className="text-amber-800 dark:text-amber-300">
-                          Under PUCSL domestic rules, crossing 180 kWh re-rates ALL initial 180 units flat
-                          at Rs. 32.50/kWh + Rs. 2,500 fixed. Trimming consumption by 10% lowers this bill by{" "}
-                          <strong>{formatCurrency(elecEstimate.totalBill - elecReducedEstimate.totalBill, "LKR")}</strong>!
+                          Under PUCSL domestic rules, crossing 180 kWh re-rates
+                          ALL initial 180 units flat at Rs. 32.50/kWh + Rs.
+                          2,500 fixed. Trimming consumption by 10% lowers this
+                          bill by{" "}
+                          <strong>
+                            {formatCurrency(
+                              elecEstimate.totalBill -
+                                elecReducedEstimate.totalBill,
+                              "LKR",
+                            )}
+                          </strong>
+                          !
                         </p>
                       </div>
                     )}
@@ -689,12 +820,16 @@ export function LandingPage() {
                   <div className="lg:col-span-6 rounded-2xl border bg-muted/20 p-4 sm:p-5 space-y-4 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs text-muted-foreground">Estimated Total Electricity Bill</p>
+                        <p className="text-xs text-muted-foreground">
+                          Estimated Total Electricity Bill
+                        </p>
                         <p className="text-3xl font-bold tabular-nums">
                           {formatCurrency(elecEstimate.totalBill, "LKR")}
                         </p>
                       </div>
-                      <Badge variant="electricity">{elecEstimate.selectedBandName}</Badge>
+                      <Badge variant="electricity">
+                        {elecEstimate.selectedBandName}
+                      </Badge>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5 text-xs">
@@ -727,10 +862,15 @@ export function LandingPage() {
                           key={b.label}
                           className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-xs"
                         >
-                          <span className="truncate font-medium">{b.label}</span>
+                          <span className="truncate font-medium">
+                            {b.label}
+                          </span>
                           <span className="text-muted-foreground shrink-0 tabular-nums">
-                            {b.unitsInBlock.toFixed(0)} × Rs. {b.ratePerUnit.toFixed(2)} ={" "}
-                            <strong className="text-foreground">{formatCurrency(b.charge, "LKR")}</strong>
+                            {b.unitsInBlock.toFixed(0)} × Rs.{" "}
+                            {b.ratePerUnit.toFixed(2)} ={" "}
+                            <strong className="text-foreground">
+                              {formatCurrency(b.charge, "LKR")}
+                            </strong>
                           </span>
                         </div>
                       ))}
@@ -738,13 +878,21 @@ export function LandingPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs">
                       <span className="text-muted-foreground">
-                        Avg rate: <strong>Rs. {elecEstimate.effectiveRatePerKwh.toFixed(2)}/kWh</strong> ·
-                        Next 1 kWh: <strong>Rs. {elecEstimate.marginalRatePerKwh.toFixed(2)}</strong>
+                        Avg rate:{" "}
+                        <strong>
+                          Rs. {elecEstimate.effectiveRatePerKwh.toFixed(2)}/kWh
+                        </strong>{" "}
+                        · Next 1 kWh:{" "}
+                        <strong>
+                          Rs. {elecEstimate.marginalRatePerKwh.toFixed(2)}
+                        </strong>
                       </span>
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => router.push(isSignedIn ? "/simulator" : "/login")}
+                        onClick={() =>
+                          router.push(isSignedIn ? "/simulator" : "/login")
+                        }
                       >
                         Track & Optimize This →
                       </Button>
@@ -760,7 +908,9 @@ export function LandingPage() {
                   <div className="lg:col-span-6 space-y-5 min-w-0">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="landing-water-m3">Monthly Water Usage (Cubic Metres m³)</Label>
+                        <Label htmlFor="landing-water-m3">
+                          Monthly Water Usage (Cubic Metres m³)
+                        </Label>
                         <span className="text-lg font-bold tabular-nums text-sky-600 dark:text-sky-400">
                           {waterM3} m³ ({(waterM3 * 1000).toLocaleString()} L)
                         </span>
@@ -783,7 +933,7 @@ export function LandingPage() {
                           { label: "15 m³", val: 15 },
                           { label: "20 m³", val: 20 },
                           { label: "25 m³", val: 25 },
-                          { label: "35 m³", val: 35 }
+                          { label: "35 m³", val: 35 },
                         ].map((preset) => (
                           <button
                             key={preset.label}
@@ -793,7 +943,7 @@ export function LandingPage() {
                               "px-2.5 py-1 rounded-lg border text-xs font-medium min-h-[34px] transition-colors",
                               waterM3 === preset.val
                                 ? "bg-sky-500 text-white border-sky-500"
-                                : "hover:bg-muted"
+                                : "hover:bg-muted",
                             )}
                           >
                             {preset.label}
@@ -803,37 +953,56 @@ export function LandingPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="landing-water-days">Billing Days (Proportional Proration)</Label>
+                      <Label htmlFor="landing-water-days">
+                        Billing Days (Proportional Proration)
+                      </Label>
                       <Input
                         id="landing-water-days"
                         type="number"
                         min={15}
                         max={45}
                         value={waterDays}
-                        onChange={(e) => setWaterDays(Math.max(15, Math.min(45, Number(e.target.value) || 30)))}
+                        onChange={(e) =>
+                          setWaterDays(
+                            Math.max(
+                              15,
+                              Math.min(45, Number(e.target.value) || 30),
+                            ),
+                          )
+                        }
                       />
                     </div>
 
                     <label className="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
                       <div>
-                        <p className="text-sm font-medium">Include 18% VAT (SSCL-Exempt)</p>
+                        <p className="text-sm font-medium">
+                          Include 18% VAT (SSCL-Exempt)
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          NWSDB domestic water supply is exempt from SSCL and charges 18% VAT on usage + service.
+                          NWSDB domestic water supply is exempt from SSCL and
+                          charges 18% VAT on usage + service.
                         </p>
                       </div>
-                      <Switch checked={includeVat} onCheckedChange={setIncludeVat} />
+                      <Switch
+                        checked={includeVat}
+                        onCheckedChange={setIncludeVat}
+                      />
                     </label>
                   </div>
 
                   <div className="lg:col-span-6 rounded-2xl border bg-muted/20 p-4 sm:p-5 space-y-4 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs text-muted-foreground">Estimated Total Water Bill (Gazette 2398/19)</p>
+                        <p className="text-xs text-muted-foreground">
+                          Estimated Total Water Bill (Gazette 2398/19)
+                        </p>
                         <p className="text-3xl font-bold tabular-nums">
                           {formatCurrency(waterEstimate.totalBill, "LKR")}
                         </p>
                       </div>
-                      <Badge variant="water">{waterEstimate.tariffVersionLabel}</Badge>
+                      <Badge variant="water">
+                        {waterEstimate.tariffVersionLabel}
+                      </Badge>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5 text-xs">
@@ -866,10 +1035,15 @@ export function LandingPage() {
                           key={b.label}
                           className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-xs"
                         >
-                          <span className="truncate font-medium">{b.label}</span>
+                          <span className="truncate font-medium">
+                            {b.label}
+                          </span>
                           <span className="text-muted-foreground shrink-0 tabular-nums">
-                            {b.unitsInBlock.toFixed(1)} m³ × Rs. {b.ratePerUnit.toFixed(0)} ={" "}
-                            <strong className="text-foreground">{formatCurrency(b.charge, "LKR")}</strong>
+                            {b.unitsInBlock.toFixed(1)} m³ × Rs.{" "}
+                            {b.ratePerUnit.toFixed(0)} ={" "}
+                            <strong className="text-foreground">
+                              {formatCurrency(b.charge, "LKR")}
+                            </strong>
                           </span>
                         </div>
                       ))}
@@ -877,13 +1051,24 @@ export function LandingPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs">
                       <span className="text-muted-foreground">
-                        Avg: <strong>Rs. {waterEstimate.effectiveRatePerM3.toFixed(2)}/m³</strong> (
-                        <strong>Rs. {(waterEstimate.effectiveRatePerM3 / 1000).toFixed(3)}/L</strong>)
+                        Avg:{" "}
+                        <strong>
+                          Rs. {waterEstimate.effectiveRatePerM3.toFixed(2)}/m³
+                        </strong>{" "}
+                        (
+                        <strong>
+                          Rs.{" "}
+                          {(waterEstimate.effectiveRatePerM3 / 1000).toFixed(3)}
+                          /L
+                        </strong>
+                        )
                       </span>
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => router.push(isSignedIn ? "/leak-detection" : "/login")}
+                        onClick={() =>
+                          router.push(isSignedIn ? "/leak-detection" : "/login")
+                        }
                       >
                         Check Household Water →
                       </Button>
@@ -901,20 +1086,26 @@ export function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
                 <Badge variant="success">
-                  <ScanLine className="h-3.5 w-3.5" /> On-Device Bill Scan & Extraction
+                  <ScanLine className="h-3.5 w-3.5" /> On-Device Bill Scan &
+                  Extraction
                 </Badge>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
                   Test our bill scanner extraction right here
                 </h2>
                 <p className="text-sm sm:text-base text-muted-foreground">
-                  Paste your own CEB, LECO, or NWSDB statement or e-bill SMS text below to watch UtilitySense
-                  extract readings, units, charges, and taxes with an editable confirmation workflow.
+                  Paste your own CEB, LECO, or NWSDB statement or e-bill SMS
+                  text below to watch UtilitySense extract readings, units,
+                  charges, and taxes with an editable confirmation workflow.
                 </p>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.push(isSignedIn ? "/electricity/bills/new?scan=1" : "/login")}
+                onClick={() =>
+                  router.push(
+                    isSignedIn ? "/electricity/bills/new?scan=1" : "/login",
+                  )
+                }
               >
                 <ScanLine className="h-4 w-4 text-emerald-600" />
                 Open Camera / Photo OCR
@@ -924,9 +1115,16 @@ export function LandingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <Card className="lg:col-span-6">
                 <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
-                  <CardTitle className="text-base">1. Paste Your Official Bill Text</CardTitle>
+                  <CardTitle className="text-base">
+                    1. Paste Your Official Bill Text
+                  </CardTitle>
                   {ocrText.length > 0 && (
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setOcrText("")}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setOcrText("")}
+                    >
                       Clear
                     </Button>
                   )}
@@ -945,7 +1143,8 @@ export function LandingPage() {
                   />
                   <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    Private by design: image OCR (Tesseract.js WASM) and text parsing run strictly inside your browser.
+                    Private by design: image OCR (Tesseract.js WASM) and text
+                    parsing run strictly inside your browser.
                   </p>
                 </CardContent>
               </Card>
@@ -964,68 +1163,99 @@ export function LandingPage() {
                     )}
                   </div>
                   <CardDescription>
-                    Every extracted value stays editable before saving; missing fields stay blank.
+                    Every extracted value stays editable before saving; missing
+                    fields stay blank.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   {[
-                    { label: "Utility", value: parsedOcrDemo.fields.detectedUtility ?? "—" },
-                    { label: "Account No.", value: parsedOcrDemo.fields.accountNumber ?? "—" },
-                    { label: "Due Date", value: parsedOcrDemo.fields.dueDate ?? "—" },
+                    {
+                      label: "Utility",
+                      value: parsedOcrDemo.fields.detectedUtility ?? "-",
+                    },
+                    {
+                      label: "Account No.",
+                      value: parsedOcrDemo.fields.accountNumber ?? "-",
+                    },
+                    {
+                      label: "Due Date",
+                      value: parsedOcrDemo.fields.dueDate ?? "-",
+                    },
                     {
                       label: "Prev Reading",
                       value:
                         parsedOcrDemo.fields.previousReading !== undefined
                           ? String(parsedOcrDemo.fields.previousReading)
-                          : "—"
+                          : "-",
                     },
                     {
                       label: "Curr Reading",
                       value:
                         parsedOcrDemo.fields.currentReading !== undefined
                           ? String(parsedOcrDemo.fields.currentReading)
-                          : "—"
+                          : "-",
                     },
                     {
                       label: "Units Consumed",
                       value:
                         parsedOcrDemo.fields.consumedUnits !== undefined
                           ? String(parsedOcrDemo.fields.consumedUnits)
-                          : "—"
+                          : "-",
                     },
                     {
                       label: "Energy / Usage",
                       value:
                         parsedOcrDemo.fields.energyOrUsageCharge !== undefined
-                          ? formatCurrency(parsedOcrDemo.fields.energyOrUsageCharge, "LKR")
-                          : "—"
+                          ? formatCurrency(
+                              parsedOcrDemo.fields.energyOrUsageCharge,
+                              "LKR",
+                            )
+                          : "-",
                     },
                     {
                       label: "Fixed / Service",
                       value:
                         parsedOcrDemo.fields.fixedOrServiceCharge !== undefined
-                          ? formatCurrency(parsedOcrDemo.fields.fixedOrServiceCharge, "LKR")
-                          : "—"
+                          ? formatCurrency(
+                              parsedOcrDemo.fields.fixedOrServiceCharge,
+                              "LKR",
+                            )
+                          : "-",
                     },
                     {
                       label: "Taxes / Levies",
                       value:
                         parsedOcrDemo.fields.taxesAndLevies !== undefined
-                          ? formatCurrency(parsedOcrDemo.fields.taxesAndLevies, "LKR")
-                          : "—"
-                    }
+                          ? formatCurrency(
+                              parsedOcrDemo.fields.taxesAndLevies,
+                              "LKR",
+                            )
+                          : "-",
+                    },
                   ].map((item) => (
-                    <div key={item.label} className="rounded-xl border bg-background p-2.5">
-                      <p className="text-[11px] text-muted-foreground">{item.label}</p>
-                      <p className="font-semibold tabular-nums mt-0.5 truncate">{item.value}</p>
+                    <div
+                      key={item.label}
+                      className="rounded-xl border bg-background p-2.5"
+                    >
+                      <p className="text-[11px] text-muted-foreground">
+                        {item.label}
+                      </p>
+                      <p className="font-semibold tabular-nums mt-0.5 truncate">
+                        {item.value}
+                      </p>
                     </div>
                   ))}
                   <div className="col-span-2 sm:col-span-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-center justify-between">
-                    <span className="text-xs font-medium">Detected Total Payable</span>
+                    <span className="text-xs font-medium">
+                      Detected Total Payable
+                    </span>
                     <span className="text-base font-bold tabular-nums">
                       {parsedOcrDemo.fields.totalPayable !== undefined
-                        ? formatCurrency(parsedOcrDemo.fields.totalPayable, "LKR")
-                        : "—"}
+                        ? formatCurrency(
+                            parsedOcrDemo.fields.totalPayable,
+                            "LKR",
+                          )
+                        : "-"}
                     </span>
                   </div>
                 </CardContent>
@@ -1035,14 +1265,18 @@ export function LandingPage() {
         </section>
 
         {/* Core Platform Capabilities Bento Grid */}
-        <section id="features" className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-8">
+        <section
+          id="features"
+          className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-8"
+        >
           <div className="max-w-2xl space-y-2">
             <Badge variant="default">Complete Utility Suite</Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Built to explain bills, not just store numbers
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Every module shares validated tariff and consumption math so recommendations add up cleanly.
+              Every module shares validated tariff and consumption math so
+              recommendations add up cleanly.
             </p>
           </div>
 
@@ -1052,48 +1286,58 @@ export function LandingPage() {
                 icon: ScanLine,
                 tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300",
                 title: "Local OCR Bill & Meter Capture",
-                desc: "Photograph paper bills or utility meter dials, extract figures locally via Tesseract.js WASM, review cleanly, and attach up to 5 MB receipts offline."
+                desc: "Photograph paper bills or utility meter dials, extract figures locally via Tesseract.js WASM, review cleanly, and attach up to 5 MB receipts offline.",
               },
               {
                 icon: Cpu,
                 tone: "text-amber-600 bg-amber-100 dark:bg-amber-950/70 dark:text-amber-300",
                 title: "Appliance & Room Profiler",
-                desc: "26 preset categories with duty cycles, per-cycle loads, annual label kWh, separated standby hours, and multi-unit grouping (e.g., 10× 9W LED bulbs)."
+                desc: "26 preset categories with duty cycles, per-cycle loads, annual label kWh, separated standby hours, and multi-unit grouping (e.g., 10× 9W LED bulbs).",
               },
               {
                 icon: BarChart3,
                 tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300",
                 title: "Honest Bill Variance Explanations",
-                desc: "Separates daily consumption shifts, cycle length differences, tariff slab jumps, and prior arrears—never blaming unexplained units on theft or confirmed leaks."
+                desc: "Separates daily consumption shifts, cycle length differences, tariff slab jumps, and prior arrears-never blaming unexplained units on theft or confirmed leaks.",
               },
               {
                 icon: Droplets,
                 tone: "text-sky-600 bg-sky-100 dark:bg-sky-950/70 dark:text-sky-300",
                 title: "Water Calibration & Leak Assistant",
-                desc: "Convert bucket fill seconds to L/min, avoid household-vs-occupant double counting, and run guided zero-use meter checks for hidden leaks."
+                desc: "Convert bucket fill seconds to L/min, avoid household-vs-occupant double counting, and run guided zero-use meter checks for hidden leaks.",
               },
               {
                 icon: Sliders,
                 tone: "text-violet-600 bg-violet-100 dark:bg-violet-950/70 dark:text-violet-300",
                 title: "What-If Savings Simulator",
-                desc: "Test AC runtime trims, fan/LED swaps, and low-flow fixtures against full PUCSL & NWSDB marginal slab math without touching real records."
+                desc: "Test AC runtime trims, fan/LED swaps, and low-flow fixtures against full PUCSL & NWSDB marginal slab math without touching real records.",
               },
               {
                 icon: Languages,
                 tone: "text-sky-600 bg-sky-100 dark:bg-sky-950/70 dark:text-sky-300",
                 title: "Offline PWA · Multi-Language · Neon Sync",
-                desc: "Ready for English, Sinhala, and Tamil, light/dark themes, CSV/PDF reports, JSON backups, Cloudinary bill photos, and authenticated Neon PostgreSQL persistence."
-              }
+                desc: "Ready for English, Sinhala, and Tamil, light/dark themes, CSV/PDF reports, JSON backups, Cloudinary bill photos, and authenticated Neon PostgreSQL persistence.",
+              },
             ].map((feat) => {
               const Icon = feat.icon;
               return (
-                <Card key={feat.title} className="hover:border-primary/40 transition-colors">
+                <Card
+                  key={feat.title}
+                  className="hover:border-primary/40 transition-colors"
+                >
                   <CardContent className="p-5 space-y-3">
-                    <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", feat.tone)}>
+                    <div
+                      className={cn(
+                        "h-10 w-10 rounded-xl flex items-center justify-center",
+                        feat.tone,
+                      )}
+                    >
                       <Icon className="h-5 w-5" />
                     </div>
                     <h3 className="font-semibold text-base">{feat.title}</h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{feat.desc}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      {feat.desc}
+                    </p>
                   </CardContent>
                 </Card>
               );
@@ -1116,18 +1360,18 @@ export function LandingPage() {
                 {
                   step: "01",
                   title: "Create Your Account & Home Profile",
-                  desc: "Sign in or register your Neon account, select CEB/LECO & NWSDB (or custom utility providers), and configure your rooms and budgets."
+                  desc: "Sign in or register your Neon account, select CEB/LECO & NWSDB (or custom utility providers), and configure your rooms and budgets.",
                 },
                 {
                   step: "02",
                   title: "Scan Bills & Map Your Home",
-                  desc: "Log meter readings, extract bill lines with local OCR, group bulbs/fans/ACs by room, and calibrate shower & tap flows."
+                  desc: "Log meter readings, extract bill lines with local OCR, group bulbs/fans/ACs by room, and calibrate shower & tap flows.",
                 },
                 {
                   step: "03",
                   title: "Catch Cliffs, Leaks & Wastage",
-                  desc: "Track mid-cycle forecasts cleanly, settle bills with partial payments, and test realistic changes in the What-If Simulator."
-                }
+                  desc: "Track mid-cycle forecasts cleanly, settle bills with partial payments, and test realistic changes in the What-If Simulator.",
+                },
               ].map((s) => (
                 <Card key={s.step}>
                   <CardContent className="p-5 space-y-2">
@@ -1135,7 +1379,9 @@ export function LandingPage() {
                       {s.step}
                     </span>
                     <h3 className="font-semibold text-base pt-1">{s.title}</h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      {s.desc}
+                    </p>
                   </CardContent>
                 </Card>
               ))}
@@ -1144,17 +1390,22 @@ export function LandingPage() {
         </section>
 
         {/* Interactive Customer Engagement & Inquiry Section */}
-        <section id="contact" className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-6">
+        <section
+          id="contact"
+          className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-6"
+        >
           <div className="max-w-2xl space-y-2">
             <Badge variant="default">
-              <MessageSquarePlus className="h-3.5 w-3.5" /> Customer Interactions & Feedback
+              <MessageSquarePlus className="h-3.5 w-3.5" /> Customer
+              Interactions & Feedback
             </Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Tell us what utility challenge matters most in your home
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Select your biggest bill challenge for an instant recommendation, or record a custom provider
-              request, tariff question, or feedback note locally in your browser.
+              Select your biggest bill challenge for an instant recommendation,
+              or record a custom provider request, tariff question, or feedback
+              note locally in your browser.
             </p>
           </div>
 
@@ -1162,9 +1413,12 @@ export function LandingPage() {
             {/* Interactive Priority Poll */}
             <Card className="lg:col-span-5">
               <CardHeader>
-                <CardTitle className="text-base">Quick Utility Focus Selector</CardTitle>
+                <CardTitle className="text-base">
+                  Quick Utility Focus Selector
+                </CardTitle>
                 <CardDescription>
-                  Tap the area you want to optimize first to unlock a direct tool shortcut.
+                  Tap the area you want to optimize first to unlock a direct
+                  tool shortcut.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2.5">
@@ -1179,14 +1433,20 @@ export function LandingPage() {
                         "w-full text-left rounded-xl border p-3.5 transition-all min-h-[56px]",
                         chosen
                           ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40"
-                          : "hover:bg-muted/50"
+                          : "hover:bg-muted/50",
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold">{opt.title}</span>
-                        {chosen && <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />}
+                        <span className="text-sm font-semibold">
+                          {opt.title}
+                        </span>
+                        {chosen && (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                        )}
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">{opt.hint}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {opt.hint}
+                      </p>
                     </button>
                   );
                 })}
@@ -1196,16 +1456,24 @@ export function LandingPage() {
                     <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                       Recommended Next Action
                     </p>
-                    <p className="text-xs text-muted-foreground">{activePollItem.hint}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {activePollItem.hint}
+                    </p>
                     <Button
                       type="button"
                       size="sm"
                       className="w-full"
                       onClick={() =>
-                        router.push(isSignedIn ? activePollItem.recommendedPath : "/login")
+                        router.push(
+                          isSignedIn
+                            ? activePollItem.recommendedPath
+                            : "/login",
+                        )
                       }
                     >
-                      {isSignedIn ? "Open Recommended Tool" : "Sign In to Open Tool"}
+                      {isSignedIn
+                        ? "Open Recommended Tool"
+                        : "Sign In to Open Tool"}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -1216,10 +1484,13 @@ export function LandingPage() {
             {/* Customer Inquiry / Feature Request Form */}
             <Card className="lg:col-span-7">
               <CardHeader>
-                <CardTitle className="text-base">Request a Tariff, Provider, or Feature</CardTitle>
+                <CardTitle className="text-base">
+                  Request a Tariff, Provider, or Feature
+                </CardTitle>
                 <CardDescription>
-                  Share household feedback, solar net-metering requests, or regional utility needs.
-                  Saved locally on this device with one-click copy/export.
+                  Share household feedback, solar net-metering requests, or
+                  regional utility needs. Saved locally on this device with
+                  one-click copy/export.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -1235,7 +1506,9 @@ export function LandingPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="inq-contact">Email or WhatsApp (optional)</Label>
+                      <Label htmlFor="inq-contact">
+                        Email or WhatsApp (optional)
+                      </Label>
                       <Input
                         id="inq-contact"
                         value={inqContact}
@@ -1253,10 +1526,18 @@ export function LandingPage() {
                         value={inqProperty}
                         onChange={(e) => setInqProperty(e.target.value)}
                       >
-                        <option value="Family Home (3–5 occupants)">Family Home (3–5 occupants)</option>
-                        <option value="Apartment / Condominium">Apartment / Condominium</option>
-                        <option value="Boarding / Annex / Multi-Meter">Boarding / Annex / Multi-Meter</option>
-                        <option value="Solar Rooftop + Grid Home">Solar Rooftop + Grid Home</option>
+                        <option value="Family Home (3–5 occupants)">
+                          Family Home (3–5 occupants)
+                        </option>
+                        <option value="Apartment / Condominium">
+                          Apartment / Condominium
+                        </option>
+                        <option value="Boarding / Annex / Multi-Meter">
+                          Boarding / Annex / Multi-Meter
+                        </option>
+                        <option value="Solar Rooftop + Grid Home">
+                          Solar Rooftop + Grid Home
+                        </option>
                       </SelectNative>
                     </div>
                     <div className="space-y-1.5">
@@ -1266,16 +1547,26 @@ export function LandingPage() {
                         value={inqTopic}
                         onChange={(e) => setInqTopic(e.target.value)}
                       >
-                        <option value="Early Feedback / General Inquiry">Early Feedback / General Inquiry</option>
-                        <option value="Add New Country or Provider Tariff">Add New Country or Provider Tariff</option>
-                        <option value="OCR Bill Format Support Request">OCR Bill Format Support Request</option>
-                        <option value="Household Consultation / Help">Household Consultation / Help</option>
+                        <option value="Early Feedback / General Inquiry">
+                          Early Feedback / General Inquiry
+                        </option>
+                        <option value="Add New Country or Provider Tariff">
+                          Add New Country or Provider Tariff
+                        </option>
+                        <option value="OCR Bill Format Support Request">
+                          OCR Bill Format Support Request
+                        </option>
+                        <option value="Household Consultation / Help">
+                          Household Consultation / Help
+                        </option>
                       </SelectNative>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="inq-message">Message or Utility Question *</Label>
+                    <Label htmlFor="inq-message">
+                      Message or Utility Question *
+                    </Label>
                     <Textarea
                       id="inq-message"
                       rows={3}
@@ -1305,7 +1596,8 @@ export function LandingPage() {
                     <div className="rounded-xl border bg-muted/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
                         <p className="font-semibold truncate">
-                          {submittedInquiries[0].name} · {submittedInquiries[0].topic}
+                          {submittedInquiries[0].name} ·{" "}
+                          {submittedInquiries[0].topic}
                         </p>
                         <p className="text-muted-foreground truncate">
                           {submittedInquiries[0].message}
@@ -1315,7 +1607,9 @@ export function LandingPage() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => handleCopyLatestInquiry(submittedInquiries[0])}
+                        onClick={() =>
+                          handleCopyLatestInquiry(submittedInquiries[0])
+                        }
                       >
                         <Copy className="h-3.5 w-3.5" />
                         Copy Summary
@@ -1333,7 +1627,8 @@ export function LandingPage() {
           <div className="max-w-4xl mx-auto px-3 sm:px-6 py-12 sm:py-16 space-y-6">
             <div className="text-center space-y-2">
               <Badge variant="outline">
-                <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions
+                <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked
+                Questions
               </Badge>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 Clear answers about tariffs, privacy & offline usage
@@ -1351,11 +1646,13 @@ export function LandingPage() {
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       className="w-full p-4 text-left flex items-center justify-between gap-3 min-h-[56px]"
                     >
-                      <span className="text-sm sm:text-base font-semibold">{item.q}</span>
+                      <span className="text-sm sm:text-base font-semibold">
+                        {item.q}
+                      </span>
                       <ChevronDown
                         className={cn(
                           "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-                          isOpen && "rotate-180"
+                          isOpen && "rotate-180",
                         )}
                       />
                     </button>
@@ -1380,7 +1677,8 @@ export function LandingPage() {
                   Ready to take control of your monthly utility bills?
                 </h2>
                 <p className="text-sm sm:text-base text-emerald-50">
-                  Set up your real Sri Lankan (or custom) household in under a minute and track every unit cleanly.
+                  Set up your real Sri Lankan (or custom) household in under a
+                  minute and track every unit cleanly.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 w-full md:w-auto">
@@ -1388,7 +1686,11 @@ export function LandingPage() {
                   type="button"
                   size="lg"
                   variant="secondary"
-                  onClick={() => router.push(isSignedIn ? "/dashboard" : "/login?tab=register")}
+                  onClick={() =>
+                    router.push(
+                      isSignedIn ? "/dashboard" : "/login?tab=register",
+                    )
+                  }
                   className="bg-white text-emerald-900 hover:bg-emerald-50 flex-1 sm:flex-initial"
                 >
                   {isSignedIn ? "Open Dashboard" : "Create Free Account"}
@@ -1415,15 +1717,18 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-emerald-600" />
             <span>
-              <strong className="text-foreground">UtilitySense</strong> — Smart Home Utility Manager ·
-              Track. Understand. Control. Save.
+              <strong className="text-foreground">UtilitySense</strong> - Smart
+              Home Utility Manager · Track. Understand. Control. Save.
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/login" className="hover:text-foreground font-medium">
               Sign In / Login
             </Link>
-            <Link href="/pricing" className="hover:text-foreground font-medium text-emerald-700 dark:text-emerald-300">
+            <Link
+              href="/pricing"
+              className="hover:text-foreground font-medium text-emerald-700 dark:text-emerald-300"
+            >
               Plans &amp; Pro
             </Link>
             <Link href="/login?tab=register" className="hover:text-foreground">

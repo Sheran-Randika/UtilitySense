@@ -12,7 +12,15 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json({
       ok: true,
-      user: { id: user.id, email: user.email, displayName: user.displayName }
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        role: user.role,
+        planTier: user.planTier,
+        approvalStatus: user.approvalStatus,
+        permissions: user.permissions
+      }
     });
   } catch (err) {
     return NextResponse.json(

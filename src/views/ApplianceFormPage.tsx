@@ -8,74 +8,103 @@ import { APPLIANCE_PRESETS } from "@/config/presets";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { calculateApplianceConsumption } from "@/engines/electricityConsumption";
 import { PageHeader, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, SelectNative, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
 import {
   Appliance,
   ApplianceCalculationMode,
-  ApplianceCategory
+  ApplianceCategory,
 } from "@/types/models";
 import { nowIso, todayIso } from "@/utils/dates";
 import { formatNumber, generateId } from "@/utils/formatters";
 
 export function ApplianceFormPage() {
   const params = useParams();
-  const id = typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : undefined;
+  const id =
+    typeof params?.id === "string"
+      ? params.id
+      : Array.isArray(params?.id)
+        ? params.id[0]
+        : undefined;
   const router = useRouter();
   const { household, appliances, rooms } = useHouseholdData();
   const existing = id ? appliances.find((a) => a.id === id) : undefined;
 
   const [presetSearch, setPresetSearch] = React.useState("");
   const [name, setName] = React.useState(existing?.name ?? "");
-  const [category, setCategory] = React.useState<ApplianceCategory>(existing?.category ?? "led_bulb");
+  const [category, setCategory] = React.useState<ApplianceCategory>(
+    existing?.category ?? "led_bulb",
+  );
   const [brand, setBrand] = React.useState(existing?.brand ?? "");
   const [model, setModel] = React.useState(existing?.model ?? "");
-  const [quantity, setQuantity] = React.useState(existing ? String(existing.quantity) : "1");
-  const [roomId, setRoomId] = React.useState(existing?.roomId ?? rooms[0]?.id ?? "");
-  const [calcMode, setCalcMode] = React.useState<ApplianceCalculationMode>(
-    existing?.calculationMode ?? "rated_hours"
+  const [quantity, setQuantity] = React.useState(
+    existing ? String(existing.quantity) : "1",
   );
-  const [ratedWatts, setRatedWatts] = React.useState(existing ? String(existing.ratedWatts) : "9");
+  const [roomId, setRoomId] = React.useState(
+    existing?.roomId ?? rooms[0]?.id ?? "",
+  );
+  const [calcMode, setCalcMode] = React.useState<ApplianceCalculationMode>(
+    existing?.calculationMode ?? "rated_hours",
+  );
+  const [ratedWatts, setRatedWatts] = React.useState(
+    existing ? String(existing.ratedWatts) : "9",
+  );
   const [measuredAvgWatts, setMeasuredAvgWatts] = React.useState(
-    existing?.measuredAvgWatts !== undefined ? String(existing.measuredAvgWatts) : ""
+    existing?.measuredAvgWatts !== undefined
+      ? String(existing.measuredAvgWatts)
+      : "",
   );
   const [standbyWatts, setStandbyWatts] = React.useState(
-    existing ? String(existing.standbyWatts) : "0"
+    existing ? String(existing.standbyWatts) : "0",
   );
   const [dailyHours, setDailyHours] = React.useState(
-    existing ? String(existing.schedule.dailyOperatingHours) : "6"
+    existing ? String(existing.schedule.dailyOperatingHours) : "6",
   );
   const [daysPerWeek, setDaysPerWeek] = React.useState(
-    existing ? String(existing.schedule.operatingDaysPerWeek) : "7"
+    existing ? String(existing.schedule.operatingDaysPerWeek) : "7",
   );
   const [cyclesPerWeek, setCyclesPerWeek] = React.useState(
-    existing?.schedule.cyclesPerWeek !== undefined ? String(existing.schedule.cyclesPerWeek) : "4"
+    existing?.schedule.cyclesPerWeek !== undefined
+      ? String(existing.schedule.cyclesPerWeek)
+      : "4",
   );
   const [kwhPerCycle, setKwhPerCycle] = React.useState(
-    existing?.kwhPerCycle !== undefined ? String(existing.kwhPerCycle) : "0.45"
+    existing?.kwhPerCycle !== undefined ? String(existing.kwhPerCycle) : "0.45",
   );
   const [measuredDailyKwh, setMeasuredDailyKwh] = React.useState(
-    existing?.measuredDailyKwh !== undefined ? String(existing.measuredDailyKwh) : "1.2"
+    existing?.measuredDailyKwh !== undefined
+      ? String(existing.measuredDailyKwh)
+      : "1.2",
   );
   const [annualLabelKwh, setAnnualLabelKwh] = React.useState(
-    existing?.annualLabelKwh !== undefined ? String(existing.annualLabelKwh) : "438"
+    existing?.annualLabelKwh !== undefined
+      ? String(existing.annualLabelKwh)
+      : "438",
   );
   const [dutyCyclePct, setDutyCyclePct] = React.useState(
-    existing ? String(Number((existing.schedule.dutyCycle * 100).toFixed(1))) : "100"
+    existing
+      ? String(Number((existing.schedule.dutyCycle * 100).toFixed(1)))
+      : "100",
   );
-  const [standbyMode, setStandbyMode] = React.useState<Appliance["schedule"]["standbyMode"]>(
-    existing?.schedule.standbyMode ?? "off_hours_only"
-  );
+  const [standbyMode, setStandbyMode] = React.useState<
+    Appliance["schedule"]["standbyMode"]
+  >(existing?.schedule.standbyMode ?? "off_hours_only");
   const [efficiencyRating, setEfficiencyRating] = React.useState(
-    existing?.energyEfficiencyRating ?? ""
+    existing?.energyEfficiencyRating ?? "",
   );
   const [purchasePrice, setPurchasePrice] = React.useState(
-    existing?.purchasePrice !== undefined ? String(existing.purchasePrice) : ""
+    existing?.purchasePrice !== undefined ? String(existing.purchasePrice) : "",
   );
   const [condition, setCondition] = React.useState<Appliance["condition"]>(
-    existing?.condition ?? "good"
+    existing?.condition ?? "good",
   );
   const [isActive, setIsActive] = React.useState(existing?.isActive ?? true);
   const [notes, setNotes] = React.useState(existing?.notes ?? "");
@@ -93,17 +122,23 @@ export function ApplianceFormPage() {
     setDaysPerWeek(String(preset.defaultOperatingDaysPerWeek));
     setDutyCyclePct(String(Number((preset.defaultDutyCycle * 100).toFixed(1))));
     setCalcMode(preset.defaultCalculationMode);
-    if (preset.defaultKwhPerCycle !== undefined) setKwhPerCycle(String(preset.defaultKwhPerCycle));
+    if (preset.defaultKwhPerCycle !== undefined)
+      setKwhPerCycle(String(preset.defaultKwhPerCycle));
     if (preset.defaultAnnualLabelKwh !== undefined)
       setAnnualLabelKwh(String(preset.defaultAnnualLabelKwh));
     setNotes(preset.guidanceNote);
-    notify("Preset loaded", "Example wattages are illustrative — customize to match your device label.");
+    notify(
+      "Preset loaded",
+      "Example wattages are illustrative - customize to match your device label.",
+    );
   };
 
   const filteredPresets = APPLIANCE_PRESETS.filter((p) => {
     if (!presetSearch.trim()) return true;
     const q = presetSearch.toLowerCase();
-    return p.label.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    return (
+      p.label.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+    );
   });
 
   // Live 30-day preview
@@ -116,7 +151,9 @@ export function ApplianceFormPage() {
     quantity: Math.max(1, Number(quantity) || 1),
     calculationMode: calcMode,
     ratedWatts: Math.max(0, Number(ratedWatts) || 0),
-    measuredAvgWatts: measuredAvgWatts ? Math.max(0, Number(measuredAvgWatts)) : undefined,
+    measuredAvgWatts: measuredAvgWatts
+      ? Math.max(0, Number(measuredAvgWatts))
+      : undefined,
     standbyWatts: Math.max(0, Number(standbyWatts) || 0),
     kwhPerCycle: Math.max(0, Number(kwhPerCycle) || 0),
     measuredDailyKwh: Math.max(0, Number(measuredDailyKwh) || 0),
@@ -126,15 +163,20 @@ export function ApplianceFormPage() {
       dailyOperatingHours: Math.max(0, Math.min(24, Number(dailyHours) || 0)),
       cyclesPerWeek: Math.max(0, Number(cyclesPerWeek) || 0),
       dutyCycle: Math.max(0, Math.min(1, (Number(dutyCyclePct) || 100) / 100)),
-      standbyMode
+      standbyMode,
     },
     condition,
     isActive,
     effectiveFrom: todayIso(),
     createdAt: "",
-    updatedAt: ""
+    updatedAt: "",
   };
-  const preview = calculateApplianceConsumption(previewApp, "2026-06-01", "2026-07-01", 30);
+  const preview = calculateApplianceConsumption(
+    previewApp,
+    "2026-06-01",
+    "2026-07-01",
+    30,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,28 +203,35 @@ export function ApplianceFormPage() {
       effectiveFrom: today,
       isPresetDefault: false,
       createdAt: existing?.createdAt ?? ts,
-      updatedAt: ts
+      updatedAt: ts,
     };
 
-    await db.transaction("rw", [db.appliances, db.applianceHistory], async () => {
-      if (existing) {
-        const { id: _id, createdAt: _c, updatedAt: _u, ...snap } = existing;
-        await db.applianceHistory.put({
-          id: generateId("aph"),
-          householdId: household.id,
-          applianceId: appId,
-          effectiveFrom: existing.effectiveFrom,
-          effectiveTo: today,
-          snapshotState: snap,
-          changeReason: "Updated appliance specifications or schedule",
-          createdAt: ts,
-          updatedAt: ts
-        });
-      }
-      await db.appliances.put(record);
-    });
+    await db.transaction(
+      "rw",
+      [db.appliances, db.applianceHistory],
+      async () => {
+        if (existing) {
+          const { id: _id, createdAt: _c, updatedAt: _u, ...snap } = existing;
+          await db.applianceHistory.put({
+            id: generateId("aph"),
+            householdId: household.id,
+            applianceId: appId,
+            effectiveFrom: existing.effectiveFrom,
+            effectiveTo: today,
+            snapshotState: snap,
+            changeReason: "Updated appliance specifications or schedule",
+            createdAt: ts,
+            updatedAt: ts,
+          });
+        }
+        await db.appliances.put(record);
+      },
+    );
 
-    notify(existing ? "Appliance updated" : "Appliance added", `${record.name} saved.`);
+    notify(
+      existing ? "Appliance updated" : "Appliance added",
+      `${record.name} saved.`,
+    );
     router.push("/appliances");
   };
 
@@ -192,7 +241,11 @@ export function ApplianceFormPage() {
         title={existing ? `Edit ${existing.name}` : "Add Electrical Appliance"}
         subtitle="Select an illustrative preset or configure exact nameplate watts, duty cycle, and schedule."
         actions={
-          <Button variant="outline" size="sm" onClick={() => router.push("/appliances")}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.push("/appliances")}
+          >
             <ArrowLeft className="h-4 w-4" /> Back
           </Button>
         }
@@ -201,9 +254,12 @@ export function ApplianceFormPage() {
       {!existing && (
         <Card>
           <CardHeader>
-            <CardTitle>Searchable Preset Library (Illustrative Wattages)</CardTitle>
+            <CardTitle>
+              Searchable Preset Library (Illustrative Wattages)
+            </CardTitle>
             <CardDescription>
-              Example wattages are starting guides only — edit them to match your appliance label or plug meter.
+              Example wattages are starting guides only - edit them to match
+              your appliance label or plug meter.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -256,7 +312,9 @@ export function ApplianceFormPage() {
               <SelectNative
                 id="app-cat"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ApplianceCategory)}
+                onChange={(e) =>
+                  setCategory(e.target.value as ApplianceCategory)
+                }
               >
                 {APPLIANCE_PRESETS.map((p) => (
                   <option key={p.category} value={p.category}>
@@ -266,7 +324,9 @@ export function ApplianceFormPage() {
               </SelectNative>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="app-qty">Quantity (Group Identical Devices)</Label>
+              <Label htmlFor="app-qty">
+                Quantity (Group Identical Devices)
+              </Label>
               <Input
                 id="app-qty"
                 type="number"
@@ -277,7 +337,11 @@ export function ApplianceFormPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="app-room">Room / Location</Label>
-              <SelectNative id="app-room" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+              <SelectNative
+                id="app-room"
+                value={roomId}
+                onChange={(e) => setRoomId(e.target.value)}
+              >
                 <option value="">Unassigned</option>
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -288,11 +352,19 @@ export function ApplianceFormPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="app-brand">Brand (optional)</Label>
-              <Input id="app-brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
+              <Input
+                id="app-brand"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="app-model">Model (optional)</Label>
-              <Input id="app-model" value={model} onChange={(e) => setModel(e.target.value)} />
+              <Input
+                id="app-model"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+              />
             </div>
           </CardContent>
         </Card>
@@ -301,8 +373,10 @@ export function ApplianceFormPage() {
           <CardHeader>
             <CardTitle>Power & Calculation Mode</CardTitle>
             <CardDescription>
-              Preview (30 days): <strong>{formatNumber(preview.totalPeriodKwh, 2)} kWh</strong> (Running{" "}
-              {formatNumber(preview.runningKwh, 2)} + Standby {formatNumber(preview.standbyKwh, 2)})
+              Preview (30 days):{" "}
+              <strong>{formatNumber(preview.totalPeriodKwh, 2)} kWh</strong>{" "}
+              (Running {formatNumber(preview.runningKwh, 2)} + Standby{" "}
+              {formatNumber(preview.standbyKwh, 2)})
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -311,14 +385,28 @@ export function ApplianceFormPage() {
               <SelectNative
                 id="calc-mode"
                 value={calcMode}
-                onChange={(e) => setCalcMode(e.target.value as ApplianceCalculationMode)}
+                onChange={(e) =>
+                  setCalcMode(e.target.value as ApplianceCalculationMode)
+                }
               >
-                <option value="rated_hours">Rated Wattage × Operating Hours (no extra duty cycle)</option>
-                <option value="rated_duty_cycle">Rated Wattage × Hours × Duty Cycle % (Fridges, ACs, Irons)</option>
-                <option value="measured_average">Measured Average Power (Watts)</option>
-                <option value="per_cycle">Energy per Operating Cycle (Washing Machine, Kettle)</option>
-                <option value="measured_daily">Measured Daily Energy Usage (kWh/day)</option>
-                <option value="annual_label">Annual Energy Label (kWh/year ÷ 365)</option>
+                <option value="rated_hours">
+                  Rated Wattage × Operating Hours (no extra duty cycle)
+                </option>
+                <option value="rated_duty_cycle">
+                  Rated Wattage × Hours × Duty Cycle % (Fridges, ACs, Irons)
+                </option>
+                <option value="measured_average">
+                  Measured Average Power (Watts)
+                </option>
+                <option value="per_cycle">
+                  Energy per Operating Cycle (Washing Machine, Kettle)
+                </option>
+                <option value="measured_daily">
+                  Measured Daily Energy Usage (kWh/day)
+                </option>
+                <option value="annual_label">
+                  Annual Energy Label (kWh/year ÷ 365)
+                </option>
               </SelectNative>
             </div>
 
@@ -350,7 +438,9 @@ export function ApplianceFormPage() {
 
             {calcMode === "rated_duty_cycle" && (
               <div className="space-y-1.5">
-                <Label htmlFor="duty-pct">Duty Cycle % (e.g. 33.3 for 1/3 compressor)</Label>
+                <Label htmlFor="duty-pct">
+                  Duty Cycle % (e.g. 33.3 for 1/3 compressor)
+                </Label>
                 <Input
                   id="duty-pct"
                   type="number"
@@ -392,7 +482,9 @@ export function ApplianceFormPage() {
 
             {calcMode === "measured_daily" && (
               <div className="space-y-1.5">
-                <Label htmlFor="meas-daily">Measured Daily Energy (kWh/day)</Label>
+                <Label htmlFor="meas-daily">
+                  Measured Daily Energy (kWh/day)
+                </Label>
                 <Input
                   id="meas-daily"
                   type="number"
@@ -406,7 +498,9 @@ export function ApplianceFormPage() {
 
             {calcMode === "annual_label" && (
               <div className="space-y-1.5">
-                <Label htmlFor="annual-lbl">Annual Label Consumption (kWh/year)</Label>
+                <Label htmlFor="annual-lbl">
+                  Annual Label Consumption (kWh/year)
+                </Label>
                 <Input
                   id="annual-lbl"
                   type="number"
@@ -421,7 +515,9 @@ export function ApplianceFormPage() {
             {calcMode !== "per_cycle" && calcMode !== "annual_label" && (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="daily-hrs">Daily Operating Hours (0–24)</Label>
+                  <Label htmlFor="daily-hrs">
+                    Daily Operating Hours (0–24)
+                  </Label>
                   <Input
                     id="daily-hrs"
                     type="number"
@@ -465,17 +561,23 @@ export function ApplianceFormPage() {
                 id="standby-mode"
                 value={standbyMode}
                 onChange={(e) =>
-                  setStandbyMode(e.target.value as Appliance["schedule"]["standbyMode"])
+                  setStandbyMode(
+                    e.target.value as Appliance["schedule"]["standbyMode"],
+                  )
                 }
               >
                 <option value="off_hours_only">Off-hours on active days</option>
-                <option value="all_non_operating">All non-operating hours (24/7 plugged in)</option>
+                <option value="all_non_operating">
+                  All non-operating hours (24/7 plugged in)
+                </option>
                 <option value="none">Unplugged / switched off at wall</option>
               </SelectNative>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="eff-rating">Energy Label / Star Rating (optional)</Label>
+              <Label htmlFor="eff-rating">
+                Energy Label / Star Rating (optional)
+              </Label>
               <Input
                 id="eff-rating"
                 value={efficiencyRating}
@@ -489,7 +591,9 @@ export function ApplianceFormPage() {
               <SelectNative
                 id="app-cond"
                 value={condition}
-                onChange={(e) => setCondition(e.target.value as Appliance["condition"])}
+                onChange={(e) =>
+                  setCondition(e.target.value as Appliance["condition"])
+                }
               >
                 <option value="excellent">Excellent</option>
                 <option value="good">Good</option>
@@ -500,7 +604,9 @@ export function ApplianceFormPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="pur-price">Purchase Price ({household?.currency ?? "LKR"}, optional)</Label>
+              <Label htmlFor="pur-price">
+                Purchase Price ({household?.currency ?? "LKR"}, optional)
+              </Label>
               <Input
                 id="pur-price"
                 type="number"
@@ -513,24 +619,35 @@ export function ApplianceFormPage() {
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-medium">Active in Household</p>
-                <p className="text-xs text-muted-foreground">Include in monthly consumption models</p>
+                <p className="text-xs text-muted-foreground">
+                  Include in monthly consumption models
+                </p>
               </div>
               <Switch checked={isActive} onCheckedChange={setIsActive} />
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
               <Label htmlFor="app-notes">Notes</Label>
-              <Textarea id="app-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Textarea
+                id="app-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
           </CardContent>
         </Card>
 
         <div className="flex items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.push("/appliances")}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/appliances")}
+          >
             Cancel
           </Button>
           <Button type="submit" variant="electricity">
-            <Save className="h-4 w-4" /> {existing ? "Save Changes" : "Add Appliance"}
+            <Save className="h-4 w-4" />{" "}
+            {existing ? "Save Changes" : "Add Appliance"}
           </Button>
         </div>
       </form>

@@ -10,8 +10,16 @@ export type DateRangePreset =
   | "last_12_months"
   | "custom";
 
-export type PlanTier = "free" | "pro" | "family_pro";
+export type PlanTier = string;
 export type PersonalFocusMode = "balanced" | "cost" | "efficiency" | "water_safety";
+
+export interface UserPermissionOverrides {
+  unlimitedHouseholds?: boolean;
+  cloudSync?: boolean;
+  sharedMembers?: boolean;
+  landlordSplitReports?: boolean;
+  multiYearAnalytics?: boolean;
+}
 
 export interface AuthSession {
   token: string;
@@ -19,6 +27,9 @@ export interface AuthSession {
   email: string;
   displayName: string;
   provider: "neon";
+  role?: "user" | "superadmin";
+  planTier?: PlanTier;
+  permissions?: UserPermissionOverrides;
 }
 
 interface AppState {

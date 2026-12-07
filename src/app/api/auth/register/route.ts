@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { hashPassword, hashToken } from "@/lib/auth";
+import { hashPassword, hashToken, isSuperadminEmail } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
 
 export const runtime = "nodejs";
@@ -28,11 +28,15 @@ export async function POST(req: NextRequest) {
     const userId = `usr_${crypto.randomUUID()}`;
     const salt = crypto.randomBytes(16).toString("hex");
     const pwHash = hashPassword(password, salt);
+    const isAdmin = isSuperadminEmail(email);
+    const role = isAdmin ? "superadmin" : "user";
+    const planTier = isAdmin ? "family_pro" : "free";
+    const approvalStatus = "approved";
 
     await pool.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [userId, email, displayName, pwHash, salt, now, now]
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, last_login_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [userId, email, displayName, pwHash, salt, role, planTier, approvalStatus, now, now, now]
     );
 
     const rawToken = crypto.randomBytes(32).toString("hex");
@@ -46,7 +50,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       token: rawToken,
-      user: { id: userId, email, displayName }
+      user: { id: userId, email, displayName, role, planTier, approvalStatus, permissions: {} }
     });
   } catch (err) {
     if (err && typeof err === "object" && "code" in err && err.code === "23505") {

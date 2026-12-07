@@ -35,7 +35,7 @@ export function evaluateWaterLeakTest(params: {
     confirmedNoIntentionalUse,
     baselineMonthlyM3 = 15,
     waterTariffVersions,
-    waterTariffPlanId
+    waterTariffPlanId,
   } = params;
 
   if (!Number.isFinite(startReadingM3) || !Number.isFinite(endReadingM3)) {
@@ -61,16 +61,18 @@ export function evaluateWaterLeakTest(params: {
       billingDays: 30,
       versions: waterTariffVersions,
       tariffPlanId: waterTariffPlanId,
-      includeVat: true
+      includeVat: true,
     }).totalBill;
     const withoutLoss = calculateWaterBill({
       unitsM3: baselineMonthlyM3,
       billingDays: 30,
       versions: waterTariffVersions,
       tariffPlanId: waterTariffPlanId,
-      includeVat: true
+      includeVat: true,
     }).totalBill;
-    estimatedMonthlyCostImpactLkr = roundCurrency(Math.max(0, withLoss - withoutLoss));
+    estimatedMonthlyCostImpactLkr = roundCurrency(
+      Math.max(0, withLoss - withoutLoss),
+    );
   }
 
   let status: LeakTestEvaluation["status"] = "no_movement";
@@ -99,6 +101,6 @@ export function evaluateWaterLeakTest(params: {
     status,
     guidance,
     disclaimer:
-      "These figures are estimates assuming the measured rate were continuous. Meter movement can also be caused by automatic water tank refilling, RO purifiers, ice makers, or overlooked household draws — inspect fixtures before assuming a confirmed plumbing leak."
+      "These figures are estimates assuming the measured rate were continuous. Meter movement can also be caused by automatic water tank refilling, RO purifiers, ice makers, or overlooked household draws - inspect fixtures before assuming a confirmed plumbing leak.",
   };
 }

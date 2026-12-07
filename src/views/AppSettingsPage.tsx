@@ -6,7 +6,13 @@ import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { useEntitlements } from "@/services/entitlements";
 import { useAppStore, type PersonalFocusMode } from "@/store/useAppStore";
 import { PageHeader, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, SelectNative } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
@@ -28,14 +34,14 @@ export function AppSettingsPage() {
     personalFocus,
     setPersonalFocus,
     dismissedInsightIds,
-    resetDismissedInsights
+    resetDismissedInsights,
   } = useAppStore();
 
   const updateSettings = async (patch: Record<string, unknown>) => {
     if (!userSettings) return;
     await db.userSettings.update(userSettings.id, {
       ...patch,
-      updatedAt: nowIso()
+      updatedAt: nowIso(),
     });
     notify("Preferences saved");
   };
@@ -50,7 +56,8 @@ export function AppSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-emerald-600" /> Display & Localization
+            <Settings className="h-5 w-5 text-emerald-600" /> Display &
+            Localization
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -98,7 +105,10 @@ export function AppSettingsPage() {
                 setCurrency(v);
                 await updateSettings({ currency: v });
                 if (household) {
-                  await db.households.update(household.id, { currency: v, updatedAt: nowIso() });
+                  await db.households.update(household.id, {
+                    currency: v,
+                    updatedAt: nowIso(),
+                  });
                 }
               }}
             >
@@ -112,7 +122,11 @@ export function AppSettingsPage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="set-tz">Timezone</Label>
-            <Input id="set-tz" value={userSettings?.timezone ?? "Asia/Colombo"} readOnly />
+            <Input
+              id="set-tz"
+              value={userSettings?.timezone ?? "Asia/Colombo"}
+              readOnly
+            />
           </div>
         </CardContent>
       </Card>
@@ -121,33 +135,44 @@ export function AppSettingsPage() {
         <CardHeader>
           <CardTitle>Tax & Levy Calculation Defaults</CardTitle>
           <CardDescription>
-            Control whether statutory taxes (SSCL 2.5% on electricity, VAT 18% on water) are automatically included in estimates.
+            Control whether statutory taxes (SSCL 2.5% on electricity, VAT 18%
+            on water) are automatically included in estimates.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between rounded-xl border p-3">
             <div>
-              <p className="text-sm font-medium">Include 2.5% SSCL on Electricity Estimates</p>
+              <p className="text-sm font-medium">
+                Include 2.5% SSCL on Electricity Estimates
+              </p>
               <p className="text-xs text-muted-foreground">
-                Disable to compare directly against PUCSL pre-tax web calculator totals
+                Disable to compare directly against PUCSL pre-tax web calculator
+                totals
               </p>
             </div>
             <Switch
               checked={userSettings?.includeElectricitySsclByDefault ?? true}
-              onCheckedChange={(v) => updateSettings({ includeElectricitySsclByDefault: v })}
+              onCheckedChange={(v) =>
+                updateSettings({ includeElectricitySsclByDefault: v })
+              }
             />
           </div>
 
           <div className="flex items-center justify-between rounded-xl border p-3">
             <div>
-              <p className="text-sm font-medium">Include 18% VAT on NWSDB Water Estimates</p>
+              <p className="text-sm font-medium">
+                Include 18% VAT on NWSDB Water Estimates
+              </p>
               <p className="text-xs text-muted-foreground">
-                Water supply is SSCL-exempt; standard NWSDB domestic bills carry 18% VAT
+                Water supply is SSCL-exempt; standard NWSDB domestic bills carry
+                18% VAT
               </p>
             </div>
             <Switch
               checked={userSettings?.includeWaterVatByDefault ?? true}
-              onCheckedChange={(v) => updateSettings({ includeWaterVatByDefault: v })}
+              onCheckedChange={(v) =>
+                updateSettings({ includeWaterVatByDefault: v })
+              }
             />
           </div>
         </CardContent>
@@ -156,10 +181,12 @@ export function AppSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-emerald-600" /> Anonymous Device Personalization (No Login Needed)
+            <Sparkles className="h-5 w-5 text-emerald-600" /> Anonymous Device
+            Personalization (No Login Needed)
           </CardTitle>
           <CardDescription>
-            Tailors insights and recommendation priority cleanly to your local browser workspace without email or passwords.
+            Tailors insights and recommendation priority cleanly to your local
+            browser workspace without email or passwords.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -175,9 +202,15 @@ export function AppSettingsPage() {
                 }}
               >
                 <option value="balanced">Balanced Overview</option>
-                <option value="cost">Minimize Monthly Cost &amp; Cliff Alerts</option>
-                <option value="efficiency">Electricity &amp; Appliance Efficiency</option>
-                <option value="water_safety">Water Conservation &amp; Leak Safety</option>
+                <option value="cost">
+                  Minimize Monthly Cost &amp; Cliff Alerts
+                </option>
+                <option value="efficiency">
+                  Electricity &amp; Appliance Efficiency
+                </option>
+                <option value="water_safety">
+                  Water Conservation &amp; Leak Safety
+                </option>
               </SelectNative>
             </div>
 
@@ -185,7 +218,7 @@ export function AppSettingsPage() {
               <Label htmlFor="set-account">Signed-In Account</Label>
               <Input
                 id="set-account"
-                value={entitlements.accountEmail ?? "—"}
+                value={entitlements.accountEmail ?? "-"}
                 readOnly
                 className="text-xs"
               />
@@ -200,13 +233,22 @@ export function AppSettingsPage() {
               disabled={dismissedInsightIds.length === 0}
               onClick={() => {
                 resetDismissedInsights();
-                notify("Insights restored", "All previously dismissed recommendations are visible again.");
+                notify(
+                  "Insights restored",
+                  "All previously dismissed recommendations are visible again.",
+                );
               }}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Restore Dismissed Insights ({dismissedInsightIds.length})
+              <RotateCcw className="h-3.5 w-3.5" /> Restore Dismissed Insights (
+              {dismissedInsightIds.length})
             </Button>
 
-            <Button type="button" size="sm" variant="outline" onClick={() => router.push("/pricing")}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => router.push("/pricing")}
+            >
               <Crown className="h-3.5 w-3.5 text-amber-500" />
               Active Plan: {entitlements.definition.name}
             </Button>

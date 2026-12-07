@@ -1,4 +1,4 @@
-# UtilitySense — System Architecture
+# UtilitySense - System Architecture
 
 ## Layer Breakdown
 
@@ -37,6 +37,7 @@ src/
 ```
 
 ## Storage, Cloud Sync & Media Architecture
+
 - **Neon PostgreSQL Serverless Backend (`src/lib/neon.ts`, `src/lib/schema.sql`, `src/app/api/*`)**: Node runtime Next.js Route Handlers backed by `@neondatabase/serverless` (`DATABASE_URL`) provide `scrypt` account registration/login (`users`, `user_sessions`) and transactional scoped batch sync across all 18 Postgres tables.
 - **Cloudinary Signed Attachments (`src/lib/cloudinary.ts`, `src/app/api/cloudinary/*`, `src/services/cloudinaryClient.ts`)**: Authenticated users request short-lived server signatures for direct Cloudinary uploads (`utilitysense/<userId>`) and clean up deleted bill/meter proofs via `/api/cloudinary/delete`; falls back cleanly to local data URLs when Cloudinary environment variables are not set.
 - **Automatic Sync & Offline Cache (`src/services/backendSync.ts`)**: Once authenticated, Dexie table hooks automatically debounce and push changes cleanly to `/api/sync/push` while maintaining local IndexedDB (`UtilitySenseDB`) caching.

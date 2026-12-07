@@ -5,7 +5,13 @@ import { Wallet, Save, Zap, Droplets, AlertTriangle } from "lucide-react";
 import { db } from "@/database/db";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { PageHeader, EmptyState, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -19,35 +25,67 @@ export function BudgetsPage() {
   const activeBudget = derived?.activeBudget;
 
   const [elecUnits, setElecUnits] = React.useState(
-    activeBudget?.electricityUnitTarget ? String(activeBudget.electricityUnitTarget) : ""
+    activeBudget?.electricityUnitTarget
+      ? String(activeBudget.electricityUnitTarget)
+      : "",
   );
   const [elecCost, setElecCost] = React.useState(
-    activeBudget?.electricityCostBudget ? String(activeBudget.electricityCostBudget) : ""
+    activeBudget?.electricityCostBudget
+      ? String(activeBudget.electricityCostBudget)
+      : "",
   );
   const [waterUnits, setWaterUnits] = React.useState(
-    activeBudget?.waterUnitTarget ? String(activeBudget.waterUnitTarget) : ""
+    activeBudget?.waterUnitTarget ? String(activeBudget.waterUnitTarget) : "",
   );
   const [waterCost, setWaterCost] = React.useState(
-    activeBudget?.waterCostBudget ? String(activeBudget.waterCostBudget) : ""
+    activeBudget?.waterCostBudget ? String(activeBudget.waterCostBudget) : "",
   );
   const [combinedCost, setCombinedCost] = React.useState(
-    activeBudget?.combinedCostBudget ? String(activeBudget.combinedCostBudget) : ""
+    activeBudget?.combinedCostBudget
+      ? String(activeBudget.combinedCostBudget)
+      : "",
   );
   const [savingsTarget, setSavingsTarget] = React.useState(
-    activeBudget?.monthlySavingsTarget ? String(activeBudget.monthlySavingsTarget) : ""
+    activeBudget?.monthlySavingsTarget
+      ? String(activeBudget.monthlySavingsTarget)
+      : "",
   );
   const [selectedThresholds, setSelectedThresholds] = React.useState<number[]>(
-    activeBudget?.alertThresholds ?? [50, 75, 90, 100]
+    activeBudget?.alertThresholds ?? [50, 75, 90, 100],
   );
 
   React.useEffect(() => {
     if (activeBudget) {
-      setElecUnits(activeBudget.electricityUnitTarget ? String(activeBudget.electricityUnitTarget) : "");
-      setElecCost(activeBudget.electricityCostBudget ? String(activeBudget.electricityCostBudget) : "");
-      setWaterUnits(activeBudget.waterUnitTarget ? String(activeBudget.waterUnitTarget) : "");
-      setWaterCost(activeBudget.waterCostBudget ? String(activeBudget.waterCostBudget) : "");
-      setCombinedCost(activeBudget.combinedCostBudget ? String(activeBudget.combinedCostBudget) : "");
-      setSavingsTarget(activeBudget.monthlySavingsTarget ? String(activeBudget.monthlySavingsTarget) : "");
+      setElecUnits(
+        activeBudget.electricityUnitTarget
+          ? String(activeBudget.electricityUnitTarget)
+          : "",
+      );
+      setElecCost(
+        activeBudget.electricityCostBudget
+          ? String(activeBudget.electricityCostBudget)
+          : "",
+      );
+      setWaterUnits(
+        activeBudget.waterUnitTarget
+          ? String(activeBudget.waterUnitTarget)
+          : "",
+      );
+      setWaterCost(
+        activeBudget.waterCostBudget
+          ? String(activeBudget.waterCostBudget)
+          : "",
+      );
+      setCombinedCost(
+        activeBudget.combinedCostBudget
+          ? String(activeBudget.combinedCostBudget)
+          : "",
+      );
+      setSavingsTarget(
+        activeBudget.monthlySavingsTarget
+          ? String(activeBudget.monthlySavingsTarget)
+          : "",
+      );
       setSelectedThresholds(activeBudget.alertThresholds);
     }
   }, [activeBudget?.id]);
@@ -67,7 +105,9 @@ export function BudgetsPage() {
 
   const toggleThreshold = (th: number) => {
     setSelectedThresholds((prev) =>
-      prev.includes(th) ? prev.filter((x) => x !== th) : [...prev, th].sort((a, b) => a - b)
+      prev.includes(th)
+        ? prev.filter((x) => x !== th)
+        : [...prev, th].sort((a, b) => a - b),
     );
   };
 
@@ -90,12 +130,16 @@ export function BudgetsPage() {
       waterCostBudget: wc,
       combinedCostBudget: comb,
       monthlySavingsTarget: savingsTarget ? Number(savingsTarget) : undefined,
-      alertThresholds: selectedThresholds.length > 0 ? selectedThresholds : [50, 75, 90, 100],
+      alertThresholds:
+        selectedThresholds.length > 0 ? selectedThresholds : [50, 75, 90, 100],
       isRecurringDefault: true,
       createdAt: activeBudget?.createdAt ?? ts,
-      updatedAt: ts
+      updatedAt: ts,
     });
-    notify("Budgets saved", "Daily remaining targets and alert thresholds updated.");
+    notify(
+      "Budgets saved",
+      "Daily remaining targets and alert thresholds updated.",
+    );
   };
 
   return (
@@ -110,15 +154,25 @@ export function BudgetsPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <Zap className="h-5 w-5 text-amber-500" /> Electricity Target Progress
+                <Zap className="h-5 w-5 text-amber-500" /> Electricity Target
+                Progress
               </CardTitle>
               {electricityBudgetEval.highestTriggeredThreshold && (
-                <Badge variant={electricityBudgetEval.highestTriggeredThreshold >= 90 ? "destructive" : "warning"}>
-                  <AlertTriangle className="h-3 w-3" /> {electricityBudgetEval.highestTriggeredThreshold}% alert
+                <Badge
+                  variant={
+                    electricityBudgetEval.highestTriggeredThreshold >= 90
+                      ? "destructive"
+                      : "warning"
+                  }
+                >
+                  <AlertTriangle className="h-3 w-3" />{" "}
+                  {electricityBudgetEval.highestTriggeredThreshold}% alert
                 </Badge>
               )}
             </div>
-            <CardDescription>{electricityBudgetEval.guidanceMessage}</CardDescription>
+            <CardDescription>
+              {electricityBudgetEval.guidanceMessage}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1">
@@ -126,7 +180,8 @@ export function BudgetsPage() {
                 <span>Unit Pace</span>
                 <span className="tabular-nums font-medium">
                   {electricityBudgetEval.consumedUnitsToDate.toFixed(1)} /{" "}
-                  {electricityBudgetEval.effectiveUnitTarget?.toFixed(1) ?? "—"} kWh
+                  {electricityBudgetEval.effectiveUnitTarget?.toFixed(1) ?? "-"}{" "}
+                  kWh
                 </span>
               </div>
               <Progress
@@ -134,10 +189,19 @@ export function BudgetsPage() {
                 indicatorClassName="bg-amber-500"
               />
             </div>
-            {electricityBudgetEval.derivedUnitLimitFromCostBudget !== undefined && (
+            {electricityBudgetEval.derivedUnitLimitFromCostBudget !==
+              undefined && (
               <p className="text-xs text-muted-foreground">
-                Cost budget {formatCurrency(electricityBudgetEval.costBudget, currency)} corresponds to ~{" "}
-                <strong>{electricityBudgetEval.derivedUnitLimitFromCostBudget.toFixed(1)} kWh</strong> under your active PUCSL tariff.
+                Cost budget{" "}
+                {formatCurrency(electricityBudgetEval.costBudget, currency)}{" "}
+                corresponds to ~{" "}
+                <strong>
+                  {electricityBudgetEval.derivedUnitLimitFromCostBudget.toFixed(
+                    1,
+                  )}{" "}
+                  kWh
+                </strong>{" "}
+                under your active PUCSL tariff.
               </p>
             )}
           </CardContent>
@@ -147,11 +211,19 @@ export function BudgetsPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <Droplets className="h-5 w-5 text-sky-500" /> Water Target Progress
+                <Droplets className="h-5 w-5 text-sky-500" /> Water Target
+                Progress
               </CardTitle>
               {waterBudgetEval.highestTriggeredThreshold && (
-                <Badge variant={waterBudgetEval.highestTriggeredThreshold >= 90 ? "destructive" : "warning"}>
-                  <AlertTriangle className="h-3 w-3" /> {waterBudgetEval.highestTriggeredThreshold}% alert
+                <Badge
+                  variant={
+                    waterBudgetEval.highestTriggeredThreshold >= 90
+                      ? "destructive"
+                      : "warning"
+                  }
+                >
+                  <AlertTriangle className="h-3 w-3" />{" "}
+                  {waterBudgetEval.highestTriggeredThreshold}% alert
                 </Badge>
               )}
             </div>
@@ -163,7 +235,7 @@ export function BudgetsPage() {
                 <span>Volume Pace</span>
                 <span className="tabular-nums font-medium">
                   {waterBudgetEval.consumedUnitsToDate.toFixed(2)} /{" "}
-                  {waterBudgetEval.effectiveUnitTarget?.toFixed(2) ?? "—"} m³
+                  {waterBudgetEval.effectiveUnitTarget?.toFixed(2) ?? "-"} m³
                 </span>
               </div>
               <Progress
@@ -173,8 +245,13 @@ export function BudgetsPage() {
             </div>
             {waterBudgetEval.derivedUnitLimitFromCostBudget !== undefined && (
               <p className="text-xs text-muted-foreground">
-                Cost budget {formatCurrency(waterBudgetEval.costBudget, currency)} corresponds to ~{" "}
-                <strong>{waterBudgetEval.derivedUnitLimitFromCostBudget.toFixed(2)} m³</strong> under NWSDB rates.
+                Cost budget{" "}
+                {formatCurrency(waterBudgetEval.costBudget, currency)}{" "}
+                corresponds to ~{" "}
+                <strong>
+                  {waterBudgetEval.derivedUnitLimitFromCostBudget.toFixed(2)} m³
+                </strong>{" "}
+                under NWSDB rates.
               </p>
             )}
           </CardContent>
@@ -236,7 +313,9 @@ export function BudgetsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="b-comb">Combined Monthly Utility Budget ({currency})</Label>
+              <Label htmlFor="b-comb">
+                Combined Monthly Utility Budget ({currency})
+              </Label>
               <Input
                 id="b-comb"
                 type="number"

@@ -3,11 +3,30 @@
 import React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CreditCard, Plus, Calendar, CheckCircle2, AlertTriangle, Trash2 } from "lucide-react";
+import {
+  CreditCard,
+  Plus,
+  Calendar,
+  CheckCircle2,
+  AlertTriangle,
+  Trash2,
+} from "lucide-react";
 import { db } from "@/database/db";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
-import { PageHeader, StatCard, EmptyState, ConfirmDialog, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  StatCard,
+  EmptyState,
+  ConfirmDialog,
+  notify,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, SelectNative, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +36,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Payment, PaymentMethod } from "@/types/models";
 import { formatCurrency, generateId, roundCurrency } from "@/utils/formatters";
@@ -26,8 +45,12 @@ import { formatShortDate, nowIso, todayIso } from "@/utils/dates";
 export function PaymentsPage() {
   const searchParams = useSearchParams();
   const { household, bills, payments, derived, loading } = useHouseholdData();
-  const [recordOpen, setRecordOpen] = React.useState(searchParams?.get("action") === "record");
-  const [selectedBillId, setSelectedBillId] = React.useState(searchParams?.get("billId") ?? "");
+  const [recordOpen, setRecordOpen] = React.useState(
+    searchParams?.get("action") === "record",
+  );
+  const [selectedBillId, setSelectedBillId] = React.useState(
+    searchParams?.get("billId") ?? "",
+  );
   const [amount, setAmount] = React.useState("");
   const [amountTouched, setAmountTouched] = React.useState(false);
   const [paymentDate, setPaymentDate] = React.useState(todayIso());
@@ -49,7 +72,10 @@ export function PaymentsPage() {
     if (amountTouched) return;
     const b = bills.find((item) => item.id === selectedBillId);
     if (b) {
-      const remaining = Math.max(0, roundCurrency(b.totalPayable - b.paidAmount));
+      const remaining = Math.max(
+        0,
+        roundCurrency(b.totalPayable - b.paidAmount),
+      );
       setAmount(String(remaining));
     }
   }, [selectedBillId, bills, amountTouched]);
@@ -59,7 +85,11 @@ export function PaymentsPage() {
     if (!household) return;
     const bill = bills.find((b) => b.id === selectedBillId) ?? unpaidBills[0];
     if (!bill) {
-      notify("Select a bill", "Please choose an unpaid or partially paid bill.", "error");
+      notify(
+        "Select a bill",
+        "Please choose an unpaid or partially paid bill.",
+        "error",
+      );
       return;
     }
     const payAmt = Number(amount);
@@ -84,7 +114,7 @@ export function PaymentsPage() {
         referenceNumber: reference.trim() || undefined,
         notes: notes.trim() || undefined,
         createdAt: ts,
-        updatedAt: ts
+        updatedAt: ts,
       });
 
       await db.bills.update(bill.id, {
@@ -92,11 +122,14 @@ export function PaymentsPage() {
         paymentStatus: newStatus,
         lastPaymentDate: paymentDate,
         paymentReference: reference.trim() || bill.paymentReference,
-        updatedAt: ts
+        updatedAt: ts,
       });
     });
 
-    notify("Payment recorded", `${formatCurrency(payAmt, currency)} logged against ${bill.providerName} bill.`);
+    notify(
+      "Payment recorded",
+      `${formatCurrency(payAmt, currency)} logged against ${bill.providerName} bill.`,
+    );
     setRecordOpen(false);
     setAmountTouched(false);
     setReference("");
@@ -110,11 +143,19 @@ export function PaymentsPage() {
     await db.transaction("rw", [db.payments, db.bills], async () => {
       await db.payments.delete(deleteTarget.id);
       if (bill) {
-        const nextPaid = Math.max(0, roundCurrency(bill.paidAmount - deleteTarget.amount));
+        const nextPaid = Math.max(
+          0,
+          roundCurrency(bill.paidAmount - deleteTarget.amount),
+        );
         await db.bills.update(bill.id, {
           paidAmount: nextPaid,
-          paymentStatus: nextPaid >= bill.totalPayable ? "paid" : nextPaid > 0 ? "partial" : "unpaid",
-          updatedAt: ts
+          paymentStatus:
+            nextPaid >= bill.totalPayable
+              ? "paid"
+              : nextPaid > 0
+                ? "partial"
+                : "unpaid",
+          updatedAt: ts,
         });
       }
     });
@@ -123,7 +164,9 @@ export function PaymentsPage() {
   };
 
   const totalPaidAll = payments.reduce((s, p) => s + p.amount, 0);
-  const overdueCount = bills.filter((b) => b.paymentStatus === "overdue").length;
+  const overdueCount = bills.filter(
+    (b) => b.paymentStatus === "overdue",
+  ).length;
 
   if (loading) {
     return (
@@ -154,7 +197,9 @@ export function PaymentsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <StatCard
-          tone={derived && derived.totalOutstandingLkr > 0 ? "danger" : "emerald"}
+          tone={
+            derived && derived.totalOutstandingLkr > 0 ? "danger" : "emerald"
+          }
           title="Remaining Outstanding"
           value={formatCurrency(derived?.totalOutstandingLkr ?? 0, currency)}
           subvalue={`${unpaidBills.length} unpaid / partial bills`}
@@ -171,7 +216,11 @@ export function PaymentsPage() {
           tone={overdueCount > 0 ? "danger" : "neutral"}
           title="Overdue Bills"
           value={String(overdueCount)}
-          subvalue={overdueCount > 0 ? "Settle promptly to avoid late surcharge" : "No overdue bills"}
+          subvalue={
+            overdueCount > 0
+              ? "Settle promptly to avoid late surcharge"
+              : "No overdue bills"
+          }
           icon={<AlertTriangle className="h-5 w-5" />}
         />
       </div>
@@ -181,7 +230,9 @@ export function PaymentsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Bills Pending Payment</CardTitle>
-            <CardDescription>Click "Record Payment" to settle full or partial amounts</CardDescription>
+            <CardDescription>
+              Click "Record Payment" to settle full or partial amounts
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {unpaidBills.map((b) => {
@@ -193,22 +244,39 @@ export function PaymentsPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <Badge variant={b.utilityType === "electricity" ? "electricity" : "water"}>
+                      <Badge
+                        variant={
+                          b.utilityType === "electricity"
+                            ? "electricity"
+                            : "water"
+                        }
+                      >
                         {b.utilityType}
                       </Badge>
-                      <span className="font-semibold text-sm">{b.providerName}</span>
-                      <Badge variant={b.paymentStatus === "overdue" ? "destructive" : "warning"}>
+                      <span className="font-semibold text-sm">
+                        {b.providerName}
+                      </span>
+                      <Badge
+                        variant={
+                          b.paymentStatus === "overdue"
+                            ? "destructive"
+                            : "warning"
+                        }
+                      >
                         {b.paymentStatus}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Period {formatShortDate(b.billingStartDate)} – {formatShortDate(b.billingEndDate)} · Due{" "}
+                      Period {formatShortDate(b.billingStartDate)} –{" "}
+                      {formatShortDate(b.billingEndDate)} · Due{" "}
                       {formatShortDate(b.dueDate)}
                     </p>
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-3">
                     <div className="text-right">
-                      <p className="text-sm font-bold tabular-nums">{formatCurrency(remaining, currency)} due</p>
+                      <p className="text-sm font-bold tabular-nums">
+                        {formatCurrency(remaining, currency)} due
+                      </p>
                       <p className="text-[11px] text-muted-foreground">
                         of {formatCurrency(b.totalPayable, currency)}
                       </p>
@@ -254,10 +322,18 @@ export function PaymentsPage() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={p.utilityType === "electricity" ? "electricity" : "water"}>
+                      <Badge
+                        variant={
+                          p.utilityType === "electricity"
+                            ? "electricity"
+                            : "water"
+                        }
+                      >
                         {p.utilityType}
                       </Badge>
-                      <span className="font-semibold tabular-nums">{formatCurrency(p.amount, currency)}</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatCurrency(p.amount, currency)}
+                      </span>
                       <span className="text-xs text-muted-foreground capitalize">
                         {p.method.replace("_", " ")}
                       </span>
@@ -305,7 +381,8 @@ export function PaymentsPage() {
                   .filter((b) => b.totalPayable > b.paidAmount)
                   .map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.utilityType.toUpperCase()} ({b.billingEndDate}) — Remaining{" "}
+                      {b.utilityType.toUpperCase()} ({b.billingEndDate}) -
+                      Remaining{" "}
                       {formatCurrency(b.totalPayable - b.paidAmount, currency)}
                     </option>
                   ))}
@@ -348,7 +425,9 @@ export function PaymentsPage() {
                 <option value="online_banking">Online Banking</option>
                 <option value="bank_transfer">Bank Transfer</option>
                 <option value="card">Debit / Credit Card</option>
-                <option value="mobile_wallet">Mobile Wallet (FriMi / eZ Cash)</option>
+                <option value="mobile_wallet">
+                  Mobile Wallet (FriMi / eZ Cash)
+                </option>
                 <option value="cash">Cash Counter</option>
                 <option value="direct_debit">Direct Debit</option>
                 <option value="other">Other</option>
@@ -356,14 +435,26 @@ export function PaymentsPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-ref-in">Reference / Receipt #</Label>
-              <Input id="pay-ref-in" value={reference} onChange={(e) => setReference(e.target.value)} />
+              <Input
+                id="pay-ref-in"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-note-in">Notes</Label>
-              <Textarea id="pay-note-in" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Textarea
+                id="pay-note-in"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRecordOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRecordOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit">Save Payment</Button>

@@ -3,11 +3,24 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Zap, Droplets, Home, ArrowRight, ArrowLeft } from "lucide-react";
+import {
+  Sparkles,
+  Zap,
+  Droplets,
+  Home,
+  ArrowRight,
+  ArrowLeft,
+} from "lucide-react";
 import { db } from "@/database/db";
 import { ensureSystemSeeded, ensureUserProfile } from "@/database/seed";
 import { useAppStore } from "@/store/useAppStore";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, SelectNative } from "@/components/ui/input";
 import { notify } from "@/components/shared/CommonUI";
@@ -30,10 +43,12 @@ export function OnboardingPage() {
   const [language, setLocalLanguage] = React.useState<LocaleCode>("en");
 
   const [elecProviderId, setElecProviderId] = React.useState("prov_ceb");
-  const [customElecProviderName, setCustomElecProviderName] = React.useState("");
+  const [customElecProviderName, setCustomElecProviderName] =
+    React.useState("");
   const [elecAccountNumber, setElecAccountNumber] = React.useState("");
   const [waterProviderId, setWaterProviderId] = React.useState("prov_nwsdb");
-  const [customWaterProviderName, setCustomWaterProviderName] = React.useState("");
+  const [customWaterProviderName, setCustomWaterProviderName] =
+    React.useState("");
   const [waterAccountNumber, setWaterAccountNumber] = React.useState("");
   const [billingCycleStartDay, setBillingCycleStartDay] = React.useState("1");
 
@@ -44,7 +59,11 @@ export function OnboardingPage() {
 
   const handleCompleteOnboarding = async (skipOptionals = false) => {
     if (!householdName.trim()) {
-      notify("Household name required", "Please enter a name for your household.", "error");
+      notify(
+        "Household name required",
+        "Please enter a name for your household.",
+        "error",
+      );
       setStep(1);
       return;
     }
@@ -56,14 +75,20 @@ export function OnboardingPage() {
       const hhId = generateId("hh");
       const occ = Math.max(1, Number(occupantsCount) || 1);
       const rmCnt = Math.max(1, Number(roomCount) || 1);
-      const startDay = Math.max(1, Math.min(28, Number(billingCycleStartDay) || 1));
+      const startDay = Math.max(
+        1,
+        Math.min(28, Number(billingCycleStartDay) || 1),
+      );
 
       let resolvedElecProviderId = elecProviderId;
       let resolvedElecName =
         elecProviderId === "prov_leco"
           ? "Lanka Electricity Company (LECO)"
           : "Ceylon Electricity Board (CEB / EDL)";
-      let elecPlanId = elecProviderId === "prov_leco" ? "plan_leco_domestic" : "plan_ceb_domestic";
+      let elecPlanId =
+        elecProviderId === "prov_leco"
+          ? "plan_leco_domestic"
+          : "plan_ceb_domestic";
 
       if (elecProviderId === "custom" && customElecProviderName.trim()) {
         resolvedElecProviderId = generateId("prov");
@@ -77,7 +102,7 @@ export function OnboardingPage() {
           countryCode: "LK",
           isCustom: true,
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
       }
 
@@ -95,12 +120,20 @@ export function OnboardingPage() {
           countryCode: "LK",
           isCustom: true,
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
       }
 
       const currSymbol =
-        currency === "USD" ? "$" : currency === "EUR" ? "€" : currency === "GBP" ? "£" : currency === "INR" ? "₹" : "Rs.";
+        currency === "USD"
+          ? "$"
+          : currency === "EUR"
+            ? "€"
+            : currency === "GBP"
+              ? "£"
+              : currency === "INR"
+                ? "₹"
+                : "Rs.";
 
       await db.households.put({
         id: hhId,
@@ -116,7 +149,7 @@ export function OnboardingPage() {
         defaultElectricityProviderId: resolvedElecProviderId,
         defaultWaterProviderId: resolvedWaterProviderId,
         createdAt: ts,
-        updatedAt: ts
+        updatedAt: ts,
       });
 
       // Default starter rooms
@@ -124,7 +157,7 @@ export function OnboardingPage() {
         { name: "Living Room", category: "living_room" as const },
         { name: "Master Bedroom", category: "bedroom" as const },
         { name: "Kitchen", category: "kitchen" as const },
-        { name: "Main Bathroom", category: "bathroom" as const }
+        { name: "Main Bathroom", category: "bathroom" as const },
       ];
       await db.rooms.bulkPut(
         starterRooms.map((rm) => ({
@@ -133,8 +166,8 @@ export function OnboardingPage() {
           name: rm.name,
           category: rm.category,
           createdAt: ts,
-          updatedAt: ts
-        }))
+          updatedAt: ts,
+        })),
       );
 
       // Starter household members
@@ -146,8 +179,8 @@ export function OnboardingPage() {
           role: i === 0 ? ("admin" as const) : ("adult" as const),
           active: true,
           createdAt: ts,
-          updatedAt: ts
-        }))
+          updatedAt: ts,
+        })),
       );
 
       const elecAccId = generateId("acc");
@@ -159,14 +192,16 @@ export function OnboardingPage() {
           utilityType: "electricity",
           providerId: resolvedElecProviderId,
           providerName: resolvedElecName,
-          accountNumber: skipOptionals ? undefined : elecAccountNumber.trim() || undefined,
+          accountNumber: skipOptionals
+            ? undefined
+            : elecAccountNumber.trim() || undefined,
           accountLabel: `${resolvedElecName} Account`,
           tariffCategory: "Domestic",
           tariffPlanId: elecPlanId,
           billingCycleStartDay: startDay,
           isActive: true,
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         },
         {
           id: waterAccId,
@@ -174,19 +209,27 @@ export function OnboardingPage() {
           utilityType: "water",
           providerId: resolvedWaterProviderId,
           providerName: resolvedWaterName,
-          accountNumber: skipOptionals ? undefined : waterAccountNumber.trim() || undefined,
+          accountNumber: skipOptionals
+            ? undefined
+            : waterAccountNumber.trim() || undefined,
           accountLabel: `${resolvedWaterName} Account`,
           tariffCategory: "Domestic",
           tariffPlanId: "plan_nwsdb_domestic",
           billingCycleStartDay: startDay,
           isActive: true,
           createdAt: ts,
-          updatedAt: ts
-        }
+          updatedAt: ts,
+        },
       ]);
 
-      const eInit = !skipOptionals && lastElecReading ? Math.max(0, Number(lastElecReading)) : 0;
-      const wInit = !skipOptionals && lastWaterReading ? Math.max(0, Number(lastWaterReading)) : 0;
+      const eInit =
+        !skipOptionals && lastElecReading
+          ? Math.max(0, Number(lastElecReading))
+          : 0;
+      const wInit =
+        !skipOptionals && lastWaterReading
+          ? Math.max(0, Number(lastWaterReading))
+          : 0;
       const elecMeterId = generateId("mtr");
       const waterMeterId = generateId("mtr");
       const today = todayIso();
@@ -205,7 +248,7 @@ export function OnboardingPage() {
           installedAt: today,
           isActive: true,
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         },
         {
           id: waterMeterId,
@@ -220,8 +263,8 @@ export function OnboardingPage() {
           installedAt: today,
           isActive: true,
           createdAt: ts,
-          updatedAt: ts
-        }
+          updatedAt: ts,
+        },
       ]);
 
       if (!skipOptionals && lastElecReading && Number(lastElecReading) >= 0) {
@@ -236,7 +279,7 @@ export function OnboardingPage() {
           source: "onboarding",
           notes: "Initial onboarding reading",
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
       }
 
@@ -252,12 +295,18 @@ export function OnboardingPage() {
           source: "onboarding",
           notes: "Initial onboarding reading",
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
       }
 
-      const eb = !skipOptionals && Number(elecBudget) > 0 ? Number(elecBudget) : undefined;
-      const wb = !skipOptionals && Number(waterBudget) > 0 ? Number(waterBudget) : undefined;
+      const eb =
+        !skipOptionals && Number(elecBudget) > 0
+          ? Number(elecBudget)
+          : undefined;
+      const wb =
+        !skipOptionals && Number(waterBudget) > 0
+          ? Number(waterBudget)
+          : undefined;
       if (eb || wb) {
         await db.budgets.put({
           id: generateId("bgt"),
@@ -269,7 +318,7 @@ export function OnboardingPage() {
           alertThresholds: [50, 75, 90, 100],
           isRecurringDefault: true,
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
       }
 
@@ -278,14 +327,17 @@ export function OnboardingPage() {
         preferredCurrency: currency,
         preferredLanguage: language,
         onboardingCompleted: true,
-        updatedAt: ts
+        updatedAt: ts,
       });
 
       setCurrency(currency);
       setLocale(language);
       setActiveHouseholdId(hhId);
 
-      notify("Household ready!", `${householdName.trim()} has been created locally.`);
+      notify(
+        "Household ready!",
+        `${householdName.trim()} has been created locally.`,
+      );
       router.push("/dashboard");
     } finally {
       setSubmitting(false);
@@ -301,7 +353,8 @@ export function OnboardingPage() {
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to UtilitySense Overview
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to UtilitySense
+              Overview
             </Link>
           </div>
           <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
@@ -311,7 +364,8 @@ export function OnboardingPage() {
             Welcome to UtilitySense
           </h1>
           <p className="text-sm text-muted-foreground">
-            Track. Understand. Control. Save. — Set up your household in under 60 seconds, completely offline-first.
+            Track. Understand. Control. Save. - Set up your household in under
+            60 seconds, completely offline-first.
           </p>
         </div>
 
@@ -329,7 +383,8 @@ export function OnboardingPage() {
                       : "Budgets & Starting Readings"}
                 </CardTitle>
                 <CardDescription>
-                  Optional fields can be skipped now and updated later in Household Settings.
+                  Optional fields can be skipped now and updated later in
+                  Household Settings.
                 </CardDescription>
               </div>
               <div className="flex gap-1.5 shrink-0">
@@ -401,7 +456,9 @@ export function OnboardingPage() {
                     <SelectNative
                       id="hh-currency"
                       value={currency}
-                      onChange={(e) => setLocalCurrency(e.target.value as CurrencyCode)}
+                      onChange={(e) =>
+                        setLocalCurrency(e.target.value as CurrencyCode)
+                      }
                     >
                       <option value="LKR">LKR (Rs.)</option>
                       <option value="USD">USD ($)</option>
@@ -415,7 +472,9 @@ export function OnboardingPage() {
                     <SelectNative
                       id="hh-lang"
                       value={language}
-                      onChange={(e) => setLocalLanguage(e.target.value as LocaleCode)}
+                      onChange={(e) =>
+                        setLocalLanguage(e.target.value as LocaleCode)
+                      }
                     >
                       <option value="en">English</option>
                       <option value="si">සිංහල</option>
@@ -429,8 +488,12 @@ export function OnboardingPage() {
             {step === 2 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="elec-prov" className="flex items-center gap-1.5">
-                    <Zap className="h-3.5 w-3.5 text-amber-500" /> Electricity Provider
+                  <Label
+                    htmlFor="elec-prov"
+                    className="flex items-center gap-1.5"
+                  >
+                    <Zap className="h-3.5 w-3.5 text-amber-500" /> Electricity
+                    Provider
                   </Label>
                   <SelectNative
                     id="elec-prov"
@@ -444,7 +507,9 @@ export function OnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="elec-acc">Electricity Account No. (optional)</Label>
+                  <Label htmlFor="elec-acc">
+                    Electricity Account No. (optional)
+                  </Label>
                   <Input
                     id="elec-acc"
                     value={elecAccountNumber}
@@ -455,32 +520,44 @@ export function OnboardingPage() {
 
                 {elecProviderId === "custom" && (
                   <div className="sm:col-span-2 space-y-1.5">
-                    <Label htmlFor="custom-elec">Custom Electricity Provider Name</Label>
+                    <Label htmlFor="custom-elec">
+                      Custom Electricity Provider Name
+                    </Label>
                     <Input
                       id="custom-elec"
                       value={customElecProviderName}
-                      onChange={(e) => setCustomElecProviderName(e.target.value)}
+                      onChange={(e) =>
+                        setCustomElecProviderName(e.target.value)
+                      }
                       placeholder="Enter provider name"
                     />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="water-prov" className="flex items-center gap-1.5">
-                    <Droplets className="h-3.5 w-3.5 text-sky-500" /> Water Provider
+                  <Label
+                    htmlFor="water-prov"
+                    className="flex items-center gap-1.5"
+                  >
+                    <Droplets className="h-3.5 w-3.5 text-sky-500" /> Water
+                    Provider
                   </Label>
                   <SelectNative
                     id="water-prov"
                     value={waterProviderId}
                     onChange={(e) => setWaterProviderId(e.target.value)}
                   >
-                    <option value="prov_nwsdb">NWSDB (National Water Supply)</option>
+                    <option value="prov_nwsdb">
+                      NWSDB (National Water Supply)
+                    </option>
                     <option value="custom">Custom Water Provider</option>
                   </SelectNative>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="water-acc">Water Account No. (optional)</Label>
+                  <Label htmlFor="water-acc">
+                    Water Account No. (optional)
+                  </Label>
                   <Input
                     id="water-acc"
                     value={waterAccountNumber}
@@ -491,18 +568,24 @@ export function OnboardingPage() {
 
                 {waterProviderId === "custom" && (
                   <div className="sm:col-span-2 space-y-1.5">
-                    <Label htmlFor="custom-water">Custom Water Provider Name</Label>
+                    <Label htmlFor="custom-water">
+                      Custom Water Provider Name
+                    </Label>
                     <Input
                       id="custom-water"
                       value={customWaterProviderName}
-                      onChange={(e) => setCustomWaterProviderName(e.target.value)}
+                      onChange={(e) =>
+                        setCustomWaterProviderName(e.target.value)
+                      }
                       placeholder="Enter water provider name"
                     />
                   </div>
                 )}
 
                 <div className="sm:col-span-2 space-y-1.5">
-                  <Label htmlFor="cycle-day">Billing Cycle Start Day (1–28)</Label>
+                  <Label htmlFor="cycle-day">
+                    Billing Cycle Start Day (1–28)
+                  </Label>
                   <Input
                     id="cycle-day"
                     type="number"
@@ -518,7 +601,9 @@ export function OnboardingPage() {
             {step === 3 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="budget-e">Monthly Electricity Budget ({currency}, optional)</Label>
+                  <Label htmlFor="budget-e">
+                    Monthly Electricity Budget ({currency}, optional)
+                  </Label>
                   <Input
                     id="budget-e"
                     type="number"
@@ -530,7 +615,9 @@ export function OnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="budget-w">Monthly Water Budget ({currency}, optional)</Label>
+                  <Label htmlFor="budget-w">
+                    Monthly Water Budget ({currency}, optional)
+                  </Label>
                   <Input
                     id="budget-w"
                     type="number"
@@ -542,7 +629,9 @@ export function OnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mr-e">Last Electricity Reading (kWh, optional)</Label>
+                  <Label htmlFor="mr-e">
+                    Last Electricity Reading (kWh, optional)
+                  </Label>
                   <Input
                     id="mr-e"
                     type="number"
@@ -555,7 +644,9 @@ export function OnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mr-w">Last Water Reading (m³, optional)</Label>
+                  <Label htmlFor="mr-w">
+                    Last Water Reading (m³, optional)
+                  </Label>
                   <Input
                     id="mr-w"
                     type="number"
@@ -572,7 +663,11 @@ export function OnboardingPage() {
             <div className="pt-3 flex flex-wrap items-center justify-between gap-2 border-t">
               <div className="flex items-center gap-2">
                 {step > 1 && (
-                  <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(step - 1)}
+                  >
                     <ArrowLeft className="h-4 w-4" /> Back
                   </Button>
                 )}

@@ -227,7 +227,7 @@ function buildDefaultTariffCatalog(ts) {
     {
       id: "tv_ceb_2026_05",
       tariffPlanId: "plan_ceb_domestic",
-      versionLabel: "PUCSL Domestic Tariff (May 11, 2026 — Confirmed unchanged Jul & Nov 2026)",
+      versionLabel: "PUCSL Domestic Tariff (May 11, 2026 - Confirmed unchanged Jul & Nov 2026)",
       effectiveDate: "2026-05-11",
       standardBillingDays: 30,
       prorationMode: "floor_30_day",
@@ -257,7 +257,7 @@ function buildDefaultTariffCatalog(ts) {
     {
       id: "tv_nwsdb_2024_08",
       tariffPlanId: "plan_nwsdb_domestic",
-      versionLabel: "NWSDB Domestic — Gazette Extraordinary No. 2398/19 (Aug 21, 2024 – Current)",
+      versionLabel: "NWSDB Domestic - Gazette Extraordinary No. 2398/19 (Aug 21, 2024 – Current)",
       effectiveDate: "2024-08-21",
       standardBillingDays: 30,
       prorationMode: "exact_ratio",
@@ -265,7 +265,7 @@ function buildDefaultTariffCatalog(ts) {
       scheduleBands: [
         {
           id: "band_water_dom",
-          name: "NWSDB Domestic (Table 02 — Non-Samurdhi)",
+          name: "NWSDB Domestic (Table 02 - Non-Samurdhi)",
           minTotalUnits: 0,
           maxTotalUnits: null,
           blocks: [
@@ -1412,7 +1412,7 @@ function buildDemoBundle() {
       id: "not_demo_2",
       householdId: hh1,
       title: "Staying Under 180 kWh Cliff This Cycle",
-      message: "Current meter pace projects ~174 kWh this month — keep AC below 5.5 hrs/day to save ~Rs. 3,800+.",
+      message: "Current meter pace projects ~174 kWh this month - keep AC below 5.5 hrs/day to save ~Rs. 3,800+.",
       category: "insight",
       severity: "info",
       read: false,
@@ -1492,18 +1492,66 @@ async function main() {
     const salt = crypto.randomBytes(16).toString("hex");
     const pwHash = hashPassword(DEMO_PASSWORD, salt);
 
-    // Ensure fixed demo user exists with updated password & display name
+    // Ensure fixed demo user exists with updated password, role & display name
     await client.query("DELETE FROM users WHERE email = $1 AND id <> $2", [DEMO_EMAIL, DEMO_USER_ID]);
     await client.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, 'user', 'free', 'approved', $6, $7)
        ON CONFLICT (id) DO UPDATE SET
          email = EXCLUDED.email,
          display_name = EXCLUDED.display_name,
          password_hash = EXCLUDED.password_hash,
          password_salt = EXCLUDED.password_salt,
+         role = 'user',
+         plan_tier = 'free',
+         approval_status = 'approved',
          updated_at = EXCLUDED.updated_at`,
       [DEMO_USER_ID, DEMO_EMAIL, DEMO_DISPLAY_NAME, pwHash, salt, now, now]
+    );
+
+    // Seed Superadmin + Sample Paid Customer + Sample Pending Upgrade Customer
+    const adminSalt = crypto.randomBytes(16).toString("hex");
+    const adminHash = hashPassword("Admin@1234", adminSalt);
+    await client.query("DELETE FROM users WHERE email = 'superadmin@utilitysense.lk' AND id <> 'usr_superadmin_1'");
+    await client.query(
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
+       VALUES ('usr_superadmin_1', 'superadmin@utilitysense.lk', 'Platform Superadmin', $1, $2, 'superadmin', 'family_pro', 'approved', $3, $3)
+       ON CONFLICT (id) DO UPDATE SET
+         email = EXCLUDED.email,
+         display_name = EXCLUDED.display_name,
+         password_hash = EXCLUDED.password_hash,
+         password_salt = EXCLUDED.password_salt,
+         role = 'superadmin',
+         plan_tier = 'family_pro',
+         approval_status = 'approved',
+         updated_at = EXCLUDED.updated_at`,
+      [adminHash, adminSalt, now]
+    );
+
+    const proSalt = crypto.randomBytes(16).toString("hex");
+    const proHash = hashPassword(DEMO_PASSWORD, proSalt);
+    await client.query("DELETE FROM users WHERE email = 'nimali.pro@utilitysense.lk' AND id <> 'usr_demo_pro_1'");
+    await client.query(
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
+       VALUES ('usr_demo_pro_1', 'nimali.pro@utilitysense.lk', 'Nimali Jayawardena (Pro)', $1, $2, 'user', 'pro', 'approved', $3, $3)
+       ON CONFLICT (id) DO UPDATE SET
+         plan_tier = 'pro',
+         approval_status = 'approved',
+         updated_at = EXCLUDED.updated_at`,
+      [proHash, proSalt, now]
+    );
+
+    const pendSalt = crypto.randomBytes(16).toString("hex");
+    const pendHash = hashPassword(DEMO_PASSWORD, pendSalt);
+    await client.query("DELETE FROM users WHERE email = 'rohan@utilitysense.lk' AND id <> 'usr_demo_pending_1'");
+    await client.query(
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
+       VALUES ('usr_demo_pending_1', 'rohan@utilitysense.lk', 'Rohan Silva', $1, $2, 'user', 'free', 'approved', $3, $3)
+       ON CONFLICT (id) DO UPDATE SET
+         plan_tier = 'free',
+         approval_status = 'approved',
+         updated_at = EXCLUDED.updated_at`,
+      [pendHash, pendSalt, now]
     );
 
     const hhIds = d.households.map((h) => h.id);
@@ -1639,12 +1687,47 @@ async function main() {
       d.leakTests.map((lt) => [lt.id, lt.householdId, lt.meterId, lt.startDateTime, lt.endDateTime, lt.startReadingM3, lt.endReadingM3, Math.round(lt.durationHours * 60), lt.litresPerHour, lt.status === "suspected_leak", lt.updatedAt])
     );
 
-    await client.query("DELETE FROM customer_inquiries WHERE id = 'inq_demo_1'");
+    await client.query("DELETE FROM customer_inquiries WHERE id IN ('inq_demo_1', 'inq_demo_2')");
     await insertBatch(
       client,
       "customer_inquiries",
-      ["id", "name", "contact", "property_type", "topic", "message", "created_at"],
-      [["inq_demo_1", "Kasun Perera", DEMO_EMAIL, "2-Storey House", "Solar Net-Metering", "Comparing 2026 PUCSL slabs vs rooftop solar offset.", now]]
+      ["id", "name", "contact", "property_type", "topic", "message", "status", "updated_at", "created_at"],
+      [
+        ["inq_demo_1", "Kasun Perera", DEMO_EMAIL, "2-Storey House", "Solar Net-Metering", "Comparing 2026 PUCSL slabs vs rooftop solar offset.", "new", now, now],
+        ["inq_demo_2", "Rohan Silva", "rohan@utilitysense.lk", "4-Unit Apartment Annex", "Multi-Property Billing", "Need Family Pro billing split onboarding for 4 sub-metered annexes in Maharagama.", "in_review", now, now]
+      ]
+    );
+
+    await client.query("DELETE FROM plan_upgrade_requests WHERE id IN ('upg_demo_pending_1', 'upg_demo_approved_1')");
+    await insertBatch(
+      client,
+      "plan_upgrade_requests",
+      ["id", "user_id", "requested_tier", "billing_cycle", "payment_reference", "notes", "status", "admin_notes", "reviewed_by", "reviewed_at", "created_at", "updated_at"],
+      [
+        ["upg_demo_pending_1", "usr_demo_pending_1", "pro", "annual", "SLIPS-2026-99421", "Managing 3 rental properties in Colombo & Galle.", "pending", null, null, null, now, now],
+        ["upg_demo_approved_1", "usr_demo_pro_1", "pro", "annual", "SLIPS-2026-77105", "Pro annual subscription verified.", "approved", "Verified bank transfer receipt.", "superadmin@utilitysense.lk", now, now, now]
+      ]
+    );
+
+    await client.query("UPDATE users SET permissions_json = $1 WHERE id = 'usr_demo_pro_1'", [
+      JSON.stringify({ landlordSplitReports: true, multiYearAnalytics: true })
+    ]);
+
+    await client.query("DELETE FROM household_shares WHERE id IN ('shr_demo_1')");
+    await insertBatch(
+      client,
+      "household_shares",
+      [
+        "id", "owner_user_id", "shared_with_email", "household_id", "household_name",
+        "access_level", "status", "can_edit_bills", "can_manage_appliances", "can_export_reports",
+        "granted_by", "created_at", "updated_at"
+      ],
+      [
+        [
+          "shr_demo_1", DEMO_USER_ID, "dilani.perera@utilitysense.lk", hhIds[0], "Colombo Residence (Nugegoda)",
+          "editor", "active", true, true, true, "superadmin@utilitysense.lk", now, now
+        ]
+      ]
     );
 
     await client.query(
@@ -1659,9 +1742,9 @@ async function main() {
 
     await client.query("COMMIT");
 
-    console.log("Demo account ready in Neon PostgreSQL:");
-    console.log(`  Email:    ${DEMO_EMAIL}`);
-    console.log(`  Password: ${DEMO_PASSWORD}`);
+    console.log("Demo & Superadmin accounts ready in Neon PostgreSQL:");
+    console.log(`  User Demo:   ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
+    console.log(`  Superadmin:  superadmin@utilitysense.lk / Admin@1234`);
     console.log(
       `  Records:  ${d.households.length} households, ${d.householdMembers.length} members, ${d.rooms.length} rooms, ${d.utilityAccounts.length} accounts, ${d.meters.length} meters, ${d.meterReadings.length} readings, ${d.bills.length} bills, ${d.payments.length} payments, ${d.appliances.length} appliances, ${d.waterActivities.length} water activities, ${d.budgets.length} budgets, ${d.consumptionEvents.length} events, ${d.leakTests.length} leak tests, ${d.simulationScenarios.length} simulator scenario`
     );

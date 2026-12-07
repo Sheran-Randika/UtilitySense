@@ -2,7 +2,7 @@ import {
   Appliance,
   SimulationModification,
   TariffVersion,
-  WaterActivity
+  WaterActivity,
 } from "@/types/models";
 import { calculateInventoryConsumptionSummary } from "@/engines/electricityConsumption";
 import { calculateElectricityBill } from "@/engines/electricityTariff";
@@ -47,12 +47,12 @@ export interface ReplacementPaybackResult {
 
 export function applyModificationsToAppliances(
   appliances: Appliance[],
-  modifications: SimulationModification[]
+  modifications: SimulationModification[],
 ): Appliance[] {
   const modMap = new Map(
     modifications
       .filter((m) => m.targetType === "appliance")
-      .map((m) => [m.targetId, m])
+      .map((m) => [m.targetId, m]),
   );
 
   return appliances.map((app) => {
@@ -64,27 +64,29 @@ export function applyModificationsToAppliances(
       ...app,
       ratedWatts: mod.ratedWattsOverride ?? app.ratedWatts,
       measuredAvgWatts:
-        mod.ratedWattsOverride !== undefined && app.calculationMode === "measured_average"
+        mod.ratedWattsOverride !== undefined &&
+        app.calculationMode === "measured_average"
           ? mod.ratedWattsOverride
           : app.measuredAvgWatts,
       standbyWatts: mod.standbyWattsOverride ?? app.standbyWatts,
       schedule: {
         ...app.schedule,
-        dailyOperatingHours: mod.dailyHoursOverride ?? app.schedule.dailyOperatingHours,
-        cyclesPerWeek: mod.cyclesPerWeekOverride ?? app.schedule.cyclesPerWeek
-      }
+        dailyOperatingHours:
+          mod.dailyHoursOverride ?? app.schedule.dailyOperatingHours,
+        cyclesPerWeek: mod.cyclesPerWeekOverride ?? app.schedule.cyclesPerWeek,
+      },
     };
   });
 }
 
 export function applyModificationsToWaterActivities(
   activities: WaterActivity[],
-  modifications: SimulationModification[]
+  modifications: SimulationModification[],
 ): WaterActivity[] {
   const modMap = new Map(
     modifications
       .filter((m) => m.targetType === "water_activity")
-      .map((m) => [m.targetId, m])
+      .map((m) => [m.targetId, m]),
   );
 
   return activities.map((act) => {
@@ -96,7 +98,7 @@ export function applyModificationsToWaterActivities(
       ...act,
       minutesPerUse: mod.minutesPerUseOverride ?? act.minutesPerUse,
       flowRateLpm: mod.flowRateLpmOverride ?? act.flowRateLpm,
-      usesPerDay: mod.usesPerDayOverride ?? act.usesPerDay
+      usesPerDay: mod.usesPerDayOverride ?? act.usesPerDay,
     };
   });
 }
@@ -127,7 +129,7 @@ export function runCombinedWhatIfSimulation(params: {
     waterTariffVersions,
     waterTariffPlanId,
     includeTaxes = true,
-    seweragePercent = 0
+    seweragePercent = 0,
   } = params;
 
   const baseElecSummary = calculateInventoryConsumptionSummary(
@@ -136,16 +138,19 @@ export function runCombinedWhatIfSimulation(params: {
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
-  const modAppliances = applyModificationsToAppliances(appliances, modifications);
+  const modAppliances = applyModificationsToAppliances(
+    appliances,
+    modifications,
+  );
   const modElecSummary = calculateInventoryConsumptionSummary(
     modAppliances,
     [],
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
 
   const baseElecBill = calculateElectricityBill({
@@ -155,7 +160,7 @@ export function runCombinedWhatIfSimulation(params: {
     endDate: periodEnd,
     versions: electricityTariffVersions,
     tariffPlanId: electricityTariffPlanId,
-    includeTaxes
+    includeTaxes,
   });
   const modElecBill = calculateElectricityBill({
     units: modElecSummary.totalPeriodKwh,
@@ -164,7 +169,7 @@ export function runCombinedWhatIfSimulation(params: {
     endDate: periodEnd,
     versions: electricityTariffVersions,
     tariffPlanId: electricityTariffPlanId,
-    includeTaxes
+    includeTaxes,
   });
 
   const baseWaterSummary = calculateWaterInventorySummary(
@@ -174,9 +179,12 @@ export function runCombinedWhatIfSimulation(params: {
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
-  const modWaterActivities = applyModificationsToWaterActivities(waterActivities, modifications);
+  const modWaterActivities = applyModificationsToWaterActivities(
+    waterActivities,
+    modifications,
+  );
   const modWaterSummary = calculateWaterInventorySummary(
     modWaterActivities,
     [],
@@ -184,7 +192,7 @@ export function runCombinedWhatIfSimulation(params: {
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
 
   const baseWaterBill = calculateWaterBill({
@@ -195,7 +203,7 @@ export function runCombinedWhatIfSimulation(params: {
     versions: waterTariffVersions,
     tariffPlanId: waterTariffPlanId,
     includeVat: includeTaxes,
-    seweragePercent
+    seweragePercent,
   });
   const modWaterBill = calculateWaterBill({
     unitsM3: modWaterSummary.totalCubicMetres,
@@ -205,22 +213,29 @@ export function runCombinedWhatIfSimulation(params: {
     versions: waterTariffVersions,
     tariffPlanId: waterTariffPlanId,
     includeVat: includeTaxes,
-    seweragePercent
+    seweragePercent,
   });
 
-  const electricityKwhSaved = baseElecSummary.totalPeriodKwh - modElecSummary.totalPeriodKwh;
+  const electricityKwhSaved =
+    baseElecSummary.totalPeriodKwh - modElecSummary.totalPeriodKwh;
   const monthlyElectricitySavingsLkr = roundCurrency(
-    baseElecBill.totalBill - modElecBill.totalBill
+    baseElecBill.totalBill - modElecBill.totalBill,
   );
-  const waterM3Saved = baseWaterSummary.totalCubicMetres - modWaterSummary.totalCubicMetres;
-  const monthlyWaterSavingsLkr = roundCurrency(baseWaterBill.totalBill - modWaterBill.totalBill);
+  const waterM3Saved =
+    baseWaterSummary.totalCubicMetres - modWaterSummary.totalCubicMetres;
+  const monthlyWaterSavingsLkr = roundCurrency(
+    baseWaterBill.totalBill - modWaterBill.totalBill,
+  );
   const totalMonthlySavingsLkr = roundCurrency(
-    monthlyElectricitySavingsLkr + monthlyWaterSavingsLkr
+    monthlyElectricitySavingsLkr + monthlyWaterSavingsLkr,
   );
   const totalAnnualSavingsLkr = roundCurrency(totalMonthlySavingsLkr * 12);
 
   const totalInvestmentLkr = roundCurrency(
-    modifications.reduce((s, m) => s + Math.max(0, m.replacementCostLkr ?? 0), 0)
+    modifications.reduce(
+      (s, m) => s + Math.max(0, m.replacementCostLkr ?? 0),
+      0,
+    ),
   );
   const simplePaybackMonths =
     totalInvestmentLkr > 0 && totalMonthlySavingsLkr > 0
@@ -251,7 +266,7 @@ export function runCombinedWhatIfSimulation(params: {
     totalMonthlySavingsLkr,
     totalAnnualSavingsLkr,
     totalInvestmentLkr,
-    simplePaybackMonths
+    simplePaybackMonths,
   };
 }
 
@@ -285,7 +300,7 @@ export function calculateApplianceReplacementPayback(params: {
     periodEnd,
     electricityTariffVersions,
     electricityTariffPlanId,
-    includeTaxes = true
+    includeTaxes = true,
   } = params;
 
   const baseSummary = calculateInventoryConsumptionSummary(
@@ -294,7 +309,7 @@ export function calculateApplianceReplacementPayback(params: {
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
   const modifiedList = allHouseholdAppliances.map((a) =>
     a.id === existingAppliance.id
@@ -307,9 +322,11 @@ export function calculateApplianceReplacementPayback(params: {
               : a.measuredAvgWatts,
           standbyWatts: Math.max(0, replacementStandbyWatts),
           calculationMode:
-            a.calculationMode === "annual_label" ? "rated_duty_cycle" : a.calculationMode
+            a.calculationMode === "annual_label"
+              ? "rated_duty_cycle"
+              : a.calculationMode,
         }
-      : a
+      : a,
   );
   const newSummary = calculateInventoryConsumptionSummary(
     modifiedList,
@@ -317,11 +334,15 @@ export function calculateApplianceReplacementPayback(params: {
     periodStart,
     periodEnd,
     0,
-    30
+    30,
   );
 
-  const existingItem = baseSummary.items.find((i) => i.applianceId === existingAppliance.id);
-  const replacementItem = newSummary.items.find((i) => i.applianceId === existingAppliance.id);
+  const existingItem = baseSummary.items.find(
+    (i) => i.applianceId === existingAppliance.id,
+  );
+  const replacementItem = newSummary.items.find(
+    (i) => i.applianceId === existingAppliance.id,
+  );
 
   const existingPeriodKwh = existingItem?.totalPeriodKwh ?? 0;
   const replacementPeriodKwh = replacementItem?.totalPeriodKwh ?? 0;
@@ -334,7 +355,7 @@ export function calculateApplianceReplacementPayback(params: {
     endDate: periodEnd,
     versions: electricityTariffVersions,
     tariffPlanId: electricityTariffPlanId,
-    includeTaxes
+    includeTaxes,
   });
   const replacementBill = calculateElectricityBill({
     units: newSummary.totalPeriodKwh,
@@ -343,16 +364,17 @@ export function calculateApplianceReplacementPayback(params: {
     endDate: periodEnd,
     versions: electricityTariffVersions,
     tariffPlanId: electricityTariffPlanId,
-    includeTaxes
+    includeTaxes,
   });
 
-  const grossMonthlySavings = baselineBill.totalBill - replacementBill.totalBill;
+  const grossMonthlySavings =
+    baselineBill.totalBill - replacementBill.totalBill;
   const monthlyCostSavingsLkr = roundCurrency(
-    grossMonthlySavings - Math.max(0, expectedMonthlyMaintenanceLkr)
+    grossMonthlySavings - Math.max(0, expectedMonthlyMaintenanceLkr),
   );
   const annualSavingsLkr = roundCurrency(monthlyCostSavingsLkr * 12);
   const netInvestmentLkr = roundCurrency(
-    Math.max(0, purchasePriceLkr) + Math.max(0, installationCostLkr)
+    Math.max(0, purchasePriceLkr) + Math.max(0, installationCostLkr),
   );
 
   if (monthlyCostSavingsLkr <= 0) {
@@ -369,8 +391,8 @@ export function calculateApplianceReplacementPayback(params: {
       status: monthlyKwhSaved < 0 ? "higher_consumption" : "no_savings",
       message:
         monthlyKwhSaved < 0
-          ? "Replacement increases energy consumption based on current operating inputs — no financial payback."
-          : "Estimated net monthly savings are zero or negative after maintenance costs — financial payback cannot be achieved."
+          ? "Replacement increases energy consumption based on current operating inputs - no financial payback."
+          : "Estimated net monthly savings are zero or negative after maintenance costs - financial payback cannot be achieved.",
     };
   }
 
@@ -383,9 +405,10 @@ export function calculateApplianceReplacementPayback(params: {
     monthlyCostSavingsLkr,
     annualSavingsLkr,
     netInvestmentLkr,
-    simplePaybackMonths: netInvestmentLkr > 0 ? netInvestmentLkr / monthlyCostSavingsLkr : 0,
+    simplePaybackMonths:
+      netInvestmentLkr > 0 ? netInvestmentLkr / monthlyCostSavingsLkr : 0,
     status: "positive_savings",
     message:
-      "Estimated payback is an illustrative simple payback based on current tariff rates and usage schedules, not a guaranteed financial return."
+      "Estimated payback is an illustrative simple payback based on current tariff rates and usage schedules, not a guaranteed financial return.",
   };
 }

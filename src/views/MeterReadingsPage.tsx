@@ -3,12 +3,31 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Gauge, Plus, RefreshCw, Trash2, TrendingUp, TrendingDown } from "lucide-react";
+import {
+  Gauge,
+  Plus,
+  RefreshCw,
+  Trash2,
+  TrendingUp,
+  TrendingDown,
+} from "lucide-react";
 import { db } from "@/database/db";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { analyzeMeterReadings } from "@/engines/meterReadings";
-import { PageHeader, StatCard, EmptyState, ConfirmDialog, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  StatCard,
+  EmptyState,
+  ConfirmDialog,
+  notify,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, SelectNative } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +38,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { MeterReading, UtilityType } from "@/types/models";
 import { formatShortDate, nowIso, todayIso } from "@/utils/dates";
@@ -27,9 +46,12 @@ import { formatNumber, generateId } from "@/utils/formatters";
 
 export function MeterReadingsPage() {
   const router = useRouter();
-  const { household, meters, meterReadings, meterReplacements } = useHouseholdData();
+  const { household, meters, meterReadings, meterReplacements } =
+    useHouseholdData();
   const [tab, setTab] = React.useState<UtilityType>("electricity");
-  const [deleteTarget, setDeleteTarget] = React.useState<MeterReading | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<MeterReading | null>(
+    null,
+  );
   const [replaceDialogOpen, setReplaceDialogOpen] = React.useState(false);
 
   // Replacement workflow state
@@ -79,7 +101,7 @@ export function MeterReadingsPage() {
           newMeterSerial: newSerial.trim() || undefined,
           reason: reason.trim() || "Meter replaced",
           createdAt: ts,
-          updatedAt: ts
+          updatedAt: ts,
         });
 
         await db.meterReadings.bulkPut([
@@ -95,7 +117,7 @@ export function MeterReadingsPage() {
             isReplacementBoundary: true,
             notes: `Final old meter reading (${reason})`,
             createdAt: ts,
-            updatedAt: ts
+            updatedAt: ts,
           },
           {
             id: generateId("mr"),
@@ -109,19 +131,22 @@ export function MeterReadingsPage() {
             isReplacementBoundary: true,
             notes: `Initial new meter reading (${reason})`,
             createdAt: ts,
-            updatedAt: ts
-          }
+            updatedAt: ts,
+          },
         ]);
 
         await db.meters.update(targetMeter.id, {
           currentReading: newVal,
           meterNumber: newSerial.trim() || targetMeter.meterNumber,
-          updatedAt: ts
+          updatedAt: ts,
         });
-      }
+      },
     );
 
-    notify("Meter replacement logged", "Historical continuity preserved across old and new meter.");
+    notify(
+      "Meter replacement logged",
+      "Historical continuity preserved across old and new meter.",
+    );
     setReplaceDialogOpen(false);
   };
 
@@ -193,7 +218,7 @@ export function MeterReadingsPage() {
               value={
                 analysis.highestDailyInterval
                   ? `${formatNumber(analysis.highestDailyInterval.averageDailyUnits, 2)} ${unitLabel}/day`
-                  : "—"
+                  : "-"
               }
               subvalue={
                 analysis.highestDailyInterval
@@ -209,7 +234,8 @@ export function MeterReadingsPage() {
               <CardHeader>
                 <CardTitle>Observed Reading Intervals</CardTitle>
                 <CardDescription>
-                  No fabricated daily values are inserted between spaced readings.
+                  No fabricated daily values are inserted between spaced
+                  readings.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -223,10 +249,15 @@ export function MeterReadingsPage() {
                     >
                       <div>
                         <span className="font-semibold">
-                          {formatShortDate(iv.fromDate)} → {formatShortDate(iv.toDate)}
+                          {formatShortDate(iv.fromDate)} →{" "}
+                          {formatShortDate(iv.toDate)}
                         </span>{" "}
                         <Badge variant="outline">{iv.days}d</Badge>
-                        {iv.crossedReplacement && <Badge variant="warning" className="ml-1">Crossed Replacement</Badge>}
+                        {iv.crossedReplacement && (
+                          <Badge variant="warning" className="ml-1">
+                            Crossed Replacement
+                          </Badge>
+                        )}
                         <p className="text-xs text-muted-foreground mt-0.5">
                           Reading: {iv.startValue} → {iv.endValue} {unitLabel}
                         </p>
@@ -236,7 +267,8 @@ export function MeterReadingsPage() {
                           {formatNumber(iv.consumedUnits, 2)} {unitLabel}
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {formatNumber(iv.averageDailyUnits, 2)} {unitLabel}/day
+                          {formatNumber(iv.averageDailyUnits, 2)} {unitLabel}
+                          /day
                         </p>
                       </div>
                     </div>
@@ -251,7 +283,9 @@ export function MeterReadingsPage() {
               title={`No ${tab} readings yet`}
               description="Use the guided meter reading workflow to record your first observation."
               action={
-                <Button onClick={() => router.push(`/meters/new?utility=${tab}`)}>
+                <Button
+                  onClick={() => router.push(`/meters/new?utility=${tab}`)}
+                >
                   <Plus className="h-4 w-4" /> Log Reading
                 </Button>
               }
@@ -264,7 +298,9 @@ export function MeterReadingsPage() {
               <CardContent className="space-y-2">
                 {scopedReadings
                   .slice()
-                  .sort((a, b) => b.readingDateTime.localeCompare(a.readingDateTime))
+                  .sort((a, b) =>
+                    b.readingDateTime.localeCompare(a.readingDateTime),
+                  )
                   .map((r) => (
                     <div
                       key={r.id}
@@ -276,7 +312,8 @@ export function MeterReadingsPage() {
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {formatShortDate(r.readingDateTime.slice(0, 10))} ·{" "}
-                          {r.source.replace(/_/g, " ")} {r.notes ? `· ${r.notes}` : ""}
+                          {r.source.replace(/_/g, " ")}{" "}
+                          {r.notes ? `· ${r.notes}` : ""}
                         </p>
                       </div>
                       <Button
@@ -301,13 +338,18 @@ export function MeterReadingsPage() {
           <DialogHeader>
             <DialogTitle>Log Meter Replacement / Reset</DialogTitle>
             <DialogDescription>
-              Records the final old reading and initial new reading so historical consumption stays continuous.
+              Records the final old reading and initial new reading so
+              historical consumption stays continuous.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveReplacement} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="rep-meter">Meter</Label>
-              <SelectNative id="rep-meter" value={repMeterId} onChange={(e) => setRepMeterId(e.target.value)}>
+              <SelectNative
+                id="rep-meter"
+                value={repMeterId}
+                onChange={(e) => setRepMeterId(e.target.value)}
+              >
                 {meters.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label} ({m.utilityType})
@@ -317,7 +359,13 @@ export function MeterReadingsPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="rep-date">Replacement Date</Label>
-              <Input id="rep-date" type="date" value={repDate} onChange={(e) => setRepDate(e.target.value)} required />
+              <Input
+                id="rep-date"
+                type="date"
+                value={repDate}
+                onChange={(e) => setRepDate(e.target.value)}
+                required
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -346,15 +394,29 @@ export function MeterReadingsPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="rep-serial">New Meter Serial Number (optional)</Label>
-              <Input id="rep-serial" value={newSerial} onChange={(e) => setNewSerial(e.target.value)} />
+              <Label htmlFor="rep-serial">
+                New Meter Serial Number (optional)
+              </Label>
+              <Input
+                id="rep-serial"
+                value={newSerial}
+                onChange={(e) => setNewSerial(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="rep-reason">Reason</Label>
-              <Input id="rep-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Input
+                id="rep-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setReplaceDialogOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReplaceDialogOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit">Record Replacement</Button>

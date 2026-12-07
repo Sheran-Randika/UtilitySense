@@ -63,7 +63,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       reports: "Reports",
       rooms: "Rooms",
       settings: "Settings",
-      help: "Methodology & Help"
+      help: "Methodology & Help",
     },
     common: {
       save: "Save",
@@ -71,8 +71,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       delete: "Delete",
       edit: "Edit",
       add: "Add",
-      offlineBadge: "Offline mode — saved locally"
-    }
+      offlineBadge: "Offline mode - saved locally",
+    },
   },
   si: {
     appName: "UtilitySense",
@@ -99,7 +99,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       reports: "වාර්තා",
       rooms: "කාමර",
       settings: "සැකසුම්",
-      help: "ගණනය කිරීමේ ක්‍රමවේදය"
+      help: "ගණනය කිරීමේ ක්‍රමවේදය",
     },
     common: {
       save: "සුරකින්න",
@@ -107,8 +107,8 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       delete: "මකන්න",
       edit: "සංස්කරණය",
       add: "එක් කරන්න",
-      offlineBadge: "නොබැඳි ප්‍රකාරය — දේශීයව සුරැකේ"
-    }
+      offlineBadge: "නොබැඳි ප්‍රකාරය - දේශීයව සුරැකේ",
+    },
   },
   ta: {
     appName: "UtilitySense",
@@ -135,7 +135,7 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       reports: "அறிக்கைகள்",
       rooms: "அறைகள்",
       settings: "அமைப்புகள்",
-      help: "கணக்கீட்டு முறை"
+      help: "கணக்கீட்டு முறை",
     },
     common: {
       save: "சேமி",
@@ -143,9 +143,9 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationDictionary> = {
       delete: "நீக்கு",
       edit: "திருத்து",
       add: "சேர்",
-      offlineBadge: "ஆஃப்லைன் பயன்முறை — உள்ளூரில் சேமிக்கப்பட்டது"
-    }
-  }
+      offlineBadge: "ஆஃப்லைன் பயன்முறை - உள்ளூரில் சேமிக்கப்பட்டது",
+    },
+  },
 };
 
 export function t(locale: LocaleCode) {

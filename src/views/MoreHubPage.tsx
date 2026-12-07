@@ -19,12 +19,15 @@ import {
   Sparkles,
   ArrowRight,
   Crown,
-  LogIn
+  LogIn,
+  ShieldCheck
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/CommonUI";
+import { useAppStore } from "@/store/useAppStore";
 
 export function MoreHubPage() {
+  const { authSession } = useAppStore();
   const sections = [
     {
       title: "Analysis & Planning",
@@ -48,6 +51,16 @@ export function MoreHubPage() {
     {
       title: "Household & System",
       links: [
+        ...(authSession?.role === "superadmin"
+          ? [
+              {
+                to: "/admin",
+                label: "Superadmin Console",
+                desc: "Signed users, paid plans, approvals & customer requests",
+                icon: ShieldCheck
+              }
+            ]
+          : []),
         { to: "/rooms", label: "Room Management", desc: "Organize rooms & zones", icon: DoorOpen },
         { to: "/settings/household", label: "Household Settings", desc: "Accounts, meters, members & switching", icon: Home },
         { to: "/settings/backup", label: "Data Backup & Neon Sync", desc: "JSON export, restore & Neon PostgreSQL persistence", icon: DatabaseBackup },

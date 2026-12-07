@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSuperadmin } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
 
 export const runtime = "nodejs";
@@ -22,9 +23,9 @@ export async function POST(req: NextRequest) {
     const rowId = body.id || `inq_${Date.now()}`;
     const ts = body.createdAt || new Date().toISOString();
     await pool.query(
-      `INSERT INTO customer_inquiries (id, name, contact, property_type, topic, message, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, topic = EXCLUDED.topic`,
+      `INSERT INTO customer_inquiries (id, name, contact, property_type, topic, message, status, updated_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, $8)
+       ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, topic = EXCLUDED.topic, updated_at = EXCLUDED.updated_at`,
       [
         rowId,
         body.name.trim(),
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
         String(body.propertyType || "General"),
         String(body.topic || "General"),
         body.message.trim(),
+        ts,
         ts
       ]
     );
@@ -44,10 +46,13 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const authCheck = await requireSuperadmin(req);
+  if (!authCheck.ok) return authCheck.response;
+
   try {
     const pool = await ensureNeonSchema();
-    const res = await pool.query("SELECT * FROM customer_inquiries ORDER BY created_at DESC LIMIT 50");
+    const res = await pool.query("SELECT * FROM customer_inquiries ORDER BY created_at DESC LIMIT 100");
     return NextResponse.json({ ok: true, inquiries: res.rows });
   } catch (err) {
     return NextResponse.json(

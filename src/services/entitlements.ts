@@ -1,4 +1,4 @@
-import { useAppStore, type PlanTier } from "@/store/useAppStore";
+import { useAppStore, type PlanTier, type UserPermissionOverrides } from "@/store/useAppStore";
 import type { Household } from "@/types/models";
 
 export type ProFeatureKey =
@@ -78,37 +78,85 @@ export const PLAN_CATALOG: PlanDefinition[] = [
   }
 ];
 
-export function getPlanDefinition(tier: PlanTier): PlanDefinition {
-  return PLAN_CATALOG.find((p) => p.tier === tier) ?? PLAN_CATALOG[0];
-}
-
-export function getEntitlementLimits(tier: PlanTier) {
-  const def = getPlanDefinition(tier);
+export function getPlanDefinition(tier: PlanTier, catalog: PlanDefinition[] = PLAN_CATALOG): PlanDefinition {
+  const found = catalog.find((p) => p.tier === tier);
+  if (found) return found;
   return {
     tier,
-    maxRealHouseholds: def.maxRealHouseholds,
-    maxSharedMembers: def.maxSharedMembers,
-    canUseCloudSync: tier === "pro" || tier === "family_pro",
-    canShareHousehold: tier === "family_pro",
-    canUseUnlimitedHouseholds: tier === "pro" || tier === "family_pro"
+    name: tier.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    tagline: "Custom UtilitySense plan configured by platform administrator.",
+    monthlyPriceLkr: 0,
+    annualPriceLkr: 0,
+    monthlyPriceUsd: 0,
+    annualPriceUsd: 0,
+    maxRealHouseholds: tier === "free" ? 2 : Number.POSITIVE_INFINITY,
+    maxSharedMembers: tier === "family_pro" ? 10 : 2,
+    features: []
   };
 }
 
-export function hasProFeatureAccess(tier: PlanTier, feature: ProFeatureKey): boolean {
+export function getEntitlementLimits(
+  tier: PlanTier,
+  overrides?: UserPermissionOverrides,
+  catalog: PlanDefinition[] = PLAN_CATALOG
+) {
+  const def = getPlanDefinition(tier, catalog);
+  const maxHomes =
+    overrides?.unlimitedHouseholds === true
+      ? Number.POSITIVE_INFINITY
+      : overrides?.unlimitedHouseholds === false
+        ? 2
+        : def.maxRealHouseholds;
+  return {
+    tier,
+    maxRealHouseholds: maxHomes,
+    maxSharedMembers: def.maxSharedMembers,
+    canUseCloudSync: overrides?.cloudSync ?? tier !== "free",
+    canShareHousehold:
+      overrides?.sharedMembers ?? (tier === "family_pro" || def.maxSharedMembers >= 5),
+    canUseUnlimitedHouseholds:
+      overrides?.unlimitedHouseholds ?? (!Number.isFinite(maxHomes) || maxHomes > 2)
+  };
+}
+
+export function hasProFeatureAccess(
+  tier: PlanTier,
+  feature: ProFeatureKey,
+  overrides?: UserPermissionOverrides
+): boolean {
+  if (feature === "unlimited_households" && overrides?.unlimitedHouseholds !== undefined) {
+    return overrides.unlimitedHouseholds;
+  }
+  if (feature === "cloud_sync" && overrides?.cloudSync !== undefined) {
+    return overrides.cloudSync;
+  }
+  if (feature === "shared_members" && overrides?.sharedMembers !== undefined) {
+    return overrides.sharedMembers;
+  }
+  if (feature === "landlord_split_reports" && overrides?.landlordSplitReports !== undefined) {
+    return overrides.landlordSplitReports;
+  }
+  if (feature === "multi_year_analytics" && overrides?.multiYearAnalytics !== undefined) {
+    return overrides.multiYearAnalytics;
+  }
   if (tier === "family_pro") return true;
   if (tier === "pro") {
     return feature !== "shared_members";
   }
-  return false;
+  return tier !== "free";
 }
 
-export function canAddRealHousehold(households: Household[], tier: PlanTier): {
+export function canAddRealHousehold(
+  households: Household[],
+  tier: PlanTier,
+  overrides?: UserPermissionOverrides
+): {
   allowed: boolean;
   realCount: number;
   limit: number;
 } {
   const realCount = households.length;
-  const limit = getEntitlementLimits(tier).maxRealHouseholds;
+  const limit = getEntitlementLimits(tier, overrides).maxRealHouseholds;
   return {
     allowed: realCount < limit,
     realCount,
@@ -118,12 +166,13 @@ export function canAddRealHousehold(households: Household[], tier: PlanTier): {
 
 export function useEntitlements() {
   const { planTier, authSession } = useAppStore();
+  const overrides = authSession?.permissions;
 
   return {
     tier: planTier,
     accountEmail: authSession?.email ?? null,
     definition: getPlanDefinition(planTier),
-    limits: getEntitlementLimits(planTier),
-    hasFeature: (feature: ProFeatureKey) => hasProFeatureAccess(planTier, feature)
+    limits: getEntitlementLimits(planTier, overrides),
+    hasFeature: (feature: ProFeatureKey) => hasProFeatureAccess(planTier, feature, overrides)
   };
 }

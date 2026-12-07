@@ -5,7 +5,10 @@
 
 export const DEFAULT_TIMEZONE = "Asia/Colombo";
 
-export function toIsoDate(date: Date | string, timeZone = DEFAULT_TIMEZONE): string {
+export function toIsoDate(
+  date: Date | string,
+  timeZone = DEFAULT_TIMEZONE,
+): string {
   if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return date;
   }
@@ -17,7 +20,7 @@ export function toIsoDate(date: Date | string, timeZone = DEFAULT_TIMEZONE): str
     timeZone,
     year: "numeric",
     month: "2-digit",
-    day: "2-digit"
+    day: "2-digit",
   }).formatToParts(d);
   const y = parts.find((p) => p.type === "year")?.value ?? "2026";
   const m = parts.find((p) => p.type === "month")?.value ?? "01";
@@ -57,13 +60,13 @@ export function getMonthKey(isoDate: string): string {
 }
 
 export function formatShortDate(isoDate: string): string {
-  if (!isoDate) return "—";
+  if (!isoDate) return "-";
   const d = parseIsoDateUTC(isoDate);
   return new Intl.DateTimeFormat("en-LK", {
     timeZone: "UTC",
     year: "numeric",
     month: "short",
-    day: "numeric"
+    day: "numeric",
   }).format(d);
 }
 
@@ -71,7 +74,7 @@ export function countActiveDaysInRange(
   startIso: string,
   endIso: string,
   operatingDaysPerWeek: number,
-  specificDaysOfWeek?: number[]
+  specificDaysOfWeek?: number[],
 ): number {
   const totalDays = Math.max(0, diffDays(startIso, endIso));
   if (totalDays === 0) return 0;
@@ -93,8 +96,14 @@ export function countActiveDaysInRange(
 
 export function getCurrentBillingWindow(
   billingCycleStartDay: number,
-  referenceIso = todayIso()
-): { startDate: string; endDate: string; billingDays: number; elapsedDays: number; remainingDays: number } {
+  referenceIso = todayIso(),
+): {
+  startDate: string;
+  endDate: string;
+  billingDays: number;
+  elapsedDays: number;
+  remainingDays: number;
+} {
   const ref = parseIsoDateUTC(referenceIso);
   const dayOfMonth = ref.getUTCDate();
   const clampedStartDay = Math.max(1, Math.min(28, billingCycleStartDay || 1));
@@ -122,7 +131,10 @@ export function getCurrentBillingWindow(
   const startDate = start.toISOString().slice(0, 10);
   const endDate = end.toISOString().slice(0, 10);
   const billingDays = Math.max(1, diffDays(startDate, endDate));
-  const elapsedDays = Math.max(1, Math.min(billingDays, diffDays(startDate, referenceIso) + 1));
+  const elapsedDays = Math.max(
+    1,
+    Math.min(billingDays, diffDays(startDate, referenceIso) + 1),
+  );
   const remainingDays = Math.max(0, billingDays - elapsedDays);
 
   return { startDate, endDate, billingDays, elapsedDays, remainingDays };

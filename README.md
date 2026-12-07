@@ -1,4 +1,4 @@
-# UtilitySense — Smart Home Utility Manager
+# UtilitySense - Smart Home Utility Manager
 
 **Track. Understand. Control. Save.**
 
@@ -17,7 +17,7 @@ Initially tailored for **Sri Lankan residential households** (CEB / EDL, LECO, a
 - **Verified Tariff Engines**:
   - **Electricity**: Version-controlled PUCSL Domestic D-1 schedules (`Jan 2025`, `Jun 2025`, `Oct 2025`, `Apr 2026`, `May 11, 2026` active through `Jul & Nov 2026`), LECO Pre-paid & Domestic ToU, billing-day proration (`Math.floor(limit * days / 30)`), threshold-switching (`<=60`, `61–180`, `>180`), and cross-revision date splitting.
   - **Water**: Independent NWSDB tariff engine (`Gazette 2398/19` & historical `Gazette 2343/28`) with proportional block & service charge proration, optional sewerage, and 18% VAT (SSCL-exempt).
-- **Reconciliation, Smart Insights & Forecasting**: Explains *why* bills increased by separating daily usage changes, cycle duration, tariff slab jumps, fixed charges, and arrears — while guarding against blaming unexplained variances on theft or confirmed leaks.
+- **Reconciliation, Smart Insights & Forecasting**: Explains _why_ bills increased by separating daily usage changes, cycle duration, tariff slab jumps, fixed charges, and arrears - while guarding against blaming unexplained variances on theft or confirmed leaks.
 - **What-If Savings Simulator & Replacement Payback Planner**: Real-time sliders using full household tariff math without touching real inventory until explicitly applied.
 - **Water Leak Detection Assistant**: Controlled zero-use meter difference test (`L/hour`, monthly loss, NWSDB cost impact) with practical EPA WaterSense fixture checks.
 - **Authenticated Neon PostgreSQL Persistence & Cloudinary Media**: Next.js Route Handlers (`src/app/api/*`) backed by Neon serverless PostgreSQL (`src/lib/neon.ts`, `src/lib/schema.sql`) with `scrypt` authentication, SHA-256 session tokens, multi-device workspace synchronization, signed Cloudinary uploads (`src/lib/cloudinary.ts`), JSON/CSV/PDF exports, local IndexedDB offline cache, and `/pricing` account tiers.
@@ -55,6 +55,7 @@ tests/e2e/            # Playwright end-to-end verification tests
 ## Local Development & Vercel Deployment
 
 ### Prerequisites
+
 - Node.js `>= 20` (tested on `v22.17.0`)
 - npm `>= 10`
 - A free **Neon PostgreSQL** project (`DATABASE_URL`)
@@ -87,16 +88,18 @@ npx playwright test
 ```
 
 ### Environment Variables (`.env.local` & Vercel Project Settings)
+
 1. Copy `.env.example` to `.env.local` for local dev and add those same variables in **Vercel Project -> Settings -> Environment Variables**:
-   - `DATABASE_URL` — Neon pooled PostgreSQL connection string (`?sslmode=require`)
-   - `CLOUDINARY_CLOUD_NAME` — Cloudinary cloud name
-   - `CLOUDINARY_API_KEY` — Cloudinary API key
-   - `CLOUDINARY_API_SECRET` — Cloudinary API secret (server-only, never exposed to client)
+   - `DATABASE_URL` - Neon pooled PostgreSQL connection string (`?sslmode=require`)
+   - `CLOUDINARY_CLOUD_NAME` - Cloudinary cloud name
+   - `CLOUDINARY_API_KEY` - Cloudinary API key
+   - `CLOUDINARY_API_SECRET` - Cloudinary API secret (server-only, never exposed to client)
 2. Run `npm run db:init` once against your Neon `DATABASE_URL` (the API also runs `ensureNeonSchema()` automatically on first Neon query).
 
 ---
 
 ## Documentation
+
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [Calculation Engine Methodology](docs/CALCULATION_ENGINE.md)
 - [Tariff Research & Verification Log](docs/TARIFF_VERIFICATION.md)
@@ -104,6 +107,7 @@ npx playwright test
 ---
 
 ## Known Limitations
+
 - **Local OCR Language Pack & Smart Meter Hardware**: Bill & meter image OCR runs 100% locally in-browser via Tesseract.js WASM (first-time English OCR language data download requires internet access if not cached; pasted e-bill/SMS extraction works 100% offline). Uploaded attachment photos optionally persist via signed Cloudinary uploads when `CLOUDINARY_*` env vars are configured.
 - **Browser Notifications**: Due-date web notifications rely on browser/OS permissions and only fire when allowed by the browser environment.
 - **NWSDB Web Calculator API vs Gazette 2398/19**: As documented in `docs/TARIFF_VERIFICATION.md`, NWSDB's public `DirectPay` API still returned legacy Gazette 2343/28 unit rates during verification on `2026-12-02` despite Gazette 2398/19 being legally active; both versions are included and editable.

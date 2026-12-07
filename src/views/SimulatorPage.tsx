@@ -7,10 +7,21 @@ import { useHouseholdData } from "@/hooks/useHouseholdData";
 import {
   applyModificationsToAppliances,
   applyModificationsToWaterActivities,
-  runCombinedWhatIfSimulation
+  runCombinedWhatIfSimulation,
 } from "@/engines/simulation";
-import { PageHeader, EmptyState, ConfirmDialog, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  EmptyState,
+  ConfirmDialog,
+  notify,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -27,12 +38,18 @@ export function SimulatorPage() {
     scenarios,
     tariffVersions,
     userSettings,
-    derived
+    derived,
   } = useHouseholdData();
 
-  const [scenarioName, setScenarioName] = React.useState("Evening Energy & Water Trim");
-  const [modifications, setModifications] = React.useState<SimulationModification[]>([]);
-  const [applyTarget, setApplyTarget] = React.useState<SimulationModification[] | null>(null);
+  const [scenarioName, setScenarioName] = React.useState(
+    "Evening Energy & Water Trim",
+  );
+  const [modifications, setModifications] = React.useState<
+    SimulationModification[]
+  >([]);
+  const [applyTarget, setApplyTarget] = React.useState<
+    SimulationModification[] | null
+  >(null);
 
   if (!household || !derived) {
     return (
@@ -45,7 +62,8 @@ export function SimulatorPage() {
   }
 
   const currency = household.currency;
-  const { currentWindow, elecTariffPlanId, waterTariffPlanId, waterAccount } = derived;
+  const { currentWindow, elecTariffPlanId, waterTariffPlanId, waterAccount } =
+    derived;
   const activeApps = appliances.filter((a) => a.isActive);
   const activeWater = waterActivities.filter((w) => w.isActive);
 
@@ -62,24 +80,33 @@ export function SimulatorPage() {
     waterTariffPlanId: waterTariffPlanId,
     includeTaxes: userSettings?.includeElectricitySsclByDefault ?? true,
     seweragePercent: waterAccount?.hasSewerageConnection
-      ? userSettings?.defaultSeweragePercent ?? 0
-      : 0
+      ? (userSettings?.defaultSeweragePercent ?? 0)
+      : 0,
   });
 
   const upsertMod = (mod: SimulationModification) => {
     setModifications((prev) => {
-      const rest = prev.filter((m) => !(m.targetType === mod.targetType && m.targetId === mod.targetId));
+      const rest = prev.filter(
+        (m) =>
+          !(m.targetType === mod.targetType && m.targetId === mod.targetId),
+      );
       return [...rest, mod];
     });
   };
 
   const getAppMod = (appId: string) =>
-    modifications.find((m) => m.targetType === "appliance" && m.targetId === appId);
+    modifications.find(
+      (m) => m.targetType === "appliance" && m.targetId === appId,
+    );
 
   const getWaterMod = (waId: string) =>
-    modifications.find((m) => m.targetType === "water_activity" && m.targetId === waId);
+    modifications.find(
+      (m) => m.targetType === "water_activity" && m.targetId === waId,
+    );
 
-  const applyQuickPreset = (preset: "reduce_standby" | "led_upgrade" | "low_flow_shower") => {
+  const applyQuickPreset = (
+    preset: "reduce_standby" | "led_upgrade" | "low_flow_shower",
+  ) => {
     if (preset === "reduce_standby") {
       const mods: SimulationModification[] = activeApps
         .filter((a) => a.standbyWatts > 0)
@@ -87,16 +114,26 @@ export function SimulatorPage() {
           targetType: "appliance",
           targetId: a.id,
           label: `Zero standby: ${a.name}`,
-          standbyWattsOverride: 0
+          standbyWattsOverride: 0,
         }));
-      setModifications((prev) => [...prev.filter((m) => m.standbyWattsOverride === undefined), ...mods]);
-      notify("Preset applied in simulator", "Standby wattage set to 0W (actual records untouched).");
+      setModifications((prev) => [
+        ...prev.filter((m) => m.standbyWattsOverride === undefined),
+        ...mods,
+      ]);
+      notify(
+        "Preset applied in simulator",
+        "Standby wattage set to 0W (actual records untouched).",
+      );
     } else if (preset === "led_upgrade") {
       const legacy = activeApps.filter(
-        (a) => a.category === "incandescent_bulb" || a.category === "cfl_bulb"
+        (a) => a.category === "incandescent_bulb" || a.category === "cfl_bulb",
       );
       if (legacy.length === 0) {
-        notify("Already LED!", "No incandescent or CFL bulbs found in active inventory.", "info");
+        notify(
+          "Already LED!",
+          "No incandescent or CFL bulbs found in active inventory.",
+          "info",
+        );
         return;
       }
       legacy.forEach((a) =>
@@ -105,8 +142,8 @@ export function SimulatorPage() {
           targetId: a.id,
           label: `Replace ${a.name} with 9W LED`,
           ratedWattsOverride: 9,
-          replacementCostLkr: a.quantity * 850
-        })
+          replacementCostLkr: a.quantity * 850,
+        }),
       );
     } else if (preset === "low_flow_shower") {
       const showers = activeWater.filter((w) => w.category === "showering");
@@ -117,8 +154,8 @@ export function SimulatorPage() {
           label: `WaterSense 6 L/min showerhead + -2 min`,
           flowRateLpmOverride: Math.min(s.flowRateLpm, 6),
           minutesPerUseOverride: Math.max(3, s.minutesPerUse - 2),
-          replacementCostLkr: 4500
-        })
+          replacementCostLkr: 4500,
+        }),
       );
     }
   };
@@ -133,12 +170,13 @@ export function SimulatorPage() {
       utilityType: "both",
       modifications,
       estimatedMonthlyUnitsSavedElectricity: result.electricityKwhSaved,
-      estimatedMonthlyCostSavingsElectricity: result.monthlyElectricitySavingsLkr,
+      estimatedMonthlyCostSavingsElectricity:
+        result.monthlyElectricitySavingsLkr,
       estimatedMonthlyUnitsSavedWater: result.waterM3Saved,
       estimatedMonthlyCostSavingsWater: result.monthlyWaterSavingsLkr,
       totalInvestmentLkr: result.totalInvestmentLkr,
       createdAt: ts,
-      updatedAt: ts
+      updatedAt: ts,
     };
     await db.simulationScenarios.put(record);
     notify("Scenario saved", `"${record.name}" saved for comparison.`);
@@ -147,29 +185,43 @@ export function SimulatorPage() {
   const handleExplicitApply = async () => {
     if (!applyTarget) return;
     const updatedApps = applyModificationsToAppliances(activeApps, applyTarget);
-    const updatedWater = applyModificationsToWaterActivities(activeWater, applyTarget);
+    const updatedWater = applyModificationsToWaterActivities(
+      activeWater,
+      applyTarget,
+    );
     const ts = nowIso();
 
-    await db.transaction("rw", [db.appliances, db.waterActivities], async () => {
-      for (const a of updatedApps) {
-        await db.appliances.put({ ...a, updatedAt: ts });
-      }
-      for (const w of updatedWater) {
-        await db.waterActivities.put({ ...w, updatedAt: ts });
-      }
-    });
+    await db.transaction(
+      "rw",
+      [db.appliances, db.waterActivities],
+      async () => {
+        for (const a of updatedApps) {
+          await db.appliances.put({ ...a, updatedAt: ts });
+        }
+        for (const w of updatedWater) {
+          await db.waterActivities.put({ ...w, updatedAt: ts });
+        }
+      },
+    );
     setApplyTarget(null);
     setModifications([]);
-    notify("Scenario applied to household inventory", "Your appliance and water schedules have been updated.");
+    notify(
+      "Scenario applied to household inventory",
+      "Your appliance and water schedules have been updated.",
+    );
   };
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="What-If Savings Simulator"
-        subtitle="Test usage reductions and upgrades in real time using full tariff math — without modifying real records until you explicitly apply."
+        subtitle="Test usage reductions and upgrades in real time using full tariff math - without modifying real records until you explicitly apply."
         actions={
-          <Button variant="outline" size="sm" onClick={() => setModifications([])}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setModifications([])}
+          >
             Reset All Sliders
           </Button>
         }
@@ -179,7 +231,9 @@ export function SimulatorPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-emerald-300 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/30">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Total Monthly Cost Savings</p>
+            <p className="text-xs text-muted-foreground">
+              Total Monthly Cost Savings
+            </p>
             <p className="text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300 mt-1">
               {formatCurrency(result.totalMonthlySavingsLkr, currency)}
             </p>
@@ -190,13 +244,18 @@ export function SimulatorPage() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Electricity Bill Impact</p>
+            <p className="text-xs text-muted-foreground">
+              Electricity Bill Impact
+            </p>
             <p className="text-lg font-bold tabular-nums mt-1">
               {formatCurrency(result.baselineElectricityBillLkr, currency, 0)} →{" "}
-              <span className="text-emerald-600">{formatCurrency(result.modifiedElectricityBillLkr, currency, 0)}</span>
+              <span className="text-emerald-600">
+                {formatCurrency(result.modifiedElectricityBillLkr, currency, 0)}
+              </span>
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              -{formatNumber(result.electricityKwhSaved, 1)} kWh/mo ({result.electricityPercentReduction.toFixed(1)}%)
+              -{formatNumber(result.electricityKwhSaved, 1)} kWh/mo (
+              {result.electricityPercentReduction.toFixed(1)}%)
             </p>
           </CardContent>
         </Card>
@@ -205,16 +264,21 @@ export function SimulatorPage() {
             <p className="text-xs text-muted-foreground">Water Bill Impact</p>
             <p className="text-lg font-bold tabular-nums mt-1">
               {formatCurrency(result.baselineWaterBillLkr, currency, 0)} →{" "}
-              <span className="text-emerald-600">{formatCurrency(result.modifiedWaterBillLkr, currency, 0)}</span>
+              <span className="text-emerald-600">
+                {formatCurrency(result.modifiedWaterBillLkr, currency, 0)}
+              </span>
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              -{formatNumber(result.waterM3Saved, 2)} m³/mo ({result.waterPercentReduction.toFixed(1)}%)
+              -{formatNumber(result.waterM3Saved, 2)} m³/mo (
+              {result.waterPercentReduction.toFixed(1)}%)
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Investment & Payback</p>
+            <p className="text-xs text-muted-foreground">
+              Investment & Payback
+            </p>
             <p className="text-lg font-bold tabular-nums mt-1">
               {result.simplePaybackMonths !== null
                 ? `${result.simplePaybackMonths.toFixed(1)} months`
@@ -231,14 +295,29 @@ export function SimulatorPage() {
 
       {/* Quick Simulation Presets */}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => applyQuickPreset("reduce_standby")}>
-          <Sparkles className="h-4 w-4 text-emerald-600" /> Switch Off All Standby Loads
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => applyQuickPreset("reduce_standby")}
+        >
+          <Sparkles className="h-4 w-4 text-emerald-600" /> Switch Off All
+          Standby Loads
         </Button>
-        <Button variant="outline" size="sm" onClick={() => applyQuickPreset("led_upgrade")}>
-          <Sparkles className="h-4 w-4 text-amber-500" /> Upgrade Legacy Bulbs to 9W LED
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => applyQuickPreset("led_upgrade")}
+        >
+          <Sparkles className="h-4 w-4 text-amber-500" /> Upgrade Legacy Bulbs
+          to 9W LED
         </Button>
-        <Button variant="outline" size="sm" onClick={() => applyQuickPreset("low_flow_shower")}>
-          <Sparkles className="h-4 w-4 text-sky-500" /> Efficient Showerhead & -2 min
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => applyQuickPreset("low_flow_shower")}
+        >
+          <Sparkles className="h-4 w-4 text-sky-500" /> Efficient Showerhead &
+          -2 min
         </Button>
       </div>
 
@@ -247,17 +326,28 @@ export function SimulatorPage() {
         <Card>
           <CardHeader>
             <CardTitle>Electrical Appliance Sliders</CardTitle>
-            <CardDescription>Adjust daily operating hours or wattage without altering saved inventory</CardDescription>
+            <CardDescription>
+              Adjust daily operating hours or wattage without altering saved
+              inventory
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {activeApps
-              .filter((a) => a.calculationMode !== "per_cycle" && a.calculationMode !== "annual_label")
+              .filter(
+                (a) =>
+                  a.calculationMode !== "per_cycle" &&
+                  a.calculationMode !== "annual_label",
+              )
               .slice(0, 6)
               .map((app) => {
                 const mod = getAppMod(app.id);
-                const hrs = mod?.dailyHoursOverride ?? app.schedule.dailyOperatingHours;
+                const hrs =
+                  mod?.dailyHoursOverride ?? app.schedule.dailyOperatingHours;
                 return (
-                  <div key={app.id} className="rounded-xl border p-3 space-y-1.5">
+                  <div
+                    key={app.id}
+                    className="rounded-xl border p-3 space-y-1.5"
+                  >
                     <div className="flex items-center justify-between text-xs sm:text-sm">
                       <span className="font-medium truncate">{app.name}</span>
                       <span className="tabular-nums font-semibold">
@@ -280,7 +370,7 @@ export function SimulatorPage() {
                           label: `${app.name}: ${v}h/day`,
                           dailyHoursOverride: v,
                           standbyWattsOverride: mod?.standbyWattsOverride,
-                          ratedWattsOverride: mod?.ratedWattsOverride
+                          ratedWattsOverride: mod?.ratedWattsOverride,
                         })
                       }
                     />
@@ -293,7 +383,9 @@ export function SimulatorPage() {
         <Card>
           <CardHeader>
             <CardTitle>Water Activity Sliders</CardTitle>
-            <CardDescription>Adjust shower duration, flow rate, or frequency</CardDescription>
+            <CardDescription>
+              Adjust shower duration, flow rate, or frequency
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {activeWater.slice(0, 6).map((act) => {
@@ -314,7 +406,11 @@ export function SimulatorPage() {
                   <Slider
                     aria-label={`${act.name} slider`}
                     min={0}
-                    max={isFlow ? Math.max(20, act.minutesPerUse) : Math.max(10, act.usesPerDay)}
+                    max={
+                      isFlow
+                        ? Math.max(20, act.minutesPerUse)
+                        : Math.max(10, act.usesPerDay)
+                    }
                     step={0.5}
                     value={[isFlow ? mins : uses]}
                     onValueChange={([v]) =>
@@ -322,8 +418,10 @@ export function SimulatorPage() {
                         targetType: "water_activity",
                         targetId: act.id,
                         label: `${act.name} adjusted`,
-                        ...(isFlow ? { minutesPerUseOverride: v } : { usesPerDayOverride: v }),
-                        flowRateLpmOverride: mod?.flowRateLpmOverride
+                        ...(isFlow
+                          ? { minutesPerUseOverride: v }
+                          : { usesPerDayOverride: v }),
+                        flowRateLpmOverride: mod?.flowRateLpmOverride,
                       })
                     }
                   />
@@ -348,7 +446,12 @@ export function SimulatorPage() {
               onChange={(e) => setScenarioName(e.target.value)}
             />
           </div>
-          <Button type="button" variant="outline" onClick={handleSaveScenario} disabled={modifications.length === 0}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSaveScenario}
+            disabled={modifications.length === 0}
+          >
             <Save className="h-4 w-4" /> Save for Comparison
           </Button>
           <Button
@@ -376,18 +479,24 @@ export function SimulatorPage() {
                 <div>
                   <p className="font-semibold text-sm">{sc.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Saves {formatNumber(sc.estimatedMonthlyUnitsSavedElectricity, 1)} kWh +{" "}
-                    {formatNumber(sc.estimatedMonthlyUnitsSavedWater, 2)} m³ ·{" "}
+                    Saves{" "}
+                    {formatNumber(sc.estimatedMonthlyUnitsSavedElectricity, 1)}{" "}
+                    kWh + {formatNumber(sc.estimatedMonthlyUnitsSavedWater, 2)}{" "}
+                    m³ ·{" "}
                     <strong className="text-emerald-600">
                       {formatCurrency(
-                        sc.estimatedMonthlyCostSavingsElectricity + sc.estimatedMonthlyCostSavingsWater,
-                        currency
-                      )}/mo
+                        sc.estimatedMonthlyCostSavingsElectricity +
+                          sc.estimatedMonthlyCostSavingsWater,
+                        currency,
+                      )}
+                      /mo
                     </strong>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="muted">{sc.modifications.length} changes</Badge>
+                  <Badge variant="muted">
+                    {sc.modifications.length} changes
+                  </Badge>
                   <Button
                     size="sm"
                     variant="outline"

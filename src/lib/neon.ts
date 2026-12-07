@@ -217,8 +217,18 @@ const SCHEMA_STATEMENTS = [
     property_type VARCHAR(120) NOT NULL,
     topic VARCHAR(160) NOT NULL,
     message TEXT NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'new',
+    admin_notes TEXT NULL,
+    reviewed_by VARCHAR(120) NULL,
+    reviewed_at VARCHAR(40) NULL,
+    updated_at VARCHAR(40) NULL,
     created_at VARCHAR(40) NOT NULL
   )`,
+  `ALTER TABLE customer_inquiries ADD COLUMN IF NOT EXISTS status VARCHAR(32) NOT NULL DEFAULT 'new'`,
+  `ALTER TABLE customer_inquiries ADD COLUMN IF NOT EXISTS admin_notes TEXT NULL`,
+  `ALTER TABLE customer_inquiries ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR(120) NULL`,
+  `ALTER TABLE customer_inquiries ADD COLUMN IF NOT EXISTS reviewed_at VARCHAR(40) NULL`,
+  `ALTER TABLE customer_inquiries ADD COLUMN IF NOT EXISTS updated_at VARCHAR(40) NULL`,
   `CREATE TABLE IF NOT EXISTS household_sync_bundles (
     bundle_key VARCHAR(64) PRIMARY KEY,
     exported_at VARCHAR(40) NOT NULL,
@@ -231,16 +241,80 @@ const SCHEMA_STATEMENTS = [
     display_name VARCHAR(160) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     password_salt VARCHAR(128) NOT NULL,
+    role VARCHAR(32) NOT NULL DEFAULT 'user',
+    plan_tier VARCHAR(32) NOT NULL DEFAULT 'free',
+    approval_status VARCHAR(32) NOT NULL DEFAULT 'approved',
+    last_login_at VARCHAR(40) NULL,
     created_at VARCHAR(40) NOT NULL,
     updated_at VARCHAR(40) NOT NULL
   )`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'user'`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_tier VARCHAR(64) NOT NULL DEFAULT 'free'`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(32) NOT NULL DEFAULT 'approved'`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions_json TEXT NULL`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at VARCHAR(40) NULL`,
   `CREATE TABLE IF NOT EXISTS user_sessions (
     token_hash VARCHAR(128) PRIMARY KEY,
     user_id VARCHAR(120) NOT NULL,
     expires_at VARCHAR(40) NOT NULL,
     created_at VARCHAR(40) NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions (user_id)`
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions (user_id)`,
+  `CREATE TABLE IF NOT EXISTS plan_upgrade_requests (
+    id VARCHAR(120) PRIMARY KEY,
+    user_id VARCHAR(120) NOT NULL,
+    requested_tier VARCHAR(32) NOT NULL,
+    billing_cycle VARCHAR(20) NOT NULL DEFAULT 'annual',
+    payment_reference VARCHAR(160) NULL,
+    notes TEXT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    admin_notes TEXT NULL,
+    reviewed_by VARCHAR(120) NULL,
+    reviewed_at VARCHAR(40) NULL,
+    created_at VARCHAR(40) NOT NULL,
+    updated_at VARCHAR(40) NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_upgrade_requests_status ON plan_upgrade_requests (status, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_upgrade_requests_user ON plan_upgrade_requests (user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS package_plans (
+    tier VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(160) NOT NULL,
+    tagline VARCHAR(320) NOT NULL,
+    monthly_price_lkr NUMERIC(14,2) NOT NULL DEFAULT 0,
+    annual_price_lkr NUMERIC(14,2) NOT NULL DEFAULT 0,
+    monthly_price_usd NUMERIC(14,2) NOT NULL DEFAULT 0,
+    annual_price_usd NUMERIC(14,2) NOT NULL DEFAULT 0,
+    max_real_households INTEGER NOT NULL DEFAULT 2,
+    max_shared_members INTEGER NOT NULL DEFAULT 1,
+    features_json TEXT NOT NULL DEFAULT '[]',
+    highlighted BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at VARCHAR(40) NOT NULL
+  )`,
+  `INSERT INTO package_plans (tier, name, tagline, monthly_price_lkr, annual_price_lkr, monthly_price_usd, annual_price_usd, max_real_households, max_shared_members, features_json, highlighted, is_active, sort_order, updated_at)
+   VALUES
+     ('free', 'Free', 'Complete utility tracking and bill intelligence backed by your Neon workspace.', 0, 0, 0, 0, 2, 1, '["Up to 2 households","Full PUCSL & NWSDB tariff engines + What-If Simulator","On-device Tesseract OCR & E-Bill SMS text extraction","26 electrical appliances & 16 water activity models","Neon PostgreSQL account persistence, Cloudinary bill proofs & JSON/CSV/PDF exports"]', FALSE, TRUE, 1, '2026-12-07T00:00:00.000Z'),
+     ('pro', 'UtilitySense Pro', 'Multi-property portfolio scale, deeper analytics & priority tariff updates.', 690, 5900, 2.50, 22.00, -1, 2, '["Unlimited households, annexes & secondary properties","Multi-device Neon account synchronization & recovery","Multi-year YoY comparison & sub-meter split worksheets","Priority tariff schedule updates & export automations"]', TRUE, TRUE, 2, '2026-12-07T00:00:00.000Z'),
+     ('family_pro', 'Family & Property Pro', 'Built for shared households, landlords & multi-unit managers.', 1490, 12900, 5.00, 45.00, -1, 10, '["Everything in UtilitySense Pro","Up to 10 shared family or property collaborator profiles","Tenant bill-split summaries & property-wide utility CSV pack","Dedicated custom regional tariff onboarding support"]', FALSE, TRUE, 3, '2026-12-07T00:00:00.000Z')
+   ON CONFLICT (tier) DO NOTHING`,
+  `CREATE TABLE IF NOT EXISTS household_shares (
+    id VARCHAR(120) PRIMARY KEY,
+    owner_user_id VARCHAR(120) NOT NULL,
+    shared_with_email VARCHAR(255) NOT NULL,
+    household_id VARCHAR(120) NULL,
+    household_name VARCHAR(200) NOT NULL,
+    access_level VARCHAR(32) NOT NULL DEFAULT 'viewer',
+    status VARCHAR(32) NOT NULL DEFAULT 'active',
+    can_edit_bills BOOLEAN NOT NULL DEFAULT FALSE,
+    can_manage_appliances BOOLEAN NOT NULL DEFAULT TRUE,
+    can_export_reports BOOLEAN NOT NULL DEFAULT TRUE,
+    granted_by VARCHAR(160) NULL,
+    created_at VARCHAR(40) NOT NULL,
+    updated_at VARCHAR(40) NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_shares_owner ON household_shares (owner_user_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_shares_target ON household_shares (shared_with_email)`
 ];
 
 const globalForNeon = globalThis as unknown as {
@@ -274,12 +348,42 @@ export async function ensureNeonSchema(): Promise<Pool> {
         t2: string | null;
         t3: string | null;
         t4: string | null;
-      }>(
-        "SELECT to_regclass('public.users') AS t1, to_regclass('public.households') AS t2, to_regclass('public.user_sessions') AS t3, to_regclass('public.household_sync_bundles') AS t4"
-      );
+        t5: string | null;
+        t6: string | null;
+        t7: string | null;
+        ucol: boolean;
+        upcol: boolean;
+        icol: boolean;
+      }>(`
+        SELECT
+          to_regclass('public.users') AS t1,
+          to_regclass('public.households') AS t2,
+          to_regclass('public.user_sessions') AS t3,
+          to_regclass('public.household_sync_bundles') AS t4,
+          to_regclass('public.plan_upgrade_requests') AS t5,
+          to_regclass('public.package_plans') AS t6,
+          to_regclass('public.household_shares') AS t7,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'plan_tier'
+          ) AS ucol,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'permissions_json'
+          ) AS upcol,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'customer_inquiries' AND column_name = 'status'
+          ) AS icol
+      `);
       const row = probe.rows[0];
-      if (row?.t1 && row?.t2 && row?.t3 && row?.t4) {
-        return;
+      if (row?.t1 && row?.t2 && row?.t3 && row?.t4 && row?.t5 && row?.t6 && row?.t7 && row?.ucol && row?.upcol && row?.icol) {
+        const pkgProbe = await pool.query<{ ok: boolean }>(
+          `SELECT EXISTS (SELECT 1 FROM package_plans) AS ok`
+        );
+        if (pkgProbe.rows[0]?.ok) {
+          return;
+        }
       }
       for (const stmt of SCHEMA_STATEMENTS) {
         await pool.query(stmt);

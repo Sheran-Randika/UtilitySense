@@ -3,7 +3,11 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { ensureSystemSeeded } from "@/database/seed";
-import { hydrateFromBackendIfLocalEmpty, installAutoPersistenceHooks } from "@/services/backendSync";
+import {
+  hydrateFromBackendIfLocalEmpty,
+  installAutoPersistenceHooks,
+  refreshAuthSession
+} from "@/services/backendSync";
 import { useAppStore } from "@/store/useAppStore";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { AppLayout } from "@/layouts/AppLayout";
@@ -16,7 +20,7 @@ export function AppBootProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     ensureSystemSeeded()
-      .then(() => hydrateFromBackendIfLocalEmpty())
+      .then(() => Promise.all([hydrateFromBackendIfLocalEmpty(), refreshAuthSession()]))
       .finally(() => {
         installAutoPersistenceHooks();
         setSeeded(true);

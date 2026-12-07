@@ -14,12 +14,20 @@ import {
   ArrowRight,
   KeyRound
 } from "lucide-react";
-import { PLAN_CATALOG, useEntitlements } from "@/services/entitlements";
+import { PLAN_CATALOG, useEntitlements, type PlanDefinition } from "@/services/entitlements";
+import {
+  fetchMyPlanRequests,
+  fetchPublicPlanCatalog,
+  refreshAuthSession,
+  submitPlanUpgradeRequest,
+  type PlanUpgradeRequestRecord
+} from "@/services/backendSync";
 import { useAppStore, type PlanTier } from "@/store/useAppStore";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +35,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
-import { ToastViewport } from "@/components/shared/CommonUI";
+import { ToastViewport, notify } from "@/components/shared/CommonUI";
 import { cn } from "@/lib/utils";
 
 export function PricingPage() {
@@ -39,6 +47,74 @@ export function PricingPage() {
   const [billingCycle, setBillingCycle] = React.useState<"monthly" | "annual">("annual");
   const [priceCurrency, setPriceCurrency] = React.useState<"LKR" | "USD">("LKR");
   const [upgradeModalTier, setUpgradeModalTier] = React.useState<PlanTier | null>(null);
+  const [paymentRef, setPaymentRef] = React.useState("");
+  const [requestNotes, setRequestNotes] = React.useState("");
+  const [submittingUpgrade, setSubmittingUpgrade] = React.useState(false);
+  const [myRequests, setMyRequests] = React.useState<PlanUpgradeRequestRecord[]>([]);
+  const [liveCatalog, setLiveCatalog] = React.useState<PlanDefinition[]>(PLAN_CATALOG);
+
+  React.useEffect(() => {
+    void fetchPublicPlanCatalog().then((plans) => {
+      if (plans && plans.length > 0) {
+        setLiveCatalog(
+          plans.map((p) => ({
+            tier: p.tier,
+            name: p.name,
+            tagline: p.tagline,
+            monthlyPriceLkr: p.monthlyPriceLkr,
+            annualPriceLkr: p.annualPriceLkr,
+            monthlyPriceUsd: p.monthlyPriceUsd,
+            annualPriceUsd: p.annualPriceUsd,
+            maxRealHouseholds:
+              p.maxRealHouseholds === null ? Number.POSITIVE_INFINITY : p.maxRealHouseholds,
+            maxSharedMembers: p.maxSharedMembers,
+            features: p.features,
+            highlighted: p.highlighted
+          }))
+        );
+      }
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (!authSession) return;
+    void refreshAuthSession();
+    void fetchMyPlanRequests().then((r) => {
+      if (r.ok && r.requests) setMyRequests(r.requests);
+    });
+  }, [authSession?.userId]);
+
+  const hasPendingUpgrade = myRequests.some((r) => r.status === "pending");
+
+  const handleSubmitUpgradeRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!upgradeModalTier || upgradeModalTier === "free") return;
+    setSubmittingUpgrade(true);
+    try {
+      const res = await submitPlanUpgradeRequest({
+        requestedTier: upgradeModalTier,
+        billingCycle,
+        paymentReference: paymentRef,
+        notes: requestNotes
+      });
+      if (!res.ok) {
+        notify("Unable to submit request", res.error ?? "Please try again.", "error");
+        return;
+      }
+      if (res.request) {
+        setMyRequests((prev) => [res.request!, ...prev]);
+      }
+      setPaymentRef("");
+      setRequestNotes("");
+      setUpgradeModalTier(null);
+      notify(
+        "Upgrade request submitted",
+        "Your plan request is queued for Superadmin review & activation."
+      );
+    } finally {
+      setSubmittingUpgrade(false);
+    }
+  };
 
   const hasHouseholds = households.length > 0;
   const inWorkspace = Boolean(authSession && hasHouseholds);
@@ -57,7 +133,7 @@ export function PricingPage() {
     return `$${usdAmount}`;
   };
 
-  const selectedPlanDef = PLAN_CATALOG.find((p) => p.tier === upgradeModalTier);
+  const selectedPlanDef = liveCatalog.find((p) => p.tier === upgradeModalTier);
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto py-4 sm:py-6 px-3 sm:px-6 overflow-x-clip">
@@ -141,7 +217,7 @@ export function PricingPage() {
 
       {/* Pricing Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {PLAN_CATALOG.map((plan) => {
+        {liveCatalog.map((plan) => {
           const isCurrent = entitlements.tier === plan.tier;
           return (
             <Card
@@ -281,11 +357,45 @@ export function PricingPage() {
               {inWorkspace ? "Open Neon Backup & Sync" : "Sign In / Create Account"}
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
+
+            {myRequests.length > 0 && (
+              <div className="rounded-xl border p-3 space-y-2">
+                <p className="text-xs font-semibold text-foreground">Your Plan Upgrade Requests</p>
+                {myRequests.slice(0, 3).map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs border-t pt-2 first:border-t-0 first:pt-0"
+                  >
+                    <div>
+                      <span className="font-medium capitalize">
+                        {r.requestedTier === "family_pro" ? "Family & Property Pro" : "UtilitySense Pro"}
+                      </span>{" "}
+                      <span className="text-muted-foreground">({r.billingCycle})</span>
+                      {r.adminNotes && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5">Admin note: {r.adminNotes}</p>
+                      )}
+                    </div>
+                    <Badge
+                      variant={
+                        r.status === "approved"
+                          ? "success"
+                          : r.status === "rejected"
+                            ? "destructive"
+                            : "warning"
+                      }
+                      className="capitalize text-[10px]"
+                    >
+                      {r.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Upgrade Walkthrough Dialog */}
+      {/* Upgrade Request Dialog */}
       <Dialog open={Boolean(upgradeModalTier)} onOpenChange={(o) => !o && setUpgradeModalTier(null)}>
         <DialogContent>
           <DialogHeader>
@@ -298,52 +408,101 @@ export function PricingPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 text-xs sm:text-sm">
-            <div className="rounded-xl border p-3.5 space-y-1.5">
-              <p className="font-semibold flex items-center gap-1.5">
-                <Database className="h-4 w-4 text-emerald-600" />
-                Step 1: Sign In to Your UtilitySense Account
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Register or sign in with your Neon-backed account so households, multi-property bills, and collaborators are securely scoped to your profile.
-              </p>
-            </div>
+          {authSession ? (
+            <form onSubmit={handleSubmitUpgradeRequest} className="space-y-3 text-xs sm:text-sm">
+              <div className="rounded-xl border bg-muted/30 p-3 space-y-1 text-xs">
+                <p className="font-semibold text-foreground">
+                  Selected Plan: {selectedPlanDef?.name} ({billingCycle === "annual" ? "Annual" : "Monthly"})
+                </p>
+                <p className="text-muted-foreground">
+                  Includes unlimited households, multi-year analytics, and up to {selectedPlanDef?.maxSharedMembers ?? 1} collaborator seats.
+                </p>
+              </div>
 
-            <div className="rounded-xl border p-3.5 space-y-1.5">
-              <p className="font-semibold flex items-center gap-1.5">
-                <KeyRound className="h-4 w-4 text-emerald-600" />
-                Step 2: Plan Activation
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Pro &amp; Family entitlements unlock unlimited residential properties, sub-meter split worksheets, and up to {selectedPlanDef?.maxSharedMembers ?? 1} collaborator seats.
-              </p>
-            </div>
+              {hasPendingUpgrade && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 text-xs text-amber-900 dark:text-amber-200">
+                  You already have a pending upgrade request awaiting Superadmin review.
+                </div>
+              )}
 
-            <div className="rounded-xl border p-3.5 space-y-1.5">
-              <p className="font-semibold flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-amber-500" />
-                Multi-Property & Collaborator Scaling
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Switch between all managed homes cleanly from the header workspace selector or Household Settings.
-              </p>
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="upgrade-payment-ref">Payment / Bank Transfer Reference (optional)</Label>
+                <Input
+                  id="upgrade-payment-ref"
+                  value={paymentRef}
+                  onChange={(e) => setPaymentRef(e.target.value)}
+                  placeholder="e.g., SLIPS-2026-88412 or Invoice #104"
+                />
+              </div>
 
-            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
-              <Button type="button" variant="outline" onClick={() => setUpgradeModalTier(null)}>
-                Close
-              </Button>
-              <Button
-                type="button"
-                onClick={() => {
-                  setUpgradeModalTier(null);
-                  router.push(inWorkspace ? "/settings/household" : "/login?tab=register");
-                }}
-              >
-                {inWorkspace ? "Manage Households" : "Sign In / Create Account"}
-              </Button>
+              <div className="space-y-1.5">
+                <Label htmlFor="upgrade-notes">Property / Household Details (optional)</Label>
+                <Textarea
+                  id="upgrade-notes"
+                  value={requestNotes}
+                  onChange={(e) => setRequestNotes(e.target.value)}
+                  placeholder="Number of rental annexes or properties you plan to manage..."
+                  rows={2}
+                />
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
+                <Button type="button" variant="outline" onClick={() => setUpgradeModalTier(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={submittingUpgrade || hasPendingUpgrade}>
+                  {submittingUpgrade ? "Submitting..." : "Submit Plan Approval Request"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-3 text-xs sm:text-sm">
+              <div className="rounded-xl border p-3.5 space-y-1.5">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <Database className="h-4 w-4 text-emerald-600" />
+                  Step 1: Sign In to Your UtilitySense Account
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Register or sign in with your Neon-backed account first so plan requests and property quotas bind cleanly to your profile.
+                </p>
+              </div>
+
+              <div className="rounded-xl border p-3.5 space-y-1.5">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <KeyRound className="h-4 w-4 text-emerald-600" />
+                  Step 2: Superadmin Plan Activation
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Submit a Pro or Family Pro activation request right here once signed in; once approved, your account unlocks immediately.
+                </p>
+              </div>
+
+              <div className="rounded-xl border p-3.5 space-y-1.5">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-amber-500" />
+                  Multi-Property & Collaborator Scaling
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Switch between all managed homes cleanly from the header workspace selector or Household Settings.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
+                <Button type="button" variant="outline" onClick={() => setUpgradeModalTier(null)}>
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setUpgradeModalTier(null);
+                    router.push("/login?tab=register");
+                  }}
+                >
+                  Sign In / Create Account
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </DialogContent>
       </Dialog>
 
