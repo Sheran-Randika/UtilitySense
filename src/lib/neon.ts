@@ -244,6 +244,9 @@ const SCHEMA_STATEMENTS = [
     role VARCHAR(32) NOT NULL DEFAULT 'user',
     plan_tier VARCHAR(32) NOT NULL DEFAULT 'free',
     approval_status VARCHAR(32) NOT NULL DEFAULT 'approved',
+    permissions_json TEXT NULL,
+    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    email_verified_at VARCHAR(40) NULL,
     last_login_at VARCHAR(40) NULL,
     created_at VARCHAR(40) NOT NULL,
     updated_at VARCHAR(40) NOT NULL
@@ -252,6 +255,8 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_tier VARCHAR(64) NOT NULL DEFAULT 'free'`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(32) NOT NULL DEFAULT 'approved'`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions_json TEXT NULL`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at VARCHAR(40) NULL`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at VARCHAR(40) NULL`,
   `CREATE TABLE IF NOT EXISTS user_sessions (
     token_hash VARCHAR(128) PRIMARY KEY,
@@ -314,7 +319,19 @@ const SCHEMA_STATEMENTS = [
     updated_at VARCHAR(40) NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_shares_owner ON household_shares (owner_user_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_shares_target ON household_shares (shared_with_email)`
+  `CREATE INDEX IF NOT EXISTS idx_shares_target ON household_shares (shared_with_email)`,
+  `CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    id VARCHAR(120) PRIMARY KEY,
+    user_id VARCHAR(120) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    code_hash VARCHAR(128) NOT NULL,
+    token_hash VARCHAR(128) NOT NULL,
+    expires_at VARCHAR(40) NOT NULL,
+    used_at VARCHAR(40) NULL,
+    created_at VARCHAR(40) NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_email_verify_user ON email_verification_tokens (user_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_email_verify_token ON email_verification_tokens (token_hash)`
 ];
 
 const globalForNeon = globalThis as unknown as {
@@ -351,8 +368,10 @@ export async function ensureNeonSchema(): Promise<Pool> {
         t5: string | null;
         t6: string | null;
         t7: string | null;
+        t8: string | null;
         ucol: boolean;
         upcol: boolean;
+        evcol: boolean;
         icol: boolean;
       }>(`
         SELECT
@@ -363,6 +382,7 @@ export async function ensureNeonSchema(): Promise<Pool> {
           to_regclass('public.plan_upgrade_requests') AS t5,
           to_regclass('public.package_plans') AS t6,
           to_regclass('public.household_shares') AS t7,
+          to_regclass('public.email_verification_tokens') AS t8,
           EXISTS (
             SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'plan_tier'
@@ -373,11 +393,28 @@ export async function ensureNeonSchema(): Promise<Pool> {
           ) AS upcol,
           EXISTS (
             SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'email_verified'
+          ) AS evcol,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'customer_inquiries' AND column_name = 'status'
           ) AS icol
       `);
       const row = probe.rows[0];
-      if (row?.t1 && row?.t2 && row?.t3 && row?.t4 && row?.t5 && row?.t6 && row?.t7 && row?.ucol && row?.upcol && row?.icol) {
+      if (
+        row?.t1 &&
+        row?.t2 &&
+        row?.t3 &&
+        row?.t4 &&
+        row?.t5 &&
+        row?.t6 &&
+        row?.t7 &&
+        row?.t8 &&
+        row?.ucol &&
+        row?.upcol &&
+        row?.evcol &&
+        row?.icol
+      ) {
         const pkgProbe = await pool.query<{ ok: boolean }>(
           `SELECT EXISTS (SELECT 1 FROM package_plans) AS ok`
         );
@@ -385,8 +422,17 @@ export async function ensureNeonSchema(): Promise<Pool> {
           return;
         }
       }
+      const hadUsersWithoutVerify = Boolean(row?.t1 && !row?.evcol);
       for (const stmt of SCHEMA_STATEMENTS) {
         await pool.query(stmt);
+      }
+      if (hadUsersWithoutVerify) {
+        await pool.query(
+          `UPDATE users
+           SET email_verified = TRUE,
+               email_verified_at = COALESCE(email_verified_at, created_at)
+           WHERE email_verified = FALSE AND email_verified_at IS NULL`
+        );
       }
     })().catch((err) => {
       globalForNeon.__neonSchemaReady = undefined;

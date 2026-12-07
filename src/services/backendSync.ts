@@ -297,8 +297,8 @@ export async function saveInquiryToBackend(payload: {
   topic: string;
   message: string;
   createdAt: string;
-}): Promise<boolean> {
-  if (backendReachable === false) return false;
+}): Promise<{ ok: boolean; emailSent?: boolean }> {
+  if (backendReachable === false) return { ok: false };
   try {
     const { ok, json } = await fetchJsonWithTimeout(
       "/api/inquiries",
@@ -307,11 +307,14 @@ export async function saveInquiryToBackend(payload: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       },
-      3500
+      6000
     );
-    return Boolean(ok && json.ok === true);
+    return {
+      ok: Boolean(ok && json.ok === true),
+      emailSent: Boolean(json.emailSent)
+    };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 
@@ -322,6 +325,7 @@ export interface AuthUserPayload {
   role?: "user" | "superadmin";
   planTier?: PlanTier;
   approvalStatus?: "pending" | "approved" | "suspended";
+  emailVerified?: boolean;
   permissions?: UserPermissionOverrides;
 }
 
@@ -384,6 +388,8 @@ export interface AdminUserRecord {
   role: "user" | "superadmin";
   planTier: PlanTier;
   approvalStatus: "pending" | "approved" | "suspended";
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   permissions?: UserPermissionOverrides;
   lastLoginAt?: string | null;
   createdAt: string;
@@ -423,6 +429,7 @@ export interface AdminOverviewResponse {
     paidCustomers: number;
     suspendedUsers: number;
     pendingAccounts: number;
+    unverifiedUsers?: number;
     pendingUpgradeRequests: number;
     openInquiries: number;
     activeSharesCount?: number;
@@ -450,6 +457,7 @@ function applyUserPayloadToStore(token: string, u: AuthUserPayload) {
     provider: "neon",
     role: nextRole,
     planTier: nextTier,
+    emailVerified: u.emailVerified,
     permissions: u.permissions ?? {}
   });
 }
@@ -460,6 +468,8 @@ export async function loginAccount(
 ): Promise<{
   ok: boolean;
   error?: string;
+  requiresVerification?: boolean;
+  email?: string;
   user?: AuthUserPayload;
 }> {
   try {
@@ -475,6 +485,8 @@ export async function loginAccount(
     if (!ok || json.ok !== true || !json.token || !json.user) {
       return {
         ok: false,
+        requiresVerification: Boolean(json.requiresVerification),
+        email: json.email ? String(json.email) : undefined,
         error: String(json.error ?? "Invalid login credentials.")
       };
     }
@@ -494,6 +506,11 @@ export async function registerAccount(
   password: string
 ): Promise<{
   ok: boolean;
+  requiresVerification?: boolean;
+  email?: string;
+  emailSent?: boolean;
+  warning?: string;
+  message?: string;
   error?: string;
   user?: AuthUserPayload;
 }> {
@@ -505,12 +522,72 @@ export async function registerAccount(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ displayName, email, password })
       },
+      12000
+    );
+    if (!ok || json.ok !== true) {
+      return {
+        ok: false,
+        requiresVerification: Boolean(json.requiresVerification),
+        email: json.email ? String(json.email) : undefined,
+        error: String(json.error ?? "Registration failed.")
+      };
+    }
+
+    if (json.requiresVerification && !json.token) {
+      backendReachable = true;
+      writeCachedOffline(false);
+      return {
+        ok: true,
+        requiresVerification: true,
+        email: String(json.email ?? email),
+        emailSent: Boolean(json.emailSent),
+        warning: json.warning ? String(json.warning) : undefined,
+        message: json.message ? String(json.message) : undefined
+      };
+    }
+
+    if (!json.token || !json.user) {
+      return {
+        ok: false,
+        error: String(json.error ?? "Registration did not issue a session.")
+      };
+    }
+
+    const u = json.user as AuthUserPayload;
+    applyUserPayloadToStore(String(json.token), u);
+    backendReachable = true;
+    writeCachedOffline(false);
+    return { ok: true, requiresVerification: false, user: u };
+  } catch {
+    return { ok: false, error: "Could not reach backend server." };
+  }
+}
+
+export async function verifyEmailAccount(payload: {
+  email?: string;
+  code?: string;
+  token?: string;
+}): Promise<{
+  ok: boolean;
+  expired?: boolean;
+  error?: string;
+  user?: AuthUserPayload;
+}> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/auth/verify-email",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      },
       8000
     );
     if (!ok || json.ok !== true || !json.token || !json.user) {
       return {
         ok: false,
-        error: String(json.error ?? "Registration failed.")
+        expired: Boolean(json.expired),
+        error: String(json.error ?? "Verification failed.")
       };
     }
     const u = json.user as AuthUserPayload;
@@ -518,6 +595,40 @@ export async function registerAccount(
     backendReachable = true;
     writeCachedOffline(false);
     return { ok: true, user: u };
+  } catch {
+    return { ok: false, error: "Could not reach backend server." };
+  }
+}
+
+export async function resendVerificationEmail(email: string): Promise<{
+  ok: boolean;
+  alreadyVerified?: boolean;
+  emailSent?: boolean;
+  message?: string;
+  error?: string;
+}> {
+  try {
+    const { ok, json } = await fetchJsonWithTimeout(
+      "/api/auth/resend-verification",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      },
+      12000
+    );
+    if (!ok || json.ok !== true) {
+      return {
+        ok: false,
+        error: String(json.error ?? "Unable to resend verification email.")
+      };
+    }
+    return {
+      ok: true,
+      alreadyVerified: Boolean(json.alreadyVerified),
+      emailSent: Boolean(json.emailSent),
+      message: json.message ? String(json.message) : undefined
+    };
   } catch {
     return { ok: false, error: "Could not reach backend server." };
   }
@@ -635,6 +746,7 @@ export async function adminUpdateUser(payload: {
   role?: "user" | "superadmin";
   planTier?: PlanTier;
   approvalStatus?: "pending" | "approved" | "suspended";
+  emailVerified?: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const { ok, json } = await fetchJsonWithTimeout(

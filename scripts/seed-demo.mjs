@@ -1495,8 +1495,8 @@ async function main() {
     // Ensure fixed demo user exists with updated password, role & display name
     await client.query("DELETE FROM users WHERE email = $1 AND id <> $2", [DEMO_EMAIL, DEMO_USER_ID]);
     await client.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, 'user', 'free', 'approved', $6, $7)
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, email_verified, email_verified_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, 'user', 'free', 'approved', TRUE, $6, $6, $7)
        ON CONFLICT (id) DO UPDATE SET
          email = EXCLUDED.email,
          display_name = EXCLUDED.display_name,
@@ -1505,6 +1505,8 @@ async function main() {
          role = 'user',
          plan_tier = 'free',
          approval_status = 'approved',
+         email_verified = TRUE,
+         email_verified_at = COALESCE(users.email_verified_at, EXCLUDED.email_verified_at),
          updated_at = EXCLUDED.updated_at`,
       [DEMO_USER_ID, DEMO_EMAIL, DEMO_DISPLAY_NAME, pwHash, salt, now, now]
     );
@@ -1514,8 +1516,8 @@ async function main() {
     const adminHash = hashPassword("Admin@1234", adminSalt);
     await client.query("DELETE FROM users WHERE email = 'superadmin@utilitysense.lk' AND id <> 'usr_superadmin_1'");
     await client.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
-       VALUES ('usr_superadmin_1', 'superadmin@utilitysense.lk', 'Platform Superadmin', $1, $2, 'superadmin', 'family_pro', 'approved', $3, $3)
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, email_verified, email_verified_at, created_at, updated_at)
+       VALUES ('usr_superadmin_1', 'superadmin@utilitysense.lk', 'Platform Superadmin', $1, $2, 'superadmin', 'family_pro', 'approved', TRUE, $3, $3, $3)
        ON CONFLICT (id) DO UPDATE SET
          email = EXCLUDED.email,
          display_name = EXCLUDED.display_name,
@@ -1524,6 +1526,8 @@ async function main() {
          role = 'superadmin',
          plan_tier = 'family_pro',
          approval_status = 'approved',
+         email_verified = TRUE,
+         email_verified_at = COALESCE(users.email_verified_at, EXCLUDED.email_verified_at),
          updated_at = EXCLUDED.updated_at`,
       [adminHash, adminSalt, now]
     );
@@ -1532,11 +1536,13 @@ async function main() {
     const proHash = hashPassword(DEMO_PASSWORD, proSalt);
     await client.query("DELETE FROM users WHERE email = 'nimali.pro@utilitysense.lk' AND id <> 'usr_demo_pro_1'");
     await client.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
-       VALUES ('usr_demo_pro_1', 'nimali.pro@utilitysense.lk', 'Nimali Jayawardena (Pro)', $1, $2, 'user', 'pro', 'approved', $3, $3)
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, email_verified, email_verified_at, created_at, updated_at)
+       VALUES ('usr_demo_pro_1', 'nimali.pro@utilitysense.lk', 'Nimali Jayawardena (Pro)', $1, $2, 'user', 'pro', 'approved', TRUE, $3, $3, $3)
        ON CONFLICT (id) DO UPDATE SET
          plan_tier = 'pro',
          approval_status = 'approved',
+         email_verified = TRUE,
+         email_verified_at = COALESCE(users.email_verified_at, EXCLUDED.email_verified_at),
          updated_at = EXCLUDED.updated_at`,
       [proHash, proSalt, now]
     );
@@ -1545,11 +1551,13 @@ async function main() {
     const pendHash = hashPassword(DEMO_PASSWORD, pendSalt);
     await client.query("DELETE FROM users WHERE email = 'rohan@utilitysense.lk' AND id <> 'usr_demo_pending_1'");
     await client.query(
-      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, created_at, updated_at)
-       VALUES ('usr_demo_pending_1', 'rohan@utilitysense.lk', 'Rohan Silva', $1, $2, 'user', 'free', 'approved', $3, $3)
+      `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, email_verified, email_verified_at, created_at, updated_at)
+       VALUES ('usr_demo_pending_1', 'rohan@utilitysense.lk', 'Rohan Silva', $1, $2, 'user', 'free', 'approved', TRUE, $3, $3, $3)
        ON CONFLICT (id) DO UPDATE SET
          plan_tier = 'free',
          approval_status = 'approved',
+         email_verified = TRUE,
+         email_verified_at = COALESCE(users.email_verified_at, EXCLUDED.email_verified_at),
          updated_at = EXCLUDED.updated_at`,
       [pendHash, pendSalt, now]
     );

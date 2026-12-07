@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { Pool, PoolClient } from "@neondatabase/serverless";
 import { NextResponse, type NextRequest } from "next/server";
 import { ensureNeonSchema } from "@/lib/neon";
 
@@ -21,6 +22,7 @@ export interface AuthenticatedUser {
   role: UserRole;
   planTier: AccountPlanTier;
   approvalStatus: AccountApprovalStatus;
+  emailVerified: boolean;
   permissions: UserPermissionOverrides;
   expiresAt: string;
 }
@@ -85,6 +87,21 @@ export function resolveEffectiveRole(dbRole: string | undefined | null, email: s
   return "user";
 }
 
+export async function createUserSession(
+  queryable: Pick<Pool, "query"> | Pick<PoolClient, "query">,
+  userId: string,
+  nowIsoStr = new Date().toISOString()
+): Promise<string> {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  await queryable.query(
+    `INSERT INTO user_sessions (token_hash, user_id, expires_at, created_at)
+     VALUES ($1, $2, $3, $4)`,
+    [hashToken(rawToken), userId, expiresAt, nowIsoStr]
+  );
+  return rawToken;
+}
+
 export async function getAuthenticatedUser(req: NextRequest): Promise<AuthenticatedUser | null> {
   const token = extractBearerToken(req);
   if (!token) return null;
@@ -98,11 +115,13 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<Authentica
     role: string;
     planTier: string;
     approvalStatus: string;
+    emailVerified: boolean;
     permissionsJson: string | null;
     expiresAt: string;
   }>(
     `SELECT u.id, u.email, u.display_name AS "displayName",
             u.role, u.plan_tier AS "planTier", u.approval_status AS "approvalStatus",
+            COALESCE(u.email_verified, FALSE) AS "emailVerified",
             u.permissions_json AS "permissionsJson",
             s.expires_at AS "expiresAt"
      FROM user_sessions s
@@ -125,6 +144,7 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<Authentica
     role: resolveEffectiveRole(row.role, row.email),
     planTier: normalizePlanTier(row.planTier),
     approvalStatus,
+    emailVerified: Boolean(row.emailVerified),
     permissions: parsePermissionsJson(row.permissionsJson),
     expiresAt: row.expiresAt
   };

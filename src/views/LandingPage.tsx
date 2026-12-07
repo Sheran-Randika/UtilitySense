@@ -245,7 +245,7 @@ export function LandingPage() {
     );
   };
 
-  const handleSubmitInquiry = (e: React.FormEvent) => {
+  const handleSubmitInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inqName.trim() || !inqMessage.trim()) {
       notify(
@@ -280,10 +280,12 @@ export function LandingPage() {
     setInqName("");
     setInqContact("");
     setInqMessage("");
-    void saveInquiryToBackend(nextItem);
+    const syncRes = await saveInquiryToBackend(nextItem);
     notify(
       "Inquiry Saved",
-      "Thank you! Your feedback summary is recorded and synced to Neon when configured.",
+      syncRes.emailSent
+        ? "Thank you! Your inquiry was saved and emailed to the UtilitySense support team."
+        : "Thank you! Your feedback summary is recorded and synced when Neon/SMTP is configured.",
     );
   };
 

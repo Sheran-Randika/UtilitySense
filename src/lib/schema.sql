@@ -257,6 +257,8 @@ CREATE TABLE IF NOT EXISTS users (
   plan_tier VARCHAR(64) NOT NULL DEFAULT 'free',
   approval_status VARCHAR(32) NOT NULL DEFAULT 'approved',
   permissions_json TEXT NULL,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  email_verified_at VARCHAR(40) NULL,
   last_login_at VARCHAR(40) NULL,
   created_at VARCHAR(40) NOT NULL,
   updated_at VARCHAR(40) NOT NULL
@@ -266,6 +268,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'us
 ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_tier VARCHAR(64) NOT NULL DEFAULT 'free';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_status VARCHAR(32) NOT NULL DEFAULT 'approved';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions_json TEXT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at VARCHAR(40) NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at VARCHAR(40) NULL;
 
 CREATE TABLE IF NOT EXISTS user_sessions (
@@ -334,3 +338,16 @@ CREATE TABLE IF NOT EXISTS household_shares (
 );
 CREATE INDEX IF NOT EXISTS idx_shares_owner ON household_shares (owner_user_id);
 CREATE INDEX IF NOT EXISTS idx_shares_target ON household_shares (shared_with_email);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  id VARCHAR(120) PRIMARY KEY,
+  user_id VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  code_hash VARCHAR(128) NOT NULL,
+  token_hash VARCHAR(128) NOT NULL,
+  expires_at VARCHAR(40) NOT NULL,
+  used_at VARCHAR(40) NULL,
+  created_at VARCHAR(40) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_verify_user ON email_verification_tokens (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_email_verify_token ON email_verification_tokens (token_hash);

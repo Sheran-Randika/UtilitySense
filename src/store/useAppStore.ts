@@ -29,6 +29,7 @@ export interface AuthSession {
   provider: "neon";
   role?: "user" | "superadmin";
   planTier?: PlanTier;
+  emailVerified?: boolean;
   permissions?: UserPermissionOverrides;
 }
 

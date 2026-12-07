@@ -335,6 +335,21 @@ export function AdminConsolePage() {
     }
   };
 
+  const handleManualVerifyEmail = async (u: AdminUserRecord) => {
+    setBusyId(`verify_${u.id}`);
+    try {
+      const res = await adminUpdateUser({ userId: u.id, emailVerified: true });
+      if (!res.ok) {
+        notify("Verification update failed", res.error ?? "Could not verify account.", "error");
+        return;
+      }
+      notify("Email verified", `${u.email} marked as verified.`);
+      await loadOverview();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleSavePermissions = async (u: AdminUserRecord) => {
     setBusyId(`perm_${u.id}`);
     try {
@@ -840,6 +855,12 @@ export function AdminConsolePage() {
                           {tierLabel(u.planTier, packages)}
                         </Badge>
                         <RequestStatusBadge status={u.approvalStatus} />
+                        <Badge
+                          variant={u.emailVerified === false ? "warning" : "muted"}
+                          className="text-[10px]"
+                        >
+                          {u.emailVerified === false ? "Unverified Email" : "Email Verified"}
+                        </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground break-all">{u.email}</p>
                       <p className="text-[11px] text-muted-foreground">
@@ -920,6 +941,18 @@ export function AdminConsolePage() {
                       >
                         <Save className="h-3.5 w-3.5" /> Apply
                       </Button>
+
+                      {u.emailVerified === false && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busyId === `verify_${u.id}`}
+                          onClick={() => void handleManualVerifyEmail(u)}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Verify Email
+                        </Button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

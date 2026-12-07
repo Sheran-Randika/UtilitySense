@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
         role: user.role,
         planTier: user.planTier,
         approvalStatus: user.approvalStatus,
+        emailVerified: user.emailVerified,
         permissions: user.permissions
       }
     });

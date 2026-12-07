@@ -16,7 +16,9 @@ import {
   LogOut,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  MailCheck,
+  RefreshCw,
 } from "lucide-react";
 import {
   checkBackendHealth,
@@ -25,6 +27,8 @@ import {
   pullBundleFromBackend,
   pushBundleToBackend,
   registerAccount,
+  resendVerificationEmail,
+  verifyEmailAccount,
   type BackendHealthInfo,
 } from "@/services/backendSync";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
@@ -65,6 +69,9 @@ export function LoginPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [verifyPendingEmail, setVerifyPendingEmail] = React.useState<string | null>(null);
+  const [verifyInfoMsg, setVerifyInfoMsg] = React.useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => {
@@ -97,6 +104,15 @@ export function LoginPage() {
     try {
       const res = await loginAccount(email.trim(), password);
       if (!res.ok) {
+        if (res.requiresVerification) {
+          setVerifyPendingEmail(res.email ?? email.trim());
+          setVerifyInfoMsg(
+            res.error ??
+              "Please verify your email address before signing in. Enter your 6-digit code or resend an email.",
+          );
+          setVerifyCode("");
+          return;
+        }
         setErrorMsg(res.error ?? "Sign in failed.");
         return;
       }
@@ -128,7 +144,34 @@ export function LoginPage() {
     try {
       const res = await registerAccount(name.trim(), email.trim(), password);
       if (!res.ok) {
+        if (res.requiresVerification) {
+          setVerifyPendingEmail(res.email ?? email.trim());
+          setVerifyInfoMsg(
+            res.error ??
+              "This email is already awaiting verification. Enter your 6-digit code or click Resend.",
+          );
+          setVerifyCode("");
+          return;
+        }
         setErrorMsg(res.error ?? "Account creation failed.");
+        return;
+      }
+      if (res.requiresVerification) {
+        const targetEmail = res.email ?? email.trim();
+        setVerifyPendingEmail(targetEmail);
+        setVerifyInfoMsg(
+          res.warning
+            ? `${res.message ?? ""} (${res.warning})`
+            : res.message ?? `Verification code sent to ${targetEmail}.`,
+        );
+        setVerifyCode("");
+        notify(
+          res.emailSent ? "Verification email sent" : "Verify your email",
+          res.emailSent
+            ? `Enter the 6-digit code or click the link sent to ${targetEmail}.`
+            : "Account created. Click Resend Verification Email to retry delivery.",
+          res.emailSent ? "success" : "info",
+        );
         return;
       }
       await storageRepository.clearAllHouseholdData();
@@ -138,6 +181,61 @@ export function LoginPage() {
         `Welcome ${name.trim()} - personalize your household setup!`,
       );
       router.push("/onboarding");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verifyPendingEmail) return;
+    setErrorMsg(null);
+    if (!/^\d{6}$/.test(verifyCode.trim())) {
+      setErrorMsg("Enter the 6-digit verification code from your inbox.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await verifyEmailAccount({
+        email: verifyPendingEmail,
+        code: verifyCode.trim(),
+      });
+      if (!res.ok) {
+        setErrorMsg(res.error ?? "Invalid verification code.");
+        return;
+      }
+      await storageRepository.clearAllHouseholdData();
+      setActiveHouseholdId(null);
+      await pullBundleFromBackend();
+      const freshCount = await db.households.count();
+      notify("Email verified", `Welcome to UtilitySense, ${res.user?.displayName ?? verifyPendingEmail}!`);
+      await routeAfterAuth(freshCount, res.user?.role);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!verifyPendingEmail) return;
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const res = await resendVerificationEmail(verifyPendingEmail);
+      if (!res.ok) {
+        setErrorMsg(res.error ?? "Unable to resend verification email.");
+        return;
+      }
+      if (res.alreadyVerified) {
+        setVerifyPendingEmail(null);
+        setTab("login");
+        notify("Already verified", "Your email is verified. Sign in now.");
+        return;
+      }
+      setVerifyInfoMsg(
+        res.message ?? `A new verification code was sent to ${verifyPendingEmail}.`,
+      );
+      notify("Email sent", `Check ${verifyPendingEmail} for your fresh 6-digit code.`);
     } finally {
       setBusy(false);
     }
@@ -263,6 +361,80 @@ export function LoginPage() {
                 >
                   <LogOut className="h-4 w-4" /> Sign Out
                 </Button>
+              </CardContent>
+            </Card>
+          ) : verifyPendingEmail ? (
+            <Card className="border-emerald-500/30">
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <MailCheck className="h-5 w-5 text-emerald-600" />
+                  Verify Your Email Address
+                </CardTitle>
+                <CardDescription>
+                  We sent a 6-digit verification code and confirmation link to{" "}
+                  <strong className="text-foreground">{verifyPendingEmail}</strong>.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {verifyInfoMsg && (
+                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 p-2.5 text-xs text-emerald-800 dark:text-emerald-200">
+                    {verifyInfoMsg}
+                  </div>
+                )}
+                {errorMsg && (
+                  <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/30 p-2.5 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleVerifyCodeSubmit} className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="login-verify-code">6-Digit Verification Code</Label>
+                    <Input
+                      id="login-verify-code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={verifyCode}
+                      onChange={(e) =>
+                        setVerifyCode(e.target.value.replace(/\D+/g, "").slice(0, 6))
+                      }
+                      placeholder="123456"
+                      className="tracking-[0.35em] font-mono text-center text-base"
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={busy}>
+                    <MailCheck className="h-4 w-4" />{" "}
+                    {busy ? "Verifying..." : "Verify Email & Enter"}
+                  </Button>
+                </form>
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    disabled={busy}
+                    onClick={() => void handleResendCode()}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Resend Code
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="flex-1"
+                    disabled={busy}
+                    onClick={() => {
+                      setVerifyPendingEmail(null);
+                      setVerifyInfoMsg(null);
+                      setErrorMsg(null);
+                      setVerifyCode("");
+                    }}
+                  >
+                    Back to Sign In
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ) : (

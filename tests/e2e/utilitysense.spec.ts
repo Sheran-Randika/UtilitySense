@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-function installInMemoryBackendRoutes(page: Page) {
+function installInMemoryBackendRoutes(page: Page, options?: { requireVerify?: boolean }) {
   type MockUser = {
     id: string;
     email: string;
@@ -8,8 +8,11 @@ function installInMemoryBackendRoutes(page: Page) {
     role: "user" | "superadmin";
     planTier: "free" | "pro" | "family_pro";
     approvalStatus: "pending" | "approved" | "suspended";
+    emailVerified: boolean;
     createdAt: string;
   };
+  const pendingOtpByEmail = new Map<string, string>();
+  const pendingLinkByToken = new Map<string, string>();
   const now = new Date().toISOString();
   const users = new Map<string, MockUser>([
     [
@@ -21,6 +24,7 @@ function installInMemoryBackendRoutes(page: Page) {
         role: "superadmin",
         planTier: "family_pro",
         approvalStatus: "approved",
+        emailVerified: true,
         createdAt: now
       }
     ],
@@ -33,6 +37,7 @@ function installInMemoryBackendRoutes(page: Page) {
         role: "user",
         planTier: "pro",
         approvalStatus: "approved",
+        emailVerified: true,
         createdAt: now
       }
     ]
@@ -219,7 +224,7 @@ function installInMemoryBackendRoutes(page: Page) {
       const email = String(body.email ?? "").trim().toLowerCase();
       const displayName = String(body.displayName ?? "").trim();
       const id = `usr_e2e_${users.size + 1}`;
-      const nextToken = `tok_e2e_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const requireVerify = Boolean(options?.requireVerify);
       const user: MockUser = {
         id,
         email,
@@ -227,11 +232,24 @@ function installInMemoryBackendRoutes(page: Page) {
         role: email === "superadmin@utilitysense.lk" ? "superadmin" : "user",
         planTier: email === "superadmin@utilitysense.lk" ? "family_pro" : "free",
         approvalStatus: "approved",
+        emailVerified: !requireVerify,
         createdAt: new Date().toISOString()
       };
       users.set(email, user);
+      if (requireVerify) {
+        pendingOtpByEmail.set(email, "654321");
+        pendingLinkByToken.set(`verify_tok_${id}`, email);
+        return json({
+          ok: true,
+          requiresVerification: true,
+          email,
+          emailSent: true,
+          message: `Verification code sent to ${email}`
+        });
+      }
+      const nextToken = `tok_e2e_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       tokens.set(nextToken, id);
-      return json({ ok: true, token: nextToken, user });
+      return json({ ok: true, requiresVerification: false, token: nextToken, user });
     }
 
     if (pathname === "/api/auth/login" && method === "POST") {
@@ -240,9 +258,47 @@ function installInMemoryBackendRoutes(page: Page) {
       const user = users.get(email);
       if (!user) return json({ ok: false, error: "Invalid email or password" }, 401);
       if (user.approvalStatus === "suspended") return json({ ok: false, error: "Account suspended" }, 403);
+      if (!user.emailVerified) {
+        return json(
+          {
+            ok: false,
+            requiresVerification: true,
+            email: user.email,
+            error: "Please verify your email address before signing in."
+          },
+          403
+        );
+      }
       const nextToken = `tok_e2e_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       tokens.set(nextToken, user.id);
       return json({ ok: true, token: nextToken, user });
+    }
+
+    if (pathname === "/api/auth/verify-email" && method === "POST") {
+      const body = (req.postDataJSON() ?? {}) as { email?: string; code?: string; token?: string };
+      const email = body.token
+        ? pendingLinkByToken.get(body.token) ?? ""
+        : String(body.email ?? "").trim().toLowerCase();
+      const expectedCode = pendingOtpByEmail.get(email);
+      if (!email || (!body.token && body.code !== expectedCode)) {
+        return json({ ok: false, error: "Invalid verification code or link." }, 400);
+      }
+      const user = users.get(email);
+      if (!user) return json({ ok: false, error: "User not found" }, 404);
+      user.emailVerified = true;
+      pendingOtpByEmail.delete(email);
+      const nextToken = `tok_e2e_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      tokens.set(nextToken, user.id);
+      return json({ ok: true, token: nextToken, user });
+    }
+
+    if (pathname === "/api/auth/resend-verification" && method === "POST") {
+      const body = (req.postDataJSON() ?? {}) as { email?: string };
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const user = users.get(email);
+      if (!user) return json({ ok: false, error: "No account found." }, 404);
+      pendingOtpByEmail.set(email, "654321");
+      return json({ ok: true, emailSent: true, message: `Fresh verification code sent to ${email}` });
     }
 
     if (pathname === "/api/auth/me" && method === "GET") {
@@ -730,6 +786,7 @@ test.describe("UtilitySense End-to-End Verification", () => {
       "/",
       "/dashboard",
       "/login",
+      "/verify-email",
       "/pricing"
     ];
     for (const route of routes) {
@@ -827,6 +884,33 @@ test.describe("UtilitySense End-to-End Verification", () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
     );
     expect(hasOverflow).toBe(false);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("Email Verification Flow: Register -> Require OTP Verification -> Resend -> Verify Code & Enter Workspace", async ({
+    page
+  }) => {
+    await installInMemoryBackendRoutes(page, { requireVerify: true });
+
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.goto("/login?tab=register");
+    await registerNeonAccountInUi(page, "Verified Tester", "verify_flow@utilitysense.test");
+
+    await expect(page.getByText(/Verify Your Email Address/i)).toBeVisible();
+    await expect(page.getByText("verify_flow@utilitysense.test", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: /Resend Code/i }).click();
+    await expect(page.getByText(/Fresh verification code sent to verify_flow@utilitysense.test/i)).toBeVisible();
+
+    await page.getByLabel(/6-Digit Verification Code/i).fill("654321");
+    await page.getByRole("button", { name: /Verify Email & Enter/i }).click();
+
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page.getByRole("heading", { name: /Welcome to UtilitySense/i })).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 });

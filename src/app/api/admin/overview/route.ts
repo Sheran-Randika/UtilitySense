@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
           paidCustomers: number;
           suspendedUsers: number;
           pendingAccounts: number;
+          unverifiedUsers: number;
           pendingUpgradeRequests: number;
           openInquiries: number;
           activeSharesCount: number;
@@ -46,6 +47,7 @@ export async function GET(req: NextRequest) {
              (SELECT COUNT(*)::int FROM users WHERE plan_tier <> 'free' AND approval_status = 'approved') AS "paidCustomers",
              (SELECT COUNT(*)::int FROM users WHERE approval_status = 'suspended') AS "suspendedUsers",
              (SELECT COUNT(*)::int FROM users WHERE approval_status = 'pending') AS "pendingAccounts",
+             (SELECT COUNT(*)::int FROM users WHERE COALESCE(email_verified, FALSE) = FALSE) AS "unverifiedUsers",
              (SELECT COUNT(*)::int FROM plan_upgrade_requests WHERE status = 'pending') AS "pendingUpgradeRequests",
              (SELECT COUNT(*)::int FROM customer_inquiries WHERE COALESCE(status, 'new') IN ('new', 'in_review')) AS "openInquiries",
              (SELECT COUNT(*)::int FROM household_shares WHERE status = 'active') AS "activeSharesCount"`,
@@ -71,6 +73,8 @@ export async function GET(req: NextRequest) {
           role: string;
           planTier: string;
           approvalStatus: string;
+          emailVerified: boolean;
+          emailVerifiedAt: string | null;
           permissionsJson: string | null;
           lastLoginAt: string | null;
           createdAt: string;
@@ -86,6 +90,8 @@ export async function GET(req: NextRequest) {
              u.role,
              u.plan_tier AS "planTier",
              u.approval_status AS "approvalStatus",
+             COALESCE(u.email_verified, FALSE) AS "emailVerified",
+             u.email_verified_at AS "emailVerifiedAt",
              u.permissions_json AS "permissionsJson",
              u.last_login_at AS "lastLoginAt",
              u.created_at AS "createdAt",

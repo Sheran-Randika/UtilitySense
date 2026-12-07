@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
     role?: string;
     planTier?: string;
     approvalStatus?: string;
+    emailVerified?: boolean;
   };
 
   const userId = String(body.userId ?? "").trim();
@@ -55,7 +56,12 @@ export async function POST(req: NextRequest) {
       role: string;
       plan_tier: string;
       approval_status: string;
-    }>("SELECT id, role, plan_tier, approval_status FROM users WHERE id = $1", [userId]);
+      email_verified: boolean;
+      email_verified_at: string | null;
+    }>(
+      "SELECT id, role, plan_tier, approval_status, COALESCE(email_verified, FALSE) AS email_verified, email_verified_at FROM users WHERE id = $1",
+      [userId]
+    );
 
     if (existing.rows.length === 0) {
       return NextResponse.json({ ok: false, error: "User not found." }, { status: 404 });
@@ -65,13 +71,16 @@ export async function POST(req: NextRequest) {
     const nextRole = body.role ?? cur.role;
     const nextTier = body.planTier ?? cur.plan_tier;
     const nextStatus = body.approvalStatus ?? cur.approval_status;
+    const nextEmailVerified =
+      typeof body.emailVerified === "boolean" ? body.emailVerified : Boolean(cur.email_verified);
     const now = new Date().toISOString();
+    const nextVerifiedAt = nextEmailVerified ? cur.email_verified_at ?? now : null;
 
     await pool.query(
       `UPDATE users
-       SET role = $1, plan_tier = $2, approval_status = $3, updated_at = $4
-       WHERE id = $5`,
-      [nextRole, nextTier, nextStatus, now, userId]
+       SET role = $1, plan_tier = $2, approval_status = $3, email_verified = $4, email_verified_at = $5, updated_at = $6
+       WHERE id = $7`,
+      [nextRole, nextTier, nextStatus, nextEmailVerified, nextVerifiedAt, now, userId]
     );
 
     if (nextStatus === "suspended") {
@@ -85,6 +94,7 @@ export async function POST(req: NextRequest) {
         role: nextRole,
         planTier: nextTier,
         approvalStatus: nextStatus,
+        emailVerified: nextEmailVerified,
         updatedAt: now
       }
     });
