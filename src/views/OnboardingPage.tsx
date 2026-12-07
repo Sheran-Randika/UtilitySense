@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Sparkles,
   Zap,
   Droplets,
   Home,
@@ -22,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Input, Label, SelectNative } from "@/components/ui/input";
 import { notify } from "@/components/shared/CommonUI";
 import { CurrencyCode, HouseType, LocaleCode } from "@/types/models";
@@ -357,8 +357,8 @@ export function OnboardingPage() {
               Overview
             </Link>
           </div>
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
-            <Sparkles className="h-6 w-6" />
+          <div className="mx-auto flex justify-center">
+            <BrandLogo variant="mark" size="lg" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Welcome to UtilitySense

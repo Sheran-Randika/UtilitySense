@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
-  Sparkles,
   Crown,
   ShieldCheck,
   Database,
@@ -24,6 +23,7 @@ import {
 } from "@/services/backendSync";
 import { useAppStore, type PlanTier } from "@/store/useAppStore";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -139,11 +139,8 @@ export function PricingPage() {
     <div className="space-y-8 max-w-6xl mx-auto py-4 sm:py-6 px-3 sm:px-6 overflow-x-clip">
       {!inWorkspace && (
         <div className="flex items-center justify-between gap-2 pb-2 border-b">
-          <Link href="/" className="inline-flex items-center gap-2 font-bold text-base">
-            <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span>UtilitySense</span>
+          <Link href="/" aria-label="UtilitySense Home" className="inline-flex items-center gap-2">
+            <BrandLogo variant="full" size="md" />
           </Link>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="ghost" onClick={() => router.push("/")}>

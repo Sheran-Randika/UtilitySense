@@ -8,7 +8,6 @@ import {
   Zap,
   Droplets,
   Plus,
-  Sparkles,
   Menu,
   Lightbulb,
   Gauge,
@@ -42,8 +41,9 @@ import {
   Clock,
   KeyRound,
   Package,
-  MessageSquare
+  MessageSquare,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useAppStore } from "@/store/useAppStore";
 import { useEntitlements } from "@/services/entitlements";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
@@ -261,24 +261,27 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         )}
       >
         <div className="flex items-center justify-between gap-2 px-4 h-16 border-b">
-          <Link href={isSuperadminConsole ? "/admin" : "/dashboard"} className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={cn(
-                "h-9 w-9 rounded-xl flex items-center justify-center text-white font-bold shadow-sm shrink-0",
-                isSuperadminConsole ? "bg-violet-600" : "bg-emerald-600"
-              )}
-            >
-              {isSuperadminConsole ? <ShieldCheck className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-            </div>
-            {!sidebarCollapsed && (
-              <div className="min-w-0">
-                <span className="font-bold text-base tracking-tight block truncate">
-                  {dict.appName}
-                </span>
-                <span className="text-[11px] text-muted-foreground block truncate">
-                  {isSuperadminConsole ? "Superadmin Console" : "Track · Understand · Save"}
-                </span>
-              </div>
+          <Link
+            href={isSuperadminConsole ? "/admin" : "/dashboard"}
+            aria-label={isSuperadminConsole ? "UtilitySense Admin Console" : dict.appName}
+            className="flex items-center gap-2.5 min-w-0"
+          >
+            {sidebarCollapsed ? (
+              <BrandLogo variant="mark" className="h-8 w-8" />
+            ) : isSuperadminConsole ? (
+              <>
+                <BrandLogo variant="mark" size="md" />
+                <div className="min-w-0">
+                  <span className="font-bold text-base tracking-tight block truncate">
+                    {dict.appName}
+                  </span>
+                  <span className="text-[11px] font-medium text-violet-600 dark:text-violet-400 block truncate">
+                    Superadmin Console
+                  </span>
+                </div>
+              </>
+            ) : (
+              <BrandLogo variant="full" className="h-8" />
             )}
           </Link>
           <Button
@@ -363,18 +366,21 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         {/* Top Utility Bar */}
         <header className="no-print sticky top-0 z-30 h-14 sm:h-16 border-b bg-card/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Link href={isSuperadminConsole ? "/admin" : "/dashboard"} className="lg:hidden flex items-center gap-2 min-w-0">
-              <div
-                className={cn(
-                  "h-8 w-8 rounded-xl flex items-center justify-center text-white shrink-0",
-                  isSuperadminConsole ? "bg-violet-600" : "bg-emerald-600"
-                )}
-              >
-                {isSuperadminConsole ? <ShieldCheck className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-              </div>
-              <span className="font-bold text-sm sm:text-base truncate">
-                {isSuperadminConsole ? "UtilitySense Admin" : dict.appName}
-              </span>
+            <Link
+              href={isSuperadminConsole ? "/admin" : "/dashboard"}
+              aria-label={isSuperadminConsole ? "UtilitySense Admin" : dict.appName}
+              className="lg:hidden flex items-center gap-2 min-w-0"
+            >
+              {isSuperadminConsole ? (
+                <>
+                  <BrandLogo variant="mark" size="sm" />
+                  <span className="font-bold text-sm sm:text-base truncate">
+                    UtilitySense Admin
+                  </span>
+                </>
+              ) : (
+                <BrandLogo variant="full" size="sm" />
+              )}
             </Link>
 
             {!isSuperadminConsole && data.households.length > 0 && (

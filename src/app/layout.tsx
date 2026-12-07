@@ -13,7 +13,10 @@ export const metadata: Metadata = {
   description:
     "Track, understand, and control residential electricity and water consumption with PUCSL & NWSDB tariff engines, Neon PostgreSQL persistence, and Cloudinary receipts.",
   icons: {
-    icon: "/icons/icon.svg",
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: "/icons/icon-192.png",
   },
 };

@@ -29,6 +29,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { DEFAULT_TARIFF_VERSIONS } from "@/config/tariffs";
+import { BrandLogo } from "@/components/BrandLogo";
 import { calculateElectricityBill } from "@/engines/electricityTariff";
 import { calculateWaterBill } from "@/engines/waterTariff";
 import { parseBillText } from "@/services/billOcrParser";
@@ -311,18 +312,8 @@ export function LandingPage() {
       {/* Top Sticky Landing Navigation */}
       <header className="no-print sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2">
-          <Link href="/" className="flex items-center gap-2 min-w-0 shrink-0">
-            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm shrink-0">
-              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-sm sm:text-base tracking-tight block whitespace-nowrap">
-                UtilitySense
-              </span>
-              <span className="text-[11px] text-muted-foreground hidden sm:block truncate">
-                Track · Understand · Control · Save
-              </span>
-            </div>
+          <Link href="/" aria-label="UtilitySense Home" className="flex items-center gap-2 min-w-0 shrink-0">
+            <BrandLogo variant="full" className="h-8 sm:h-9" />
           </Link>
 
           <nav
@@ -1715,7 +1706,7 @@ export function LandingPage() {
       <footer className="border-t bg-card/50">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-600" />
+            <BrandLogo variant="mark" className="h-5 w-5" />
             <span>
               <strong className="text-foreground">UtilitySense</strong> - Smart
               Home Utility Manager · Track. Understand. Control. Save.

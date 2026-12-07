@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { db } from "@/database/db";
 import { storageRepository } from "@/repositories/storageAdapter";
 import {
-  Sparkles,
   LogIn,
   UserPlus,
   ArrowLeft,
@@ -29,6 +28,7 @@ import {
   type BackendHealthInfo,
 } from "@/services/backendSync";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useAppStore } from "@/store/useAppStore";
 import {
   Card,
@@ -162,12 +162,10 @@ export function LoginPage() {
         <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 font-bold text-base"
+            aria-label="UtilitySense Home"
+            className="inline-flex items-center gap-2"
           >
-            <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span>UtilitySense</span>
+            <BrandLogo variant="full" size="md" />
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2">

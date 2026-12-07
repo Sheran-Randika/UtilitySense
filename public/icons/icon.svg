@@ -1,12 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#059669"/>
-  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#bg)"/>
-  <path d="M238 112L144 268H236L208 400L334 226H242L272 112H238Z" fill="#F59E0B" stroke="#FEF3C7" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M352 252C352 252 396 306 396 344C396 369 376.3 390 352 390C327.7 390 308 369 308 344C308 306 352 252 352 252Z" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#F8FAFC" stroke="#059669" stroke-width="14"/>
+  <!-- Smart home roof contour with chimney -->
+  <path
+    d="M226 420C150 420 96 368 96 290V212C96 196 103 181 115 171L226 84C244 70 268 70 286 84L316 108V82C316 74 322 68 330 68H358C366 68 372 74 372 82V152L414 185C424 193 426 208 418 218C410 228 395 230 385 222L256 121L136 215V290C136 346 174 384 226 384"
+    fill="url(#houseGrad)"
+  />
+  <!-- Electricity lightning bolt -->
+  <path
+    d="M250 156L164 274H232L204 374L304 242H238L250 156Z"
+    fill="url(#boltGrad)"
+  />
+  <!-- Water droplet -->
+  <path
+    d="M342 192C342 192 406 276 406 330C406 376 374 410 330 410C286 410 258 378 258 338C258 308 282 270 342 192Z"
+    fill="url(#dropGrad)"
+  />
+  <path
+    d="M368 320C368 345 352 366 332 372"
+    stroke="#E0F2FE"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
   <defs>
-    <linearGradient id="bg" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#047857"/>
-      <stop offset="1" stop-color="#065F46"/>
+    <linearGradient id="houseGrad" x1="96" y1="80" x2="420" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10B981"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="164" y1="156" x2="290" y2="374" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FACC15"/>
+      <stop offset="1" stop-color="#F97316"/>
+    </linearGradient>
+    <linearGradient id="dropGrad" x1="270" y1="192" x2="395" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#0284C7"/>
     </linearGradient>
   </defs>
 </svg>
