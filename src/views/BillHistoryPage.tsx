@@ -13,7 +13,7 @@ import {
   Zap,
   Droplets,
   Receipt,
-  ScanLine
+  ScanLine,
 } from "lucide-react";
 import { db } from "@/database/db";
 import { deleteCloudinaryAttachment } from "@/services/cloudinaryClient";
@@ -23,7 +23,7 @@ import {
   EmptyState,
   ConfirmDialog,
   DataProvenanceBadge,
-  notify
+  notify,
 } from "@/components/shared/CommonUI";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Bill, BillAttachment, UtilityType } from "@/types/models";
 import { formatCurrency, formatNumber } from "@/utils/formatters";
@@ -45,7 +45,9 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
   const [query, setQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [deleteTarget, setDeleteTarget] = React.useState<Bill | null>(null);
-  const [viewingAttachments, setViewingAttachments] = React.useState<BillAttachment[] | null>(null);
+  const [viewingAttachments, setViewingAttachments] = React.useState<
+    BillAttachment[] | null
+  >(null);
 
   const isElec = utilityType === "electricity";
   const baseRoute = isElec ? "/electricity/bills" : "/water/bills";
@@ -53,7 +55,9 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
 
   const scopedBills = bills
     .filter((b) => b.utilityType === utilityType)
-    .filter((b) => (statusFilter === "all" ? true : b.paymentStatus === statusFilter))
+    .filter((b) =>
+      statusFilter === "all" ? true : b.paymentStatus === statusFilter,
+    )
     .filter((b) => {
       if (!query.trim()) return true;
       const q = query.toLowerCase();
@@ -69,23 +73,35 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await db.transaction("rw", [db.bills, db.payments, db.billAttachments], async () => {
-      await db.bills.delete(deleteTarget.id);
-      const linkedPays = await db.payments.where("billId").equals(deleteTarget.id).toArray();
-      if (linkedPays.length > 0) {
-        await db.payments.bulkDelete(linkedPays.map((p) => p.id));
-      }
-      if (deleteTarget.attachmentIds.length > 0) {
-        const toDelete = await db.billAttachments.bulkGet(deleteTarget.attachmentIds);
-        for (const att of toDelete) {
-          if (att?.cloudinaryPublicId) {
-            void deleteCloudinaryAttachment(att.cloudinaryPublicId);
-          }
+    await db.transaction(
+      "rw",
+      [db.bills, db.payments, db.billAttachments],
+      async () => {
+        await db.bills.delete(deleteTarget.id);
+        const linkedPays = await db.payments
+          .where("billId")
+          .equals(deleteTarget.id)
+          .toArray();
+        if (linkedPays.length > 0) {
+          await db.payments.bulkDelete(linkedPays.map((p) => p.id));
         }
-        await db.billAttachments.bulkDelete(deleteTarget.attachmentIds);
-      }
-    });
-    notify("Bill deleted", "The bill and linked attachment records were removed.");
+        if (deleteTarget.attachmentIds.length > 0) {
+          const toDelete = await db.billAttachments.bulkGet(
+            deleteTarget.attachmentIds,
+          );
+          for (const att of toDelete) {
+            if (att?.cloudinaryPublicId) {
+              void deleteCloudinaryAttachment(att.cloudinaryPublicId);
+            }
+          }
+          await db.billAttachments.bulkDelete(deleteTarget.attachmentIds);
+        }
+      },
+    );
+    notify(
+      "Bill deleted",
+      "The bill and linked attachment records were removed.",
+    );
     setDeleteTarget(null);
   };
 
@@ -116,12 +132,18 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
               <Link href={`${baseRoute}/new?scan=1`}>
-                <ScanLine className="h-4 w-4 text-emerald-600" /> Scan Bill (OCR)
+                <ScanLine className="h-4 w-4 text-emerald-600" /> Scan Bill
+                (OCR)
               </Link>
             </Button>
-            <Button variant={isElec ? "electricity" : "water"} size="sm" asChild>
+            <Button
+              variant={isElec ? "electricity" : "water"}
+              size="sm"
+              asChild
+            >
               <Link href={`${baseRoute}/new`}>
-                <Plus className="h-4 w-4" /> Add {isElec ? "Electricity" : "Water"} Bill
+                <Plus className="h-4 w-4" /> Add{" "}
+                {isElec ? "Electricity" : "Water"} Bill
               </Link>
             </Button>
           </div>
@@ -155,11 +177,20 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
 
       {scopedBills.length === 0 ? (
         <EmptyState
-          icon={isElec ? <Zap className="h-8 w-8 text-amber-500" /> : <Droplets className="h-8 w-8 text-sky-500" />}
+          icon={
+            isElec ? (
+              <Zap className="h-8 w-8 text-amber-500" />
+            ) : (
+              <Droplets className="h-8 w-8 text-sky-500" />
+            )
+          }
           title={`No ${utilityType} bills found`}
           description="Record an official utility bill or enter consumed units to track expenses, reconciliation, and tariff changes."
           action={
-            <Button variant={isElec ? "electricity" : "water"} onClick={() => router.push(`${baseRoute}/new`)}>
+            <Button
+              variant={isElec ? "electricity" : "water"}
+              onClick={() => router.push(`${baseRoute}/new`)}
+            >
               <Plus className="h-4 w-4" /> Add First Bill
             </Button>
           }
@@ -174,7 +205,8 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm sm:text-base">
-                        {formatShortDate(bill.billingStartDate)} – {formatShortDate(bill.billingEndDate)}
+                        {formatShortDate(bill.billingStartDate)} –{" "}
+                        {formatShortDate(bill.billingEndDate)}
                       </span>
                       <Badge variant="outline">{bill.billingDays}d</Badge>
                       {statusBadge(bill.paymentStatus)}
@@ -185,21 +217,34 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
                       <strong className="text-foreground tabular-nums">
                         {isElec
                           ? `${formatNumber(bill.consumedUnits, 1)} kWh`
-                          : `${formatNumber(bill.consumedUnits, 2)} m³ (${formatNumber((bill.consumedLitres ?? bill.consumedUnits * 1000), 0)} L)`}
+                          : `${formatNumber(bill.consumedUnits, 2)} m³ (${formatNumber(bill.consumedLitres ?? bill.consumedUnits * 1000, 0)} L)`}
                       </strong>
-                      {bill.previousReading !== undefined && bill.currentReading !== undefined && (
-                        <span> · Meter {bill.previousReading} → {bill.currentReading}</span>
-                      )}
+                      {bill.previousReading !== undefined &&
+                        bill.currentReading !== undefined && (
+                          <span>
+                            {" "}
+                            · Meter {bill.previousReading} {bill.currentReading}
+                          </span>
+                        )}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Current period: {formatCurrency(bill.currentPeriodTotal, currency)}
+                      Current period:{" "}
+                      {formatCurrency(bill.currentPeriodTotal, currency)}
                       {bill.previousOutstandingBalance > 0 && (
-                        <span> + Arrears: {formatCurrency(bill.previousOutstandingBalance, currency)}</span>
+                        <span>
+                          {" "}
+                          + Arrears:{" "}
+                          {formatCurrency(
+                            bill.previousOutstandingBalance,
+                            currency,
+                          )}
+                        </span>
                       )}
                       {" · "}Due {formatShortDate(bill.dueDate)}
                       {remaining > 0 && (
                         <span className="text-red-600 dark:text-red-400 font-medium">
-                          {" "}· Remaining: {formatCurrency(remaining, currency)}
+                          {" "}
+                          · Remaining: {formatCurrency(remaining, currency)}
                         </span>
                       )}
                     </p>
@@ -228,7 +273,11 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => router.push(`/payments?action=record&billId=${bill.id}`)}
+                        onClick={() =>
+                          router.push(
+                            `/payments?action=record&billId=${bill.id}`,
+                          )
+                        }
                       >
                         <CreditCard className="h-4 w-4" /> Pay
                       </Button>
@@ -237,7 +286,9 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
                       variant="outline"
                       size="icon"
                       aria-label="Edit bill"
-                      onClick={() => router.push(`${baseRoute}/${bill.id}/edit`)}
+                      onClick={() =>
+                        router.push(`${baseRoute}/${bill.id}/edit`)
+                      }
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -266,7 +317,10 @@ export function BillHistoryPage({ utilityType }: { utilityType: UtilityType }) {
         onConfirm={handleDelete}
       />
 
-      <Dialog open={Boolean(viewingAttachments)} onOpenChange={(o) => !o && setViewingAttachments(null)}>
+      <Dialog
+        open={Boolean(viewingAttachments)}
+        onOpenChange={(o) => !o && setViewingAttachments(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

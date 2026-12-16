@@ -25,12 +25,30 @@ import {
 } from "@/types/models";
 import { addDaysIso, nowIso, todayIso } from "@/utils/dates";
 import { describeSchedule, TIME_BANDS } from "@/engines/schedule";
-import { ScheduleSeasonalRule, ScheduleTemporaryChange, TimeOfDayBand } from "@/types/models";
+import {
+  ScheduleSeasonalRule,
+  ScheduleTemporaryChange,
+  TimeOfDayBand,
+} from "@/types/models";
 import { formatNumber, generateId } from "@/utils/formatters";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const clampH = (v: string | number) => Math.max(0, Math.min(24, Number(v) || 0));
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const clampH = (v: string | number) =>
+  Math.max(0, Math.min(24, Number(v) || 0));
 
 export function ApplianceFormPage() {
   const params = useParams();
@@ -114,34 +132,64 @@ export function ApplianceFormPage() {
   );
   const [isActive, setIsActive] = React.useState(existing?.isActive ?? true);
   const [notes, setNotes] = React.useState(existing?.notes ?? "");
-  const [wattageSource, setWattageSource] = React.useState<NonNullable<Appliance["wattageSource"]>>(
-    existing?.wattageSource ?? (existing?.isPresetDefault ? "preset_default" : "user_entered"),
+  const [wattageSource, setWattageSource] = React.useState<
+    NonNullable<Appliance["wattageSource"]>
+  >(
+    existing?.wattageSource ??
+      (existing?.isPresetDefault ? "preset_default" : "user_entered"),
   );
-  const [installationDate, setInstallationDate] = React.useState(existing?.installationDate?.slice(0, 10) ?? "");
-  const [pattern, setPattern] = React.useState<NonNullable<Appliance["schedule"]["pattern"]>>(
-    existing?.schedule.pattern ?? "uniform",
+  const [installationDate, setInstallationDate] = React.useState(
+    existing?.installationDate?.slice(0, 10) ?? "",
   );
-  const [weekdayHours, setWeekdayHours] = React.useState(String(existing?.schedule.weekdayHours ?? existing?.schedule.dailyOperatingHours ?? 6));
-  const [weekendHours, setWeekendHours] = React.useState(String(existing?.schedule.weekendHours ?? existing?.schedule.dailyOperatingHours ?? 6));
+  const [pattern, setPattern] = React.useState<
+    NonNullable<Appliance["schedule"]["pattern"]>
+  >(existing?.schedule.pattern ?? "uniform");
+  const [weekdayHours, setWeekdayHours] = React.useState(
+    String(
+      existing?.schedule.weekdayHours ??
+        existing?.schedule.dailyOperatingHours ??
+        6,
+    ),
+  );
+  const [weekendHours, setWeekendHours] = React.useState(
+    String(
+      existing?.schedule.weekendHours ??
+        existing?.schedule.dailyOperatingHours ??
+        6,
+    ),
+  );
   const [perDayHours, setPerDayHours] = React.useState<string[]>(
-    (existing?.schedule.perDayHours ?? Array(7).fill(existing?.schedule.dailyOperatingHours ?? 6)).map(String),
+    (
+      existing?.schedule.perDayHours ??
+      Array(7).fill(existing?.schedule.dailyOperatingHours ?? 6)
+    ).map(String),
   );
-  const [specificDays, setSpecificDays] = React.useState<number[]>(existing?.schedule.specificDaysOfWeek ?? []);
-  const [todHours, setTodHours] = React.useState<Record<TimeOfDayBand, string>>({
-    morning: String(existing?.schedule.timeOfDayHours?.morning ?? ""),
-    afternoon: String(existing?.schedule.timeOfDayHours?.afternoon ?? ""),
-    evening: String(existing?.schedule.timeOfDayHours?.evening ?? ""),
-    night: String(existing?.schedule.timeOfDayHours?.night ?? ""),
-  });
-  const [seasonalRules, setSeasonalRules] = React.useState<ScheduleSeasonalRule[]>(existing?.schedule.seasonalRules ?? []);
-  const [tempChanges, setTempChanges] = React.useState<ScheduleTemporaryChange[]>(existing?.schedule.temporaryChanges ?? []);
+  const [specificDays, setSpecificDays] = React.useState<number[]>(
+    existing?.schedule.specificDaysOfWeek ?? [],
+  );
+  const [todHours, setTodHours] = React.useState<Record<TimeOfDayBand, string>>(
+    {
+      morning: String(existing?.schedule.timeOfDayHours?.morning ?? ""),
+      afternoon: String(existing?.schedule.timeOfDayHours?.afternoon ?? ""),
+      evening: String(existing?.schedule.timeOfDayHours?.evening ?? ""),
+      night: String(existing?.schedule.timeOfDayHours?.night ?? ""),
+    },
+  );
+  const [seasonalRules, setSeasonalRules] = React.useState<
+    ScheduleSeasonalRule[]
+  >(existing?.schedule.seasonalRules ?? []);
+  const [tempChanges, setTempChanges] = React.useState<
+    ScheduleTemporaryChange[]
+  >(existing?.schedule.temporaryChanges ?? []);
   const [changeDate, setChangeDate] = React.useState(todayIso());
   const [changeReason, setChangeReason] = React.useState("");
 
   React.useEffect(() => {
     if (existing) return;
     const c = new URLSearchParams(window.location.search).get("category");
-    const preset = c ? APPLIANCE_PRESETS.find((p) => p.category === c) : undefined;
+    const preset = c
+      ? APPLIANCE_PRESETS.find((p) => p.category === c)
+      : undefined;
     if (preset) applyPreset(preset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -198,10 +246,15 @@ export function ApplianceFormPage() {
     annualLabelKwh: Math.max(0, Number(annualLabelKwh) || 0),
     schedule: {
       pattern,
-      weekdayHours: pattern === "weekday_weekend" ? clampH(weekdayHours) : undefined,
-      weekendHours: pattern === "weekday_weekend" ? clampH(weekendHours) : undefined,
+      weekdayHours:
+        pattern === "weekday_weekend" ? clampH(weekdayHours) : undefined,
+      weekendHours:
+        pattern === "weekday_weekend" ? clampH(weekendHours) : undefined,
       perDayHours: pattern === "per_day" ? perDayHours.map(clampH) : undefined,
-      specificDaysOfWeek: pattern === "uniform" && specificDays.length > 0 ? [...specificDays].sort() : undefined,
+      specificDaysOfWeek:
+        pattern === "uniform" && specificDays.length > 0
+          ? [...specificDays].sort()
+          : undefined,
       timeOfDayHours: Object.values(todHours).some((v) => Number(v) > 0)
         ? {
             morning: clampH(todHours.morning),
@@ -249,9 +302,15 @@ export function ApplianceFormPage() {
     const today = todayIso(household.timezone);
 
     // Effective date of this change. Clamp so history ranges never overlap.
-    const ownHistory = existing ? applianceHistory.filter((h) => h.applianceId === existing.id) : [];
+    const ownHistory = existing
+      ? applianceHistory.filter((h) => h.applianceId === existing.id)
+      : [];
     let effectiveDate = changeDate || today;
-    if (existing && ownHistory.length > 0 && effectiveDate < existing.effectiveFrom) {
+    if (
+      existing &&
+      ownHistory.length > 0 &&
+      effectiveDate < existing.effectiveFrom
+    ) {
       effectiveDate = existing.effectiveFrom;
     }
     const record: Appliance = {
@@ -281,10 +340,13 @@ export function ApplianceFormPage() {
             householdId: household.id,
             applianceId: appId,
             // First recorded change: the previous spec is taken to apply to all earlier dates.
-            effectiveFrom: ownHistory.length === 0 ? "1900-01-01" : existing.effectiveFrom,
+            effectiveFrom:
+              ownHistory.length === 0 ? "1900-01-01" : existing.effectiveFrom,
             effectiveTo: effectiveDate,
             snapshotState: snap,
-            changeReason: changeReason.trim() || "Updated appliance specifications or schedule",
+            changeReason:
+              changeReason.trim() ||
+              "Updated appliance specifications or schedule",
             createdAt: ts,
             updatedAt: ts,
           });
@@ -492,17 +554,28 @@ export function ApplianceFormPage() {
               <SelectNative
                 id="watt-src"
                 value={wattageSource}
-                onChange={(e) => setWattageSource(e.target.value as NonNullable<Appliance["wattageSource"]>)}
+                onChange={(e) =>
+                  setWattageSource(
+                    e.target.value as NonNullable<Appliance["wattageSource"]>,
+                  )
+                }
               >
-                <option value="preset_default">Preset example (not verified)</option>
-                <option value="nameplate_label">Rating label on the appliance</option>
+                <option value="preset_default">
+                  Preset example (not verified)
+                </option>
+                <option value="nameplate_label">
+                  Rating label on the appliance
+                </option>
                 <option value="energy_label">Energy label</option>
                 <option value="measured">Measured (plug-in monitor)</option>
                 <option value="user_entered">My own estimate</option>
               </SelectNative>
               <p className="text-[11px] text-muted-foreground">
-                The rating label is usually on the back, underside or inside the door, e.g. “220–240V~ 50Hz 1200W”.{" "}
-                <a href="/measure" className="text-primary hover:underline">Wattage guide</a>
+                The rating label is usually on the back, underside or inside the
+                door, e.g. “220–240V~ 50Hz 1200W”.{" "}
+                <a href="/measure" className="text-primary hover:underline">
+                  Wattage guide
+                </a>
               </p>
             </div>
 
@@ -694,7 +767,8 @@ export function ApplianceFormPage() {
           <CardHeader>
             <CardTitle>Usage Schedule</CardTitle>
             <CardDescription>
-              Calculated on the actual calendar dates of each billing period. Current: {describeSchedule(previewApp.schedule)}
+              Calculated on the actual calendar dates of each billing period.
+              Current: {describeSchedule(previewApp.schedule)}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -708,7 +782,11 @@ export function ApplianceFormPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="sched-pattern">Schedule pattern</Label>
-                <SelectNative id="sched-pattern" value={pattern} onChange={(e) => setPattern(e.target.value as typeof pattern)}>
+                <SelectNative
+                  id="sched-pattern"
+                  value={pattern}
+                  onChange={(e) => setPattern(e.target.value as typeof pattern)}
+                >
                   <option value="uniform">Same hours on operating days</option>
                   <option value="weekday_weekend">Weekdays vs weekends</option>
                   <option value="per_day">Different hours for each day</option>
@@ -717,12 +795,33 @@ export function ApplianceFormPage() {
               {pattern === "uniform" && (
                 <>
                   <div className="space-y-1.5">
-                    <Label htmlFor="daily-hrs">Daily Operating Hours (on operating days, 0–24)</Label>
-                    <Input id="daily-hrs" type="number" step="0.1" min="0" max="24" value={dailyHours} onChange={(e) => setDailyHours(e.target.value)} />
+                    <Label htmlFor="daily-hrs">
+                      Daily Operating Hours (on operating days, 0–24)
+                    </Label>
+                    <Input
+                      id="daily-hrs"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="24"
+                      value={dailyHours}
+                      onChange={(e) => setDailyHours(e.target.value)}
+                    />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="days-wk">Days per week (if no specific days chosen)</Label>
-                    <Input id="days-wk" type="number" step="1" min="0" max="7" value={daysPerWeek} disabled={specificDays.length > 0} onChange={(e) => setDaysPerWeek(e.target.value)} />
+                    <Label htmlFor="days-wk">
+                      Days per week (if no specific days chosen)
+                    </Label>
+                    <Input
+                      id="days-wk"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="7"
+                      value={daysPerWeek}
+                      disabled={specificDays.length > 0}
+                      onChange={(e) => setDaysPerWeek(e.target.value)}
+                    />
                   </div>
                   <div className="sm:col-span-2 space-y-1.5">
                     <Label>Specific days (optional)</Label>
@@ -732,7 +831,13 @@ export function ApplianceFormPage() {
                           key={d}
                           type="button"
                           aria-pressed={specificDays.includes(i)}
-                          onClick={() => setSpecificDays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]))}
+                          onClick={() =>
+                            setSpecificDays((cur) =>
+                              cur.includes(i)
+                                ? cur.filter((x) => x !== i)
+                                : [...cur, i],
+                            )
+                          }
                           className={`min-h-[40px] min-w-[44px] rounded-lg border px-2 text-xs font-medium ${specificDays.includes(i) ? "bg-amber-500 text-white border-amber-500" : "bg-background"}`}
                         >
                           {d}
@@ -746,11 +851,27 @@ export function ApplianceFormPage() {
                 <>
                   <div className="space-y-1.5">
                     <Label htmlFor="wd-hrs">Mon–Fri hours/day</Label>
-                    <Input id="wd-hrs" type="number" step="0.1" min="0" max="24" value={weekdayHours} onChange={(e) => setWeekdayHours(e.target.value)} />
+                    <Input
+                      id="wd-hrs"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="24"
+                      value={weekdayHours}
+                      onChange={(e) => setWeekdayHours(e.target.value)}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="we-hrs">Sat–Sun hours/day</Label>
-                    <Input id="we-hrs" type="number" step="0.1" min="0" max="24" value={weekendHours} onChange={(e) => setWeekendHours(e.target.value)} />
+                    <Input
+                      id="we-hrs"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="24"
+                      value={weekendHours}
+                      onChange={(e) => setWeekendHours(e.target.value)}
+                    />
                   </div>
                 </>
               )}
@@ -758,7 +879,9 @@ export function ApplianceFormPage() {
                 <div className="sm:col-span-2 grid grid-cols-4 sm:grid-cols-7 gap-2">
                   {DOW.map((d, i) => (
                     <div key={d} className="space-y-1">
-                      <Label htmlFor={`pd-${i}`} className="text-[11px]">{d}</Label>
+                      <Label htmlFor={`pd-${i}`} className="text-[11px]">
+                        {d}
+                      </Label>
                       <Input
                         id={`pd-${i}`}
                         type="number"
@@ -766,7 +889,11 @@ export function ApplianceFormPage() {
                         min="0"
                         max="24"
                         value={perDayHours[i]}
-                        onChange={(e) => setPerDayHours((cur) => cur.map((v, j) => (j === i ? e.target.value : v)))}
+                        onChange={(e) =>
+                          setPerDayHours((cur) =>
+                            cur.map((v, j) => (j === i ? e.target.value : v)),
+                          )
+                        }
                       />
                     </div>
                   ))}
@@ -779,33 +906,123 @@ export function ApplianceFormPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {TIME_BANDS.map((b) => (
                   <div key={b.key} className="space-y-1">
-                    <Label htmlFor={`tod-${b.key}`} className="text-[11px]">{b.label} <span className="text-muted-foreground">{b.range}</span></Label>
-                    <Input id={`tod-${b.key}`} type="number" step="0.1" min="0" max={b.hours} value={todHours[b.key]} onChange={(e) => setTodHours((cur) => ({ ...cur, [b.key]: e.target.value }))} />
+                    <Label htmlFor={`tod-${b.key}`} className="text-[11px]">
+                      {b.label}{" "}
+                      <span className="text-muted-foreground">{b.range}</span>
+                    </Label>
+                    <Input
+                      id={`tod-${b.key}`}
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max={b.hours}
+                      value={todHours[b.key]}
+                      onChange={(e) =>
+                        setTodHours((cur) => ({
+                          ...cur,
+                          [b.key]: e.target.value,
+                        }))
+                      }
+                    />
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">Used for the time-of-day timeline. If left blank, a typical profile for this category is assumed and labelled as such.</p>
+              <p className="text-[11px] text-muted-foreground">
+                Used for the time-of-day timeline. If left blank, a typical
+                profile for this category is assumed and labelled as such.
+              </p>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Seasonal usage</Label>
-                <Button type="button" size="sm" variant="outline" onClick={() => setSeasonalRules((c) => [...c, { id: generateId("sea"), label: "Hot season", months: [3, 4, 5], dailyHours: clampH(dailyHours) }])}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setSeasonalRules((c) => [
+                      ...c,
+                      {
+                        id: generateId("sea"),
+                        label: "Hot season",
+                        months: [3, 4, 5],
+                        dailyHours: clampH(dailyHours),
+                      },
+                    ])
+                  }
+                >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </Button>
               </div>
               {seasonalRules.map((r) => (
                 <div key={r.id} className="rounded-xl border p-2.5 space-y-2">
                   <div className="flex gap-2">
-                    <Input aria-label="Season name" value={r.label} onChange={(e) => setSeasonalRules((c) => c.map((x) => (x.id === r.id ? { ...x, label: e.target.value } : x)))} />
-                    <Input aria-label="Hours per day in season" className="w-24" type="number" min="0" max="24" step="0.1" value={r.dailyHours} onChange={(e) => setSeasonalRules((c) => c.map((x) => (x.id === r.id ? { ...x, dailyHours: clampH(e.target.value) } : x)))} />
-                    <Button type="button" size="icon" variant="ghost" aria-label="Remove seasonal rule" onClick={() => setSeasonalRules((c) => c.filter((x) => x.id !== r.id))}><Trash2 className="h-4 w-4" /></Button>
+                    <Input
+                      aria-label="Season name"
+                      value={r.label}
+                      onChange={(e) =>
+                        setSeasonalRules((c) =>
+                          c.map((x) =>
+                            x.id === r.id ? { ...x, label: e.target.value } : x,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      aria-label="Hours per day in season"
+                      className="w-24"
+                      type="number"
+                      min="0"
+                      max="24"
+                      step="0.1"
+                      value={r.dailyHours}
+                      onChange={(e) =>
+                        setSeasonalRules((c) =>
+                          c.map((x) =>
+                            x.id === r.id
+                              ? { ...x, dailyHours: clampH(e.target.value) }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Remove seasonal rule"
+                      onClick={() =>
+                        setSeasonalRules((c) => c.filter((x) => x.id !== r.id))
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {MONTHS.map((m, i) => (
-                      <button key={m} type="button" aria-pressed={r.months.includes(i + 1)}
-                        onClick={() => setSeasonalRules((c) => c.map((x) => (x.id === r.id ? { ...x, months: x.months.includes(i + 1) ? x.months.filter((v) => v !== i + 1) : [...x.months, i + 1] } : x)))}
-                        className={`min-h-[34px] rounded-md border px-2 text-[11px] ${r.months.includes(i + 1) ? "bg-amber-500 text-white border-amber-500" : ""}`}>{m}</button>
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={r.months.includes(i + 1)}
+                        onClick={() =>
+                          setSeasonalRules((c) =>
+                            c.map((x) =>
+                              x.id === r.id
+                                ? {
+                                    ...x,
+                                    months: x.months.includes(i + 1)
+                                      ? x.months.filter((v) => v !== i + 1)
+                                      : [...x.months, i + 1],
+                                  }
+                                : x,
+                            ),
+                          )
+                        }
+                        className={`min-h-[34px] rounded-md border px-2 text-[11px] ${r.months.includes(i + 1) ? "bg-amber-500 text-white border-amber-500" : ""}`}
+                      >
+                        {m}
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -815,36 +1032,142 @@ export function ApplianceFormPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Temporary usage changes</Label>
-                <Button type="button" size="sm" variant="outline" onClick={() => setTempChanges((c) => [...c, { id: generateId("tmp"), label: "Guests staying", startDate: todayIso(), endDate: addDaysIso(todayIso(), 6), dailyHours: clampH(dailyHours) }])}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setTempChanges((c) => [
+                      ...c,
+                      {
+                        id: generateId("tmp"),
+                        label: "Guests staying",
+                        startDate: todayIso(),
+                        endDate: addDaysIso(todayIso(), 6),
+                        dailyHours: clampH(dailyHours),
+                      },
+                    ])
+                  }
+                >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </Button>
               </div>
               {tempChanges.map((t) => (
-                <div key={t.id} className="rounded-xl border p-2.5 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
-                  <Input aria-label="Reason" className="col-span-2" value={t.label} onChange={(e) => setTempChanges((c) => c.map((x) => (x.id === t.id ? { ...x, label: e.target.value } : x)))} />
-                  <Input aria-label="From date" type="date" value={t.startDate} onChange={(e) => setTempChanges((c) => c.map((x) => (x.id === t.id ? { ...x, startDate: e.target.value } : x)))} />
-                  <Input aria-label="To date (inclusive)" type="date" value={t.endDate} onChange={(e) => setTempChanges((c) => c.map((x) => (x.id === t.id ? { ...x, endDate: e.target.value } : x)))} />
+                <div
+                  key={t.id}
+                  className="rounded-xl border p-2.5 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end"
+                >
+                  <Input
+                    aria-label="Reason"
+                    className="col-span-2"
+                    value={t.label}
+                    onChange={(e) =>
+                      setTempChanges((c) =>
+                        c.map((x) =>
+                          x.id === t.id ? { ...x, label: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
+                  <Input
+                    aria-label="From date"
+                    type="date"
+                    value={t.startDate}
+                    onChange={(e) =>
+                      setTempChanges((c) =>
+                        c.map((x) =>
+                          x.id === t.id
+                            ? { ...x, startDate: e.target.value }
+                            : x,
+                        ),
+                      )
+                    }
+                  />
+                  <Input
+                    aria-label="To date (inclusive)"
+                    type="date"
+                    value={t.endDate}
+                    onChange={(e) =>
+                      setTempChanges((c) =>
+                        c.map((x) =>
+                          x.id === t.id ? { ...x, endDate: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
                   <div className="flex gap-1">
-                    <Input aria-label="Hours per day" type="number" min="0" max="24" step="0.1" value={t.dailyHours} onChange={(e) => setTempChanges((c) => c.map((x) => (x.id === t.id ? { ...x, dailyHours: clampH(e.target.value) } : x)))} />
-                    <Button type="button" size="icon" variant="ghost" aria-label="Remove temporary change" onClick={() => setTempChanges((c) => c.filter((x) => x.id !== t.id))}><Trash2 className="h-4 w-4" /></Button>
+                    <Input
+                      aria-label="Hours per day"
+                      type="number"
+                      min="0"
+                      max="24"
+                      step="0.1"
+                      value={t.dailyHours}
+                      onChange={(e) =>
+                        setTempChanges((c) =>
+                          c.map((x) =>
+                            x.id === t.id
+                              ? { ...x, dailyHours: clampH(e.target.value) }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Remove temporary change"
+                      onClick={() =>
+                        setTempChanges((c) => c.filter((x) => x.id !== t.id))
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               ))}
-              <p className="text-[11px] text-muted-foreground">Precedence: temporary change → seasonal rule → regular pattern. Actual usage logs override all of them for the logged day.</p>
+              <p className="text-[11px] text-muted-foreground">
+                Precedence: temporary change seasonal rule regular pattern.
+                Actual usage logs override all of them for the logged day.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
               <div className="space-y-1.5">
-                <Label htmlFor="inst-date">Purchase / installation date (optional)</Label>
-                <Input id="inst-date" type="date" value={installationDate} onChange={(e) => setInstallationDate(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">No consumption is counted before this date. Lets bill comparisons detect new appliances.</p>
+                <Label htmlFor="inst-date">
+                  Purchase / installation date (optional)
+                </Label>
+                <Input
+                  id="inst-date"
+                  type="date"
+                  value={installationDate}
+                  onChange={(e) => setInstallationDate(e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  No consumption is counted before this date. Lets bill
+                  comparisons detect new appliances.
+                </p>
               </div>
               {existing && (
                 <div className="space-y-1.5">
                   <Label htmlFor="chg-date">These changes apply from</Label>
-                  <Input id="chg-date" type="date" value={changeDate} onChange={(e) => setChangeDate(e.target.value)} />
-                  <Input aria-label="Reason for change" placeholder="Reason (e.g., started working from home)" value={changeReason} onChange={(e) => setChangeReason(e.target.value)} />
-                  <p className="text-[11px] text-muted-foreground">Earlier bills keep using the previous settings, so bill comparisons can show this change as a contributor.</p>
+                  <Input
+                    id="chg-date"
+                    type="date"
+                    value={changeDate}
+                    onChange={(e) => setChangeDate(e.target.value)}
+                  />
+                  <Input
+                    aria-label="Reason for change"
+                    placeholder="Reason (e.g., started working from home)"
+                    value={changeReason}
+                    onChange={(e) => setChangeReason(e.target.value)}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Earlier bills keep using the previous settings, so bill
+                    comparisons can show this change as a contributor.
+                  </p>
                 </div>
               )}
             </div>

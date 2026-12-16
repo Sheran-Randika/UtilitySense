@@ -249,7 +249,7 @@ export function MeterReadingsPage() {
                     >
                       <div>
                         <span className="font-semibold">
-                          {formatShortDate(iv.fromDate)} →{" "}
+                          {formatShortDate(iv.fromDate)}{" "}
                           {formatShortDate(iv.toDate)}
                         </span>{" "}
                         <Badge variant="outline">{iv.days}d</Badge>
@@ -259,7 +259,7 @@ export function MeterReadingsPage() {
                           </Badge>
                         )}
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Reading: {iv.startValue} → {iv.endValue} {unitLabel}
+                          Reading: {iv.startValue} {iv.endValue} {unitLabel}
                         </p>
                       </div>
                       <div className="text-left sm:text-right">

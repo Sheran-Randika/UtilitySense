@@ -147,12 +147,12 @@ export function generateSmartInsights(params: {
       const causes: string[] = [];
       if (dailyPctChange >= 10) {
         causes.push(
-          `Daily usage rose ${dailyPctChange.toFixed(1)}% (${prevDaily.toFixed(2)} → ${currDaily.toFixed(2)} kWh/day)`,
+          `Daily usage rose ${dailyPctChange.toFixed(1)}% (${prevDaily.toFixed(2)}  ${currDaily.toFixed(2)} kWh/day)`,
         );
       }
       if (curr.billingDays > prev.billingDays + 2) {
         causes.push(
-          `Longer billing cycle (${prev.billingDays} → ${curr.billingDays} days)`,
+          `Longer billing cycle (${prev.billingDays}  ${curr.billingDays} days)`,
         );
       }
       if (crossed180) {

@@ -248,7 +248,7 @@ export function SimulatorPage() {
               Electricity Bill Impact
             </p>
             <p className="text-lg font-bold tabular-nums mt-1">
-              {formatCurrency(result.baselineElectricityBillLkr, currency, 0)} →{" "}
+              {formatCurrency(result.baselineElectricityBillLkr, currency, 0)}{" "}
               <span className="text-emerald-600">
                 {formatCurrency(result.modifiedElectricityBillLkr, currency, 0)}
               </span>
@@ -263,7 +263,7 @@ export function SimulatorPage() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Water Bill Impact</p>
             <p className="text-lg font-bold tabular-nums mt-1">
-              {formatCurrency(result.baselineWaterBillLkr, currency, 0)} →{" "}
+              {formatCurrency(result.baselineWaterBillLkr, currency, 0)}{" "}
               <span className="text-emerald-600">
                 {formatCurrency(result.modifiedWaterBillLkr, currency, 0)}
               </span>

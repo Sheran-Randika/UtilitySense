@@ -21,7 +21,13 @@ export interface PeriodItemEstimate {
 
 export interface ContributorFinding {
   id: string;
-  kind: "billing_duration" | "usage_change" | "new_item" | "removed_item" | "event" | "unexplained";
+  kind:
+    | "billing_duration"
+    | "usage_change"
+    | "new_item"
+    | "removed_item"
+    | "event"
+    | "unexplained";
   label: string;
   units: number;
   classification: EvidenceClass;
@@ -31,7 +37,14 @@ export interface ContributorFinding {
 }
 
 export interface CostDriver {
-  key: "duration" | "consumption" | "tariff" | "taxes" | "arrears" | "adjustments" | "model_residual";
+  key:
+    | "duration"
+    | "consumption"
+    | "tariff"
+    | "taxes"
+    | "arrears"
+    | "adjustments"
+    | "model_residual";
   label: string;
   amountLkr: number;
   classification: EvidenceClass;
@@ -47,8 +60,24 @@ export interface PricedBill {
 export interface RootCauseResult {
   utilityType: Bill["utilityType"];
   unit: string;
-  previous: { start: string; end: string; days: number; units: number; daily: number; currentPeriodTotal: number; totalPayable: number };
-  current: { start: string; end: string; days: number; units: number; daily: number; currentPeriodTotal: number; totalPayable: number };
+  previous: {
+    start: string;
+    end: string;
+    days: number;
+    units: number;
+    daily: number;
+    currentPeriodTotal: number;
+    totalPayable: number;
+  };
+  current: {
+    start: string;
+    end: string;
+    days: number;
+    units: number;
+    daily: number;
+    currentPeriodTotal: number;
+    totalPayable: number;
+  };
   unitsDelta: number;
   unitsPctChange: number;
   dailyDelta: number;
@@ -82,9 +111,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  *
  * Cost (pre-tax energy + fixed), priced with the tariff engine:
  *   A = price(PrevUnits, PrevDays, previous tariff)
- *   B = price(PrevDaily × CurrDays, CurrDays, previous tariff)   → duration effect = B − A
- *   C = price(CurrUnits, CurrDays, previous tariff)              → consumption effect = C − B
- *   D = price(CurrUnits, CurrDays, current tariff)               → tariff effect = D − C
+ *   B = price(PrevDaily × CurrDays, CurrDays, previous tariff)    duration effect = B − A
+ *   C = price(CurrUnits, CurrDays, previous tariff)               consumption effect = C − B
+ *   D = price(CurrUnits, CurrDays, current tariff)                tariff effect = D − C
  * Taxes, arrears (previous balance) and adjustments are taken from the recorded bills and kept separate.
  */
 export function analyzeBillChange(params: {
@@ -93,12 +122,24 @@ export function analyzeBillChange(params: {
   previousItems: PeriodItemEstimate[];
   currentItems: PeriodItemEstimate[];
   events: ConsumptionEvent[];
-  price: (units: number, days: number, tariff: "previous" | "current") => PricedBill;
+  price: (
+    units: number,
+    days: number,
+    tariff: "previous" | "current",
+  ) => PricedBill;
   /** Monthly (30-day) thresholds where the tariff structure changes, e.g. [60, 180] for CEB domestic */
   thresholds?: number[];
   minContributorUnits?: number;
 }): RootCauseResult {
-  const { previousBill: prev, currentBill: curr, previousItems, currentItems, events, price, thresholds = [] } = params;
+  const {
+    previousBill: prev,
+    currentBill: curr,
+    previousItems,
+    currentItems,
+    events,
+    price,
+    thresholds = [],
+  } = params;
   const unit = curr.utilityType === "electricity" ? "kWh" : "m³";
   const pDays = Math.max(1, prev.billingDays);
   const cDays = Math.max(1, curr.billingDays);
@@ -107,7 +148,12 @@ export function analyzeBillChange(params: {
   const unitsDelta = curr.consumedUnits - prev.consumedUnits;
   const durationEffectUnits = pDaily * (cDays - pDays);
   const intensityEffectUnits = (cDaily - pDaily) * cDays;
-  const minUnits = params.minContributorUnits ?? Math.max(curr.utilityType === "electricity" ? 0.5 : 0.05, Math.abs(prev.consumedUnits) * 0.01);
+  const minUnits =
+    params.minContributorUnits ??
+    Math.max(
+      curr.utilityType === "electricity" ? 0.5 : 0.05,
+      Math.abs(prev.consumedUnits) * 0.01,
+    );
 
   const contributors: ContributorFinding[] = [];
   const dataGaps: string[] = [];
@@ -116,11 +162,14 @@ export function analyzeBillChange(params: {
     contributors.push({
       id: "duration",
       kind: "billing_duration",
-      label: cDays > pDays ? `Longer billing period (+${cDays - pDays} days)` : `Shorter billing period (${cDays - pDays} days)`,
+      label:
+        cDays > pDays
+          ? `Longer billing period (+${cDays - pDays} days)`
+          : `Shorter billing period (${cDays - pDays} days)`,
       units: durationEffectUnits,
       classification: "confirmed",
       evidence: `Previous bill covered ${pDays} days, current bill covers ${cDays} days (from the recorded bills).`,
-      calculation: `${r2(pDaily)} ${unit}/day × (${cDays} − ${pDays}) days = ${r2(durationEffectUnits)} ${unit}`
+      calculation: `${r2(pDaily)} ${unit}/day × (${cDays} − ${pDays}) days = ${r2(durationEffectUnits)} ${unit}`,
     });
   }
 
@@ -136,13 +185,19 @@ export function analyzeBillChange(params: {
     const pd = p && !p.absent ? p.units / Math.max(1, p.days) : 0;
     const cd = c && !c.absent ? c.units / Math.max(1, c.days) : 0;
     const contribution = (cd - pd) * cDays;
-    if ((p && p.backfilledFraction < 1) || (c && c.backfilledFraction < 1)) allBackfilled = false;
+    if ((p && p.backfilledFraction < 1) || (c && c.backfilledFraction < 1))
+      allBackfilled = false;
     if (Math.abs(contribution) < minUnits) continue;
 
     // If both periods are pure backfill, the only difference is calendar mix (weekday/weekend etc.).
-    const calendarOnly = (p?.backfilledFraction ?? 1) >= 1 && (c?.backfilledFraction ?? 1) >= 1 && !p?.absent && !c?.absent;
+    const calendarOnly =
+      (p?.backfilledFraction ?? 1) >= 1 &&
+      (c?.backfilledFraction ?? 1) >= 1 &&
+      !p?.absent &&
+      !c?.absent;
     const name = c?.name ?? p?.name ?? id;
-    const measuredBoth = (p?.measuredFraction ?? 0) >= 0.8 && (c?.measuredFraction ?? 0) >= 0.8;
+    const measuredBoth =
+      (p?.measuredFraction ?? 0) >= 0.8 && (c?.measuredFraction ?? 0) >= 0.8;
     let kind: ContributorFinding["kind"] = "usage_change";
     let label = `${contribution > 0 ? "Increased" : "Reduced"} ${name} usage`;
     let evidence: string;
@@ -155,13 +210,16 @@ export function analyzeBillChange(params: {
     } else if (p && !p.absent && (!c || c.absent)) {
       kind = "removed_item";
       label = `Removed or inactive: ${name}`;
-      evidence = "Active in the previous period but not in the current period (appliance history).";
+      evidence =
+        "Active in the previous period but not in the current period (appliance history).";
     } else if (calendarOnly) {
-      evidence = "Same recorded schedule in both periods. The difference comes from the calendar mix of days (e.g., more weekend days).";
+      evidence =
+        "Same recorded schedule in both periods. The difference comes from the calendar mix of days (e.g., more weekend days).";
     } else if (measuredBoth) {
       evidence = "Measured/logged consumption in both periods.";
     } else {
-      evidence = "Recorded schedule, specification or usage-log changes between the two periods (effective-dated history).";
+      evidence =
+        "Recorded schedule, specification or usage-log changes between the two periods (effective-dated history).";
     }
     contributors.push({
       id: `item_${id}`,
@@ -171,16 +229,18 @@ export function analyzeBillChange(params: {
       classification: measuredBoth ? "confirmed" : "estimated",
       evidence,
       calculation: `(${r2(cd)} − ${r2(pd)}) ${unit}/day × ${cDays} days = ${r2(contribution)} ${unit}`,
-      relatedId: id
+      relatedId: id,
     });
     itemSum += contribution;
   }
 
   if (ids.size === 0) {
-    dataGaps.push(`No ${curr.utilityType === "electricity" ? "appliances" : "water activities"} are registered, so no item-level contributors can be estimated.`);
+    dataGaps.push(
+      `No ${curr.utilityType === "electricity" ? "appliances" : "water activities"} are registered, so no item-level contributors can be estimated.`,
+    );
   } else if (allBackfilled && itemSum === 0) {
     dataGaps.push(
-      "No usage changes, new items or usage logs were recorded between these two periods. The change cannot be attributed to specific items. To make this possible, record schedule changes with an effective date or log actual usage."
+      "No usage changes, new items or usage logs were recorded between these two periods. The change cannot be attributed to specific items. To make this possible, record schedule changes with an effective date or log actual usage.",
     );
   }
 
@@ -189,7 +249,7 @@ export function analyzeBillChange(params: {
     (e) =>
       (e.utilityType === curr.utilityType || e.utilityType === "both") &&
       e.startDate < curr.billingEndDate &&
-      (e.endDate ?? e.startDate) >= curr.billingStartDate
+      (e.endDate ?? e.startDate) >= curr.billingStartDate,
   );
   for (const e of periodEvents) {
     contributors.push({
@@ -200,7 +260,7 @@ export function analyzeBillChange(params: {
       classification: "possible",
       evidence: `Logged event (${e.eventType.replace(/_/g, " ")}) on ${e.startDate}${e.endDate ? `–${e.endDate}` : ""}. Expected effect: ${e.expectedDirection ?? "not specified"}. Not quantified: no usage data is linked to it.`,
       calculation: "Not quantified",
-      relatedId: e.id
+      relatedId: e.id,
     });
   }
 
@@ -209,14 +269,17 @@ export function analyzeBillChange(params: {
     contributors.push({
       id: "unexplained",
       kind: "unexplained",
-      label: unexplainedUnits > 0 ? "Unexplained difference" : "Estimated changes exceed the measured change",
+      label:
+        unexplainedUnits > 0
+          ? "Unexplained difference"
+          : "Estimated changes exceed the measured change",
       units: unexplainedUnits,
       classification: "possible",
       evidence:
         unexplainedUnits > 0
           ? "Part of the measured change is not matched by any recorded item change."
           : "Recorded item changes add up to more than the meter shows. Some assumptions may be overstated.",
-      calculation: `${r2(intensityEffectUnits)} intensity effect − ${r2(itemSum)} attributed = ${r2(unexplainedUnits)} ${unit}`
+      calculation: `${r2(intensityEffectUnits)} intensity effect − ${r2(itemSum)} attributed = ${r2(unexplainedUnits)} ${unit}`,
     });
   }
 
@@ -226,8 +289,12 @@ export function analyzeBillChange(params: {
   const C = price(curr.consumedUnits, cDays, "previous");
   const D = price(curr.consumedUnits, cDays, "current");
   const actualEFDelta =
-    curr.energyOrUsageCharge + curr.fixedOrServiceCharge + (curr.sewerageCharge ?? 0) -
-    (prev.energyOrUsageCharge + prev.fixedOrServiceCharge + (prev.sewerageCharge ?? 0));
+    curr.energyOrUsageCharge +
+    curr.fixedOrServiceCharge +
+    (curr.sewerageCharge ?? 0) -
+    (prev.energyOrUsageCharge +
+      prev.fixedOrServiceCharge +
+      (prev.sewerageCharge ?? 0));
   const modeledEFDelta = D.totalBeforeTax - A.totalBeforeTax;
   const costDrivers: CostDriver[] = [
     {
@@ -235,45 +302,54 @@ export function analyzeBillChange(params: {
       label: "Billing period length",
       amountLkr: roundCurrency(B.totalBeforeTax - A.totalBeforeTax),
       classification: "confirmed",
-      explanation: `Same daily usage (${r2(pDaily)} ${unit}/day) over ${cDays} instead of ${pDays} days, priced with the previous tariff.`
+      explanation:
+        cDays === pDays
+          ? `Both bills cover ${cDays} days, so the length of the billing period did not change the amount.`
+          : `Same daily usage (${r2(pDaily)} ${unit}/day) over ${cDays} instead of ${pDays} days, priced with the previous tariff.`,
     },
     {
       key: "consumption",
       label: "Change in daily consumption",
       amountLkr: roundCurrency(C.totalBeforeTax - B.totalBeforeTax),
       classification: "confirmed",
-      explanation: `Daily usage ${r2(pDaily)} → ${r2(cDaily)} ${unit}/day, priced with the previous tariff (includes any block/threshold effects).`
+      explanation: `Daily usage ${r2(pDaily)}  ${r2(cDaily)} ${unit}/day, priced with the previous tariff (includes any block/threshold effects).`,
     },
     {
       key: "tariff",
       label: "Tariff revision",
       amountLkr: roundCurrency(D.totalBeforeTax - C.totalBeforeTax),
       classification: "confirmed",
-      explanation: "Current consumption priced with the current tariff minus the same consumption priced with the previous tariff."
+      explanation:
+        "Current consumption priced with the current tariff minus the same consumption priced with the previous tariff.",
     },
     {
       key: "taxes",
       label: "Taxes and levies",
       amountLkr: roundCurrency(curr.taxesAndLevies - prev.taxesAndLevies),
       classification: "confirmed",
-      explanation: `Recorded taxes: Rs. ${prev.taxesAndLevies.toFixed(2)} → Rs. ${curr.taxesAndLevies.toFixed(2)}.`
+      explanation: `Recorded taxes: Rs. ${prev.taxesAndLevies.toFixed(2)}  Rs. ${curr.taxesAndLevies.toFixed(2)}.`,
     },
     {
       key: "arrears",
       label: "Previous unpaid balance",
-      amountLkr: roundCurrency(curr.previousOutstandingBalance - prev.previousOutstandingBalance),
+      amountLkr: roundCurrency(
+        curr.previousOutstandingBalance - prev.previousOutstandingBalance,
+      ),
       classification: "confirmed",
-      explanation: "Carried-forward balance affects the amount payable, not your consumption."
+      explanation:
+        "Carried-forward balance affects the amount payable, not your consumption.",
     },
     {
       key: "adjustments",
       label: "Adjustments, discounts and other charges",
       amountLkr: roundCurrency(
-        (curr.additionalCharges - curr.adjustmentsAndDiscounts) - (prev.additionalCharges - prev.adjustmentsAndDiscounts)
+        curr.additionalCharges -
+          curr.adjustmentsAndDiscounts -
+          (prev.additionalCharges - prev.adjustmentsAndDiscounts),
       ),
       classification: "confirmed",
-      explanation: "From the recorded bill fields."
-    }
+      explanation: "From the recorded bill fields.",
+    },
   ];
   const residual = roundCurrency(actualEFDelta - modeledEFDelta);
   if (Math.abs(residual) >= 1) {
@@ -282,7 +358,8 @@ export function analyzeBillChange(params: {
       label: "Difference between recorded charges and tariff model",
       amountLkr: residual,
       classification: "possible",
-      explanation: "Recorded energy/fixed charges differ from the tariff engine's calculation. Possible causes: different tariff category, rounding, or charges entered differently."
+      explanation:
+        "Recorded energy/fixed charges differ from the tariff engine's calculation. Possible causes: different tariff category, rounding, or charges entered differently.",
     });
   }
 
@@ -291,26 +368,52 @@ export function analyzeBillChange(params: {
   const cNorm = (curr.consumedUnits * 30) / cDays;
   for (const t of thresholds) {
     if (pNorm <= t && cNorm > t) {
-      thresholdCrossings.push(`Crossed the ${t} ${unit} per 30 days threshold (${r2(pNorm)} → ${r2(cNorm)} ${unit}/30 days). Higher block rates and fixed charges now apply.`);
+      thresholdCrossings.push(
+        `Crossed the ${t} ${unit} per 30 days threshold (${r2(pNorm)}  ${r2(cNorm)} ${unit}/30 days). Higher block rates and fixed charges now apply.`,
+      );
     } else if (pNorm > t && cNorm <= t) {
-      thresholdCrossings.push(`Dropped back below the ${t} ${unit} per 30 days threshold (${r2(pNorm)} → ${r2(cNorm)}).`);
+      thresholdCrossings.push(
+        `Dropped back below the ${t} ${unit} per 30 days threshold (${r2(pNorm)}  ${r2(cNorm)}).`,
+      );
     }
   }
 
-  const unitsPctChange = prev.consumedUnits > 0 ? (unitsDelta / prev.consumedUnits) * 100 : 0;
+  const unitsPctChange =
+    prev.consumedUnits > 0 ? (unitsDelta / prev.consumedUnits) * 100 : 0;
   const dailyPctChange = pDaily > 0 ? ((cDaily - pDaily) / pDaily) * 100 : 0;
-  const direction = Math.abs(unitsDelta) < minUnits ? "flat" : unitsDelta > 0 ? "increase" : "decrease";
+  const direction =
+    Math.abs(unitsDelta) < minUnits
+      ? "flat"
+      : unitsDelta > 0
+        ? "increase"
+        : "decrease";
   const label = curr.utilityType === "electricity" ? "electricity" : "water";
   const headline =
     direction === "flat"
-      ? `Your ${label} consumption was about the same (${r2(prev.consumedUnits)} → ${r2(curr.consumedUnits)} ${unit}).`
+      ? `Your ${label} consumption was about the same (${r2(prev.consumedUnits)}  ${r2(curr.consumedUnits)} ${unit}).`
       : `Your ${label} consumption ${direction === "increase" ? "increased" : "decreased"} by ${r2(Math.abs(unitsDelta))} ${unit} (${unitsPctChange >= 0 ? "+" : ""}${unitsPctChange.toFixed(1)}%). Daily use went from ${r2(pDaily)} to ${r2(cDaily)} ${unit}/day.`;
 
   return {
     utilityType: curr.utilityType,
     unit,
-    previous: { start: prev.billingStartDate, end: prev.billingEndDate, days: pDays, units: prev.consumedUnits, daily: pDaily, currentPeriodTotal: prev.currentPeriodTotal, totalPayable: prev.totalPayable },
-    current: { start: curr.billingStartDate, end: curr.billingEndDate, days: cDays, units: curr.consumedUnits, daily: cDaily, currentPeriodTotal: curr.currentPeriodTotal, totalPayable: curr.totalPayable },
+    previous: {
+      start: prev.billingStartDate,
+      end: prev.billingEndDate,
+      days: pDays,
+      units: prev.consumedUnits,
+      daily: pDaily,
+      currentPeriodTotal: prev.currentPeriodTotal,
+      totalPayable: prev.totalPayable,
+    },
+    current: {
+      start: curr.billingStartDate,
+      end: curr.billingEndDate,
+      days: cDays,
+      units: curr.consumedUnits,
+      daily: cDaily,
+      currentPeriodTotal: curr.currentPeriodTotal,
+      totalPayable: curr.totalPayable,
+    },
     unitsDelta,
     unitsPctChange,
     dailyDelta: cDaily - pDaily,
@@ -318,18 +421,21 @@ export function analyzeBillChange(params: {
     durationEffectUnits,
     intensityEffectUnits,
     contributors: contributors.sort((a, b) => {
-      const order = (c: ContributorFinding) => (c.kind === "unexplained" ? 2 : c.kind === "event" ? 1 : 0);
+      const order = (c: ContributorFinding) =>
+        c.kind === "unexplained" ? 2 : c.kind === "event" ? 1 : 0;
       return order(a) - order(b) || Math.abs(b.units) - Math.abs(a.units);
     }),
     attributedUnits: itemSum,
     unexplainedUnits,
     costDrivers,
-    currentPeriodChargeDelta: roundCurrency(curr.currentPeriodTotal - prev.currentPeriodTotal),
+    currentPeriodChargeDelta: roundCurrency(
+      curr.currentPeriodTotal - prev.currentPeriodTotal,
+    ),
     totalPayableDelta: roundCurrency(curr.totalPayable - prev.totalPayable),
     thresholdCrossings,
     events: periodEvents,
     dataGaps,
     headline,
-    direction
+    direction,
   };
 }

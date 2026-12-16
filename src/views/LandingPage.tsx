@@ -51,6 +51,124 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/controls";
 import { ToastViewport, notify } from "@/components/shared/CommonUI";
 
+/** Product screenshots live in public/images/landing (regenerate with scripts/capture-landing-screenshots.mjs). */
+function ThemedScreenshot({
+  name,
+  alt,
+  width,
+  height,
+  priority,
+  hasDark,
+}: {
+  name: string;
+  alt: string;
+  width: number;
+  height: number;
+  priority?: boolean;
+  hasDark?: boolean;
+}) {
+  const common = {
+    width,
+    height,
+    loading: priority ? ("eager" as const) : ("lazy" as const),
+    decoding: "async" as const,
+    className: "block h-auto w-full",
+  };
+  if (!hasDark) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={`/images/landing/${name}.jpg`} alt={alt} {...common} />;
+  }
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/images/landing/${name}.jpg`}
+        alt={alt}
+        {...common}
+        className={cn(common.className, "dark:hidden")}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/images/landing/${name}-dark.jpg`}
+        alt={alt}
+        {...common}
+        className={cn(common.className, "hidden dark:block")}
+      />
+    </>
+  );
+}
+
+function PhoneFrame({
+  name,
+  alt,
+  className,
+  priority,
+}: {
+  name: string;
+  alt: string;
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <figure
+      className={cn(
+        "rounded-[2rem] border-[5px] border-zinc-900 bg-zinc-900 shadow-2xl shadow-zinc-900/25 ring-1 ring-black/5 overflow-hidden dark:border-zinc-700 dark:shadow-black/50",
+        className,
+      )}
+    >
+      <div className="overflow-hidden rounded-[1.6rem] bg-background">
+        <ThemedScreenshot
+          name={name}
+          alt={alt}
+          width={780}
+          height={1688}
+          priority={priority}
+          hasDark
+        />
+      </div>
+    </figure>
+  );
+}
+
+function BrowserFrame({
+  name,
+  alt,
+  className,
+  priority,
+}: {
+  name: string;
+  alt: string;
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <figure
+      className={cn(
+        "overflow-hidden rounded-xl border bg-card shadow-2xl shadow-zinc-900/15 dark:shadow-black/50",
+        className,
+      )}
+    >
+      <div
+        className="flex items-center gap-1.5 border-b bg-muted/60 px-3 py-2"
+        aria-hidden="true"
+      >
+        <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+        <span className="ml-3 h-4 flex-1 max-w-[220px] rounded bg-background/80" />
+      </div>
+      <ThemedScreenshot
+        name={name}
+        alt={alt}
+        width={2160}
+        height={1350}
+        priority={priority}
+        hasDark
+      />
+    </figure>
+  );
+}
+
 interface SavedInquiry {
   id: string;
   name: string;
@@ -166,30 +284,6 @@ export function LandingPage() {
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
   };
-
-  // Real-time hero preview calculation tied directly to interactive sliders
-  const heroElec = React.useMemo(
-    () =>
-      calculateElectricityBill({
-        units: Math.max(0, elecUnits),
-        billingDays: 30,
-        versions: DEFAULT_TARIFF_VERSIONS,
-        tariffPlanId: elecPlanId,
-        includeTaxes: includeSscl,
-      }),
-    [elecUnits, elecPlanId, includeSscl],
-  );
-  const heroWater = React.useMemo(
-    () =>
-      calculateWaterBill({
-        unitsM3: Math.max(0, waterM3),
-        billingDays: 30,
-        versions: DEFAULT_TARIFF_VERSIONS,
-        tariffPlanId: "plan_nwsdb_domestic",
-        includeVat,
-      }),
-    [waterM3, includeVat],
-  );
 
   // Real-time interactive electricity tariff calculation
   const elecEstimate = React.useMemo(
@@ -314,7 +408,11 @@ export function LandingPage() {
       {/* Top Sticky Landing Navigation */}
       <header className="no-print sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-2">
-          <Link href="/" aria-label="UtilitySense Home" className="flex items-center gap-2 min-w-0 shrink-0">
+          <Link
+            href="/"
+            aria-label="UtilitySense Home"
+            className="flex items-center gap-2 min-w-0 shrink-0"
+          >
             <BrandLogo variant="full" className="h-8 sm:h-9" />
           </Link>
 
@@ -436,21 +534,25 @@ export function LandingPage() {
 
       <main>
         {/* Hero Section */}
-        <section className="relative border-b bg-gradient-to-b from-emerald-500/5 via-background to-background">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-10 sm:py-16 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              <div className="lg:col-span-6 xl:col-span-7 space-y-6 min-w-0">
+        <section className="relative overflow-hidden border-b bg-gradient-to-b from-emerald-500/[0.07] via-background to-background">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-40 right-[-10%] h-[520px] w-[520px] rounded-full bg-gradient-to-br from-amber-400/20 via-emerald-400/10 to-sky-400/20 blur-3xl"
+          />
+          <div className="relative max-w-7xl mx-auto px-3 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+              <div className="lg:col-span-5 space-y-6 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="success" className="px-3 py-1 text-xs">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Smart Home Utility Manager · Sri Lanka & Beyond
+                    Electricity & water investigation
                   </Badge>
                   <Badge variant="outline" className="px-3 py-1 text-xs">
-                    Offline-First PWA
+                    Built for CEB · LECO · NWSDB
                   </Badge>
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.15]">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12]">
                   Know where every{" "}
                   <span className="text-amber-600 dark:text-amber-400">
                     kWh
@@ -460,11 +562,11 @@ export function LandingPage() {
                   goes before your bill arrives.
                 </h1>
 
-                <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
-                  UtilitySense helps households track electricity and water
-                  meters, scan official bills on-device, uncover hidden AC or
-                  leak costs, and prevent surprise PUCSL & NWSDB tariff jumps -
-                  with zero subscription fees and 100% private local storage.
+                <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+                  UtilitySense checks your meter against your appliances and
+                  water use for the same days, shows which appliance, room and
+                  time of day used the most, and explains why a bill went up:
+                  real usage, a longer billing period, or a tariff change.
                 </p>
 
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3">
@@ -495,158 +597,197 @@ export function LandingPage() {
                     type="button"
                     size="lg"
                     variant="ghost"
-                    onClick={() => scrollToSection("calculator")}
+                    onClick={() => scrollToSection("tour")}
                     className="w-full sm:w-auto"
                   >
-                    Try Bill Estimator ↓
+                    See how it works ↓
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                  <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                      CEB & LECO
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      PUCSL May–Nov 2026 rates verified
-                    </p>
-                  </div>
-                  <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-sky-600 dark:text-sky-400">
-                      NWSDB Water
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Gazette 2398/19 tiered water math
-                    </p>
-                  </div>
-                  <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      On-Device OCR
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Tesseract.js WASM, private images
-                    </p>
-                  </div>
-                  <div className="rounded-xl border bg-card/80 p-3">
-                    <p className="text-xs font-semibold">en · si · ta</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Localized multi-household PWA
-                    </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-1 text-sm">
+                  {[
+                    "Actual vs estimated for every bill",
+                    "Appliance, room & time-of-day ranking",
+                    "Each figure marked measured or estimated",
+                    "Verified PUCSL & NWSDB tariffs",
+                  ].map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-muted-foreground">{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Right column: real product screens */}
+              <div className="lg:col-span-7 min-w-0">
+                <div className="relative mx-auto max-w-[680px] lg:max-w-none">
+                  <BrowserFrame
+                    name="desktop-dashboard"
+                    alt="UtilitySense dashboard on a computer, showing this period's electricity and water use and how much of the last bill the inventory explains"
+                    className="hidden sm:block sm:ml-16 lg:ml-20"
+                    priority
+                  />
+                  <PhoneFrame
+                    name="mobile-investigate"
+                    alt="Bill investigation on a phone: 212 kWh actual, 197.7 kWh explained by the inventory, 14.3 kWh unexplained, 93% accounted for"
+                    className="mx-auto w-[240px] sm:absolute sm:-bottom-10 sm:left-0 sm:w-[190px] lg:w-[210px]"
+                    priority
+                  />
+                  <div className="hidden sm:flex absolute -top-4 right-4 lg:right-8 items-center gap-2 rounded-full border bg-card/95 px-3 py-1.5 text-xs font-medium shadow-md backdrop-blur">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    93% of the last bill explained
                   </div>
                 </div>
-              </div>
-
-              {/* Right Column: Live Interactive Tariff Calculator Preview */}
-              <div className="lg:col-span-6 xl:col-span-5 min-w-0">
-                <Card className="border-emerald-500/20 shadow-lg bg-card">
-                  <CardHeader className="pb-3 border-b">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <CardTitle className="text-base">
-                          Live Tariff Estimator
-                        </CardTitle>
-                        <CardDescription>
-                          Adjust kWh and m³ below to calculate real PUCSL +
-                          NWSDB rates
-                        </CardDescription>
-                      </div>
-                      <Badge variant="success">Live Math</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-4 sm:p-5 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <Label htmlFor="hero-kwh">Electricity (kWh)</Label>
-                          <span className="font-semibold tabular-nums">
-                            {elecUnits} kWh
-                          </span>
-                        </div>
-                        <input
-                          id="hero-kwh"
-                          type="range"
-                          min={0}
-                          max={350}
-                          step={1}
-                          value={elecUnits}
-                          onChange={(e) => setElecUnits(Number(e.target.value))}
-                          className="w-full accent-amber-500 cursor-pointer h-2 rounded-lg"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <Label htmlFor="hero-m3">Water (m³)</Label>
-                          <span className="font-semibold tabular-nums">
-                            {waterM3} m³
-                          </span>
-                        </div>
-                        <input
-                          id="hero-m3"
-                          type="range"
-                          min={0}
-                          max={50}
-                          step={1}
-                          value={waterM3}
-                          onChange={(e) => setWaterM3(Number(e.target.value))}
-                          className="w-full accent-sky-500 cursor-pointer h-2 rounded-lg"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5">
-                        <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
-                          <span>Est. Electricity ({elecUnits} kWh)</span>
-                          <Zap className="h-4 w-4 text-amber-500 shrink-0" />
-                        </div>
-                        <p className="text-xl font-bold tabular-nums mt-1">
-                          {formatCurrency(heroElec.totalBill, "LKR")}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                          {heroElec.selectedBandName}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-3.5">
-                        <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
-                          <span>Est. Water ({waterM3} m³)</span>
-                          <Droplets className="h-4 w-4 text-sky-500 shrink-0" />
-                        </div>
-                        <p className="text-xl font-bold tabular-nums mt-1">
-                          {formatCurrency(heroWater.totalBill, "LKR")}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                          Inc. Rs. {heroWater.serviceCharge.toFixed(0)} service{" "}
-                          {includeVat ? "+ 18% VAT" : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border p-3.5 bg-muted/30 space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-muted-foreground">
-                          Combined 30-Day Utility Total
-                        </span>
-                        <span className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                          {formatCurrency(
-                            heroElec.totalBill + heroWater.totalBill,
-                            "LKR",
-                          )}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {elecUnits === 0 && waterM3 === 0
-                          ? "At 0 usage, values reflect verified standing fixed/service charges only. Move the sliders above to test any consumption level."
-                          : elecUnits > 180
-                            ? "Above 180 kWh threshold: PUCSL domestic >180 block re-rates units 0–180 at Rs. 32.50/kWh + Rs. 2,500 fixed."
-                            : "Calculated live using verified PUCSL D-1 and NWSDB Gazette 2398/19 tariff rules."}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+                <p className="mt-4 sm:mt-16 text-center sm:text-right text-[11px] text-muted-foreground">
+                  Real screens from the app, using a sample household.
+                </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Product tour with real screens */}
+        <section id="tour" className="border-b bg-muted/20">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-12 sm:py-20 space-y-16 sm:space-y-24">
+            <div className="max-w-2xl space-y-2">
+              <Badge variant="default">How it works</Badge>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Answers, not just numbers
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                Add your appliances and water use once. Each new meter reading
+                or bill is then checked against them for exactly the same
+                billing days.
+              </p>
+            </div>
+
+            {[
+              {
+                tone: "electricity" as const,
+                kicker: "Bill investigation",
+                title: "Why did my bill go up?",
+                points: [
+                  "Actual units from your meter beside what your appliances explain, with the unexplained gap shown plainly.",
+                  "Separates real usage changes from a longer billing period, a tariff revision, taxes and arrears.",
+                  "Every reason is labelled confirmed, estimated or possible, and nothing is invented to fill the gap.",
+                ],
+                images: [
+                  {
+                    name: "mobile-investigate",
+                    alt: "Investigation summary: actual, explained and unexplained kWh for the latest bill",
+                  },
+                  {
+                    name: "mobile-root-cause",
+                    alt: "What changed since the previous bill: billing days, air conditioner use and a new kettle, each with an evidence label",
+                  },
+                ],
+              },
+              {
+                tone: "electricity" as const,
+                kicker: "Appliances & time of day",
+                title: "Which appliance, room and hour?",
+                points: [
+                  "Rank appliances by kWh, cost or standby, and filter by room, category or calculation method.",
+                  "See whether morning, afternoon, evening or night uses the most, including the CEB/LECO evening peak.",
+                  "Schedules handle weekdays, weekends, seasons and temporary changes, and logged days replace the estimate.",
+                ],
+                images: [
+                  {
+                    name: "mobile-ranking",
+                    alt: "Appliance ranking bar chart led by the inverter air conditioner and refrigerator",
+                  },
+                  {
+                    name: "mobile-time-of-day",
+                    alt: "Electricity by time of day, with night and evening the busiest periods",
+                  },
+                ],
+              },
+              {
+                tone: "water" as const,
+                kicker: "Water",
+                title: "Water use without double counting",
+                points: [
+                  "Showers, toilets, laundry and garden by person, room and fixture, in litres and m³.",
+                  "Filling the overhead tank is treated as supply, so its water is not counted twice.",
+                  "A bucket-and-timer flow test and a guided leak check that rules out normal uses first.",
+                ],
+                images: [
+                  {
+                    name: "mobile-water",
+                    alt: "Water overview with the forecast volume and litres per person per day",
+                  },
+                  {
+                    name: "mobile-rooms",
+                    alt: "Rooms page with electricity and water shares for each room",
+                  },
+                ],
+              },
+            ].map((row, i) => (
+              <div
+                key={row.title}
+                className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
+              >
+                <div
+                  className={cn(
+                    "space-y-4 min-w-0",
+                    i % 2 === 1 && "lg:order-2",
+                  )}
+                >
+                  <Badge variant={row.tone}>{row.kicker}</Badge>
+                  <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
+                    {row.title}
+                  </h3>
+                  <ul className="space-y-3">
+                    {row.points.map((p) => (
+                      <li
+                        key={p}
+                        className="flex items-start gap-3 text-sm sm:text-base"
+                      >
+                        <CheckCircle2
+                          className={cn(
+                            "h-5 w-5 mt-0.5 shrink-0",
+                            row.tone === "water"
+                              ? "text-sky-600 dark:text-sky-400"
+                              : "text-amber-600 dark:text-amber-400",
+                          )}
+                        />
+                        <span className="text-muted-foreground leading-relaxed">
+                          {p}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div
+                  className={cn(
+                    "relative flex items-start justify-center gap-4 sm:gap-6",
+                    i % 2 === 1 && "lg:order-1",
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute inset-x-6 top-10 bottom-6 rounded-[2.5rem] blur-2xl",
+                      row.tone === "water"
+                        ? "bg-sky-400/15"
+                        : "bg-amber-400/15",
+                    )}
+                  />
+                  {row.images.map((img, j) => (
+                    <PhoneFrame
+                      key={img.name}
+                      name={img.name}
+                      alt={img.alt}
+                      className={cn(
+                        "relative w-[46%] max-w-[230px]",
+                        j === 1 && "mt-10 sm:mt-14",
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -887,7 +1028,7 @@ export function LandingPage() {
                           router.push(isSignedIn ? "/simulator" : "/login")
                         }
                       >
-                        Track & Optimize This →
+                        Track & Optimize This
                       </Button>
                     </div>
                   </div>
@@ -1063,7 +1204,7 @@ export function LandingPage() {
                           router.push(isSignedIn ? "/leak-detection" : "/login")
                         }
                       >
-                        Check Household Water →
+                        Check Household Water
                       </Button>
                     </div>
                   </div>
@@ -1344,7 +1485,7 @@ export function LandingPage() {
             <div className="max-w-2xl space-y-2">
               <Badge variant="outline">3 Simple Steps</Badge>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Start saving from your very next billing cycle
+                From first reading to clear answers
               </h2>
             </div>
 
@@ -1352,18 +1493,18 @@ export function LandingPage() {
               {[
                 {
                   step: "01",
-                  title: "Create Your Account & Home Profile",
-                  desc: "Sign in or register your Neon account, select CEB/LECO & NWSDB (or custom utility providers), and configure your rooms and budgets.",
+                  title: "Set Up Your Home",
+                  desc: "Create an account, choose CEB/LECO and NWSDB, and add your rooms, appliances and water uses. Presets and a wattage label guide help.",
                 },
                 {
                   step: "02",
-                  title: "Scan Bills & Map Your Home",
-                  desc: "Log meter readings, extract bill lines with local OCR, group bulbs/fans/ACs by room, and calibrate shower & tap flows.",
+                  title: "Record Readings & Bills",
+                  desc: "Enter meter readings or scan a bill on your device. Measure a tap or plug in a meter to replace guesses with real figures.",
                 },
                 {
                   step: "03",
-                  title: "Catch Cliffs, Leaks & Wastage",
-                  desc: "Track mid-cycle forecasts cleanly, settle bills with partial payments, and test realistic changes in the What-If Simulator.",
+                  title: "Investigate & Reduce",
+                  desc: "See what the bill is made of and why it changed, then try changes in the what-if simulator and set a target for next month.",
                 },
               ].map((s) => (
                 <Card key={s.step}>

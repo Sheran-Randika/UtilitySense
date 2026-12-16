@@ -12,7 +12,7 @@ export interface TargetItem {
   id: string;
   name: string;
   dailyUnits: number;
-  /** Units per operating hour, if known — used to express the reduction as hours */
+  /** Units per operating hour, if known - used to express the reduction as hours */
   unitsPerHour?: number;
   flexible: boolean;
 }
@@ -40,7 +40,12 @@ export interface TargetPlan {
   explanation: string;
 }
 
-const NON_FLEXIBLE_CATEGORIES = new Set(["refrigerator", "freezer", "router", "cctv_system"]);
+const NON_FLEXIBLE_CATEGORIES = new Set([
+  "refrigerator",
+  "freezer",
+  "router",
+  "cctv_system",
+]);
 
 export function isFlexibleCategory(category: string): boolean {
   return !NON_FLEXIBLE_CATEGORIES.has(category);
@@ -63,33 +68,59 @@ export function planConsumptionTarget(params: {
 
   if (!(targetUnits > 0)) {
     return {
-      targetUnits: 0, consumedUnits, remainingDays, remainingAllowance: 0, recommendedDailyUnits: 0,
-      currentDailyUnits, projectedFinalUnits, status: "no_target", requiredDailyReduction: 0,
-      adjustments: [], uncoveredDailyReduction: 0, explanation: "Set a target to get a daily allowance."
+      targetUnits: 0,
+      consumedUnits,
+      remainingDays,
+      remainingAllowance: 0,
+      recommendedDailyUnits: 0,
+      currentDailyUnits,
+      projectedFinalUnits,
+      status: "no_target",
+      requiredDailyReduction: 0,
+      adjustments: [],
+      uncoveredDailyReduction: 0,
+      explanation: "Set a target to get a daily allowance.",
     };
   }
 
   const remainingAllowance = targetUnits - consumedUnits;
   if (remainingAllowance <= 0) {
     return {
-      targetUnits, consumedUnits, remainingDays, remainingAllowance, recommendedDailyUnits: 0,
-      currentDailyUnits, projectedFinalUnits, status: "exceeded", requiredDailyReduction: currentDailyUnits,
-      adjustments: [], uncoveredDailyReduction: 0,
-      explanation: `Already used ${consumedUnits.toFixed(1)} ${unit}, which is over the ${targetUnits} ${unit} target by ${Math.abs(remainingAllowance).toFixed(1)} ${unit}.`
+      targetUnits,
+      consumedUnits,
+      remainingDays,
+      remainingAllowance,
+      recommendedDailyUnits: 0,
+      currentDailyUnits,
+      projectedFinalUnits,
+      status: "exceeded",
+      requiredDailyReduction: currentDailyUnits,
+      adjustments: [],
+      uncoveredDailyReduction: 0,
+      explanation: `Already used ${consumedUnits.toFixed(1)} ${unit}, which is over the ${targetUnits} ${unit} target by ${Math.abs(remainingAllowance).toFixed(1)} ${unit}.`,
     };
   }
 
-  const recommendedDailyUnits = remainingDays > 0 ? remainingAllowance / remainingDays : remainingAllowance;
-  const requiredDailyReduction = Math.max(0, currentDailyUnits - recommendedDailyUnits);
+  const recommendedDailyUnits =
+    remainingDays > 0 ? remainingAllowance / remainingDays : remainingAllowance;
+  const requiredDailyReduction = Math.max(
+    0,
+    currentDailyUnits - recommendedDailyUnits,
+  );
 
   const adjustments: TargetAdjustment[] = [];
   let left = requiredDailyReduction;
   if (left > 0) {
-    for (const item of [...items].filter((i) => i.flexible && i.dailyUnits > 0).sort((a, b) => b.dailyUnits - a.dailyUnits)) {
+    for (const item of [...items]
+      .filter((i) => i.flexible && i.dailyUnits > 0)
+      .sort((a, b) => b.dailyUnits - a.dailyUnits)) {
       if (left <= 1e-9) break;
       const cut = Math.min(left, item.dailyUnits * maxShare);
       if (cut <= 0) continue;
-      const hours = item.unitsPerHour && item.unitsPerHour > 0 ? cut / item.unitsPerHour : undefined;
+      const hours =
+        item.unitsPerHour && item.unitsPerHour > 0
+          ? cut / item.unitsPerHour
+          : undefined;
       adjustments.push({
         id: item.id,
         name: item.name,
@@ -98,7 +129,7 @@ export function planConsumptionTarget(params: {
         suggestion:
           hours !== undefined
             ? `Use ${item.name} about ${hours < 1 ? `${Math.round(hours * 60)} minutes` : `${hours.toFixed(1)} hours`} less per day (−${cut.toFixed(2)} ${unit}/day).`
-            : `Reduce ${item.name} by ${((cut / item.dailyUnits) * 100).toFixed(0)}% (−${cut.toFixed(2)} ${unit}/day).`
+            : `Reduce ${item.name} by ${((cut / item.dailyUnits) * 100).toFixed(0)}% (−${cut.toFixed(2)} ${unit}/day).`,
       });
       left -= cut;
     }
@@ -116,6 +147,6 @@ export function planConsumptionTarget(params: {
     requiredDailyReduction,
     adjustments,
     uncoveredDailyReduction: Math.max(0, left),
-    explanation: `Target ${targetUnits} ${unit} − used ${consumedUnits.toFixed(1)} ${unit} = ${remainingAllowance.toFixed(1)} ${unit} left over ${remainingDays} days → ${recommendedDailyUnits.toFixed(2)} ${unit}/day.`
+    explanation: `Target ${targetUnits} ${unit} − used ${consumedUnits.toFixed(1)} ${unit} = ${remainingAllowance.toFixed(1)} ${unit} left over ${remainingDays} days  ${recommendedDailyUnits.toFixed(2)} ${unit}/day.`,
   };
 }

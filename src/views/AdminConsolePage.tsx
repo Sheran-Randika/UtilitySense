@@ -21,7 +21,7 @@ import {
   Package,
   Share2,
   Plus,
-  Trash2
+  Trash2,
 } from "lucide-react";
 import {
   adminDeletePackage,
@@ -36,11 +36,26 @@ import {
   type AdminUserRecord,
   type HouseholdShareRecord,
   type PackagePlanRecord,
-  type PlanUpgradeRequestRecord
+  type PlanUpgradeRequestRecord,
 } from "@/services/backendSync";
-import { useAppStore, type PlanTier, type UserPermissionOverrides } from "@/store/useAppStore";
-import { PageHeader, StatCard, EmptyState, notify } from "@/components/shared/CommonUI";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  useAppStore,
+  type PlanTier,
+  type UserPermissionOverrides,
+} from "@/store/useAppStore";
+import {
+  PageHeader,
+  StatCard,
+  EmptyState,
+  notify,
+} from "@/components/shared/CommonUI";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Label, SelectNative, Textarea } from "@/components/ui/input";
@@ -92,7 +107,14 @@ function RequestStatusBadge({ status }: { status: string }) {
   );
 }
 
-const VALID_TABS = new Set(["overview", "approvals", "users", "permissions", "packages", "inquiries"]);
+const VALID_TABS = new Set([
+  "overview",
+  "approvals",
+  "users",
+  "permissions",
+  "packages",
+  "inquiries",
+]);
 
 export function AdminConsolePage() {
   const router = useRouter();
@@ -105,7 +127,9 @@ export function AdminConsolePage() {
 
   const [loading, setLoading] = React.useState(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [overview, setOverview] = React.useState<AdminOverviewResponse | null>(null);
+  const [overview, setOverview] = React.useState<AdminOverviewResponse | null>(
+    null,
+  );
   const [tab, setTab] = React.useState(initialTab);
 
   React.useEffect(() => {
@@ -120,20 +144,37 @@ export function AdminConsolePage() {
   };
 
   // Filters
-  const [upgradeFilter, setUpgradeFilter] = React.useState<"pending" | "all" | "approved" | "rejected">("pending");
+  const [upgradeFilter, setUpgradeFilter] = React.useState<
+    "pending" | "all" | "approved" | "rejected"
+  >("pending");
   const [userSearch, setUserSearch] = React.useState("");
-  const [userFilter, setUserFilter] = React.useState<"all" | "paid" | "free" | "suspended" | "superadmin">("all");
-  const [inquiryFilter, setInquiryFilter] = React.useState<"open" | "all" | "approved" | "resolved" | "rejected">("open");
+  const [userFilter, setUserFilter] = React.useState<
+    "all" | "paid" | "free" | "suspended" | "superadmin"
+  >("all");
+  const [inquiryFilter, setInquiryFilter] = React.useState<
+    "open" | "all" | "approved" | "resolved" | "rejected"
+  >("open");
 
   // Draft notes/edits keyed by row ID
-  const [upgradeNotes, setUpgradeNotes] = React.useState<Record<string, string>>({});
+  const [upgradeNotes, setUpgradeNotes] = React.useState<
+    Record<string, string>
+  >({});
   const [inquiryDrafts, setInquiryDrafts] = React.useState<
     Record<string, { status: AdminInquiryRecord["status"]; adminNotes: string }>
   >({});
   const [userDrafts, setUserDrafts] = React.useState<
-    Record<string, { role: AdminUserRecord["role"]; planTier: PlanTier; approvalStatus: AdminUserRecord["approvalStatus"] }>
+    Record<
+      string,
+      {
+        role: AdminUserRecord["role"];
+        planTier: PlanTier;
+        approvalStatus: AdminUserRecord["approvalStatus"];
+      }
+    >
   >({});
-  const [permDrafts, setPermDrafts] = React.useState<Record<string, UserPermissionOverrides>>({});
+  const [permDrafts, setPermDrafts] = React.useState<
+    Record<string, UserPermissionOverrides>
+  >({});
   const [pkgDrafts, setPkgDrafts] = React.useState<
     Record<string, PackagePlanRecord & { featuresText: string }>
   >({});
@@ -153,8 +194,11 @@ export function AdminConsolePage() {
   // Create new Household Share state
   const [newShareOwnerId, setNewShareOwnerId] = React.useState("");
   const [newShareEmail, setNewShareEmail] = React.useState("");
-  const [newShareHousehold, setNewShareHousehold] = React.useState("Colombo Residence");
-  const [newShareLevel, setNewShareLevel] = React.useState<"viewer" | "editor" | "manager">("editor");
+  const [newShareHousehold, setNewShareHousehold] =
+    React.useState("Colombo Residence");
+  const [newShareLevel, setNewShareLevel] = React.useState<
+    "viewer" | "editor" | "manager"
+  >("editor");
 
   // Create Custom Package state
   const [showNewPkg, setShowNewPkg] = React.useState(false);
@@ -166,7 +210,7 @@ export function AdminConsolePage() {
   const [newPkgMaxHomes, setNewPkgMaxHomes] = React.useState("-1");
   const [newPkgMaxMembers, setNewPkgMaxMembers] = React.useState("15");
   const [newPkgFeatures, setNewPkgFeatures] = React.useState(
-    "Priority custom tariffs\nUp to 15 shared collaborators\nBulk multi-property CSV & PDF exports"
+    "Priority custom tariffs\nUp to 15 shared collaborators\nBulk multi-property CSV & PDF exports",
   );
 
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -186,33 +230,48 @@ export function AdminConsolePage() {
     }
     setOverview(res);
 
-    const nextInq: Record<string, { status: AdminInquiryRecord["status"]; adminNotes: string }> = {};
+    const nextInq: Record<
+      string,
+      { status: AdminInquiryRecord["status"]; adminNotes: string }
+    > = {};
     for (const inq of res.inquiries ?? []) {
-      nextInq[inq.id] = { status: inq.status, adminNotes: inq.adminNotes ?? "" };
+      nextInq[inq.id] = {
+        status: inq.status,
+        adminNotes: inq.adminNotes ?? "",
+      };
     }
     setInquiryDrafts(nextInq);
 
     const nextUsers: Record<
       string,
-      { role: AdminUserRecord["role"]; planTier: PlanTier; approvalStatus: AdminUserRecord["approvalStatus"] }
+      {
+        role: AdminUserRecord["role"];
+        planTier: PlanTier;
+        approvalStatus: AdminUserRecord["approvalStatus"];
+      }
     > = {};
     const nextPerms: Record<string, UserPermissionOverrides> = {};
     for (const u of res.users ?? []) {
       nextUsers[u.id] = {
         role: u.role,
         planTier: u.planTier,
-        approvalStatus: u.approvalStatus
+        approvalStatus: u.approvalStatus,
       };
       nextPerms[u.id] = u.permissions ?? {};
     }
     setUserDrafts(nextUsers);
     setPermDrafts(nextPerms);
     if (!newShareOwnerId && (res.users ?? []).length > 0) {
-      const nonAdmin = (res.users ?? []).find((u) => u.role !== "superadmin") ?? res.users?.[0];
+      const nonAdmin =
+        (res.users ?? []).find((u) => u.role !== "superadmin") ??
+        res.users?.[0];
       if (nonAdmin) setNewShareOwnerId(nonAdmin.id);
     }
 
-    const nextPkgs: Record<string, PackagePlanRecord & { featuresText: string }> = {};
+    const nextPkgs: Record<
+      string,
+      PackagePlanRecord & { featuresText: string }
+    > = {};
     for (const p of res.packages ?? []) {
       nextPkgs[p.tier] = { ...p, featuresText: (p.features ?? []).join("\n") };
     }
@@ -225,7 +284,7 @@ export function AdminConsolePage() {
         accessLevel: s.accessLevel,
         canEditBills: s.canEditBills,
         canManageAppliances: s.canManageAppliances,
-        canExportReports: s.canExportReports
+        canExportReports: s.canExportReports,
       };
     }
     setShareDrafts(nextShares);
@@ -264,13 +323,15 @@ export function AdminConsolePage() {
   const paidPct = Math.round(((m?.paidCustomers ?? 0) / totalUsersSafe) * 100);
 
   const filteredUpgrades = upgradeRequests.filter((r) =>
-    upgradeFilter === "all" ? true : r.status === upgradeFilter
+    upgradeFilter === "all" ? true : r.status === upgradeFilter,
   );
 
   const filteredUsers = users.filter((u) => {
     const q = userSearch.trim().toLowerCase();
     const matchesSearch =
-      !q || u.email.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q);
+      !q ||
+      u.email.toLowerCase().includes(q) ||
+      u.displayName.toLowerCase().includes(q);
     if (!matchesSearch) return false;
     if (userFilter === "paid") return u.planTier !== "free";
     if (userFilter === "free") return u.planTier === "free";
@@ -281,13 +342,14 @@ export function AdminConsolePage() {
 
   const filteredInquiries = inquiries.filter((inq) => {
     if (inquiryFilter === "all") return true;
-    if (inquiryFilter === "open") return inq.status === "new" || inq.status === "in_review";
+    if (inquiryFilter === "open")
+      return inq.status === "new" || inq.status === "in_review";
     return inq.status === inquiryFilter;
   });
 
   const handleUpgradeDecision = async (
     reqItem: PlanUpgradeRequestRecord,
-    decision: "approved" | "rejected"
+    decision: "approved" | "rejected",
   ) => {
     setBusyId(reqItem.id);
     try {
@@ -295,17 +357,21 @@ export function AdminConsolePage() {
         kind: "upgrade",
         requestId: reqItem.id,
         decision,
-        adminNotes: upgradeNotes[reqItem.id] ?? ""
+        adminNotes: upgradeNotes[reqItem.id] ?? "",
       });
       if (!res.ok) {
-        notify("Action failed", res.error ?? "Could not update request.", "error");
+        notify(
+          "Action failed",
+          res.error ?? "Could not update request.",
+          "error",
+        );
         return;
       }
       notify(
         decision === "approved" ? "Plan activated" : "Request rejected",
         decision === "approved"
           ? `${reqItem.userEmail ?? reqItem.userId} upgraded to ${tierLabel(reqItem.requestedTier, packages)}.`
-          : `Request from ${reqItem.userEmail ?? reqItem.userId} marked rejected.`
+          : `Request from ${reqItem.userEmail ?? reqItem.userId} marked rejected.`,
       );
       await loadOverview();
     } finally {
@@ -322,13 +388,20 @@ export function AdminConsolePage() {
         userId: u.id,
         role: draft.role,
         planTier: draft.planTier,
-        approvalStatus: draft.approvalStatus
+        approvalStatus: draft.approvalStatus,
       });
       if (!res.ok) {
-        notify("Update blocked", res.error ?? "Failed to update account.", "error");
+        notify(
+          "Update blocked",
+          res.error ?? "Failed to update account.",
+          "error",
+        );
         return;
       }
-      notify("User updated", `${u.email} saved (${tierLabel(draft.planTier, packages)} · ${draft.approvalStatus}).`);
+      notify(
+        "User updated",
+        `${u.email} saved (${tierLabel(draft.planTier, packages)} · ${draft.approvalStatus}).`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -340,7 +413,11 @@ export function AdminConsolePage() {
     try {
       const res = await adminUpdateUser({ userId: u.id, emailVerified: true });
       if (!res.ok) {
-        notify("Verification update failed", res.error ?? "Could not verify account.", "error");
+        notify(
+          "Verification update failed",
+          res.error ?? "Could not verify account.",
+          "error",
+        );
         return;
       }
       notify("Email verified", `${u.email} marked as verified.`);
@@ -353,12 +430,22 @@ export function AdminConsolePage() {
   const handleSavePermissions = async (u: AdminUserRecord) => {
     setBusyId(`perm_${u.id}`);
     try {
-      const res = await adminUpdateUserPermissions(u.id, permDrafts[u.id] ?? {});
+      const res = await adminUpdateUserPermissions(
+        u.id,
+        permDrafts[u.id] ?? {},
+      );
       if (!res.ok) {
-        notify("Update failed", res.error ?? "Could not save permissions.", "error");
+        notify(
+          "Update failed",
+          res.error ?? "Could not save permissions.",
+          "error",
+        );
         return;
       }
-      notify("Permissions updated", `Saved custom capability overrides for ${u.email}.`);
+      notify(
+        "Permissions updated",
+        `Saved custom capability overrides for ${u.email}.`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -378,14 +465,21 @@ export function AdminConsolePage() {
         accessLevel: newShareLevel,
         canEditBills: newShareLevel !== "viewer",
         canManageAppliances: newShareLevel !== "viewer",
-        canExportReports: true
+        canExportReports: true,
       });
       if (!res.ok) {
-        notify("Share grant failed", res.error ?? "Unable to create share.", "error");
+        notify(
+          "Share grant failed",
+          res.error ?? "Unable to create share.",
+          "error",
+        );
         return;
       }
       setNewShareEmail("");
-      notify("Sharing granted", `Household sharing access activated for ${newShareEmail.trim()}.`);
+      notify(
+        "Sharing granted",
+        `Household sharing access activated for ${newShareEmail.trim()}.`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -400,13 +494,20 @@ export function AdminConsolePage() {
       const res = await adminManageShare({
         kind: "update_share",
         shareId: s.id,
-        ...d
+        ...d,
       });
       if (!res.ok) {
-        notify("Update failed", res.error ?? "Could not update share.", "error");
+        notify(
+          "Update failed",
+          res.error ?? "Could not update share.",
+          "error",
+        );
         return;
       }
-      notify("Share updated", `${s.sharedWithEmail} (${d.accessLevel} · ${d.status}).`);
+      notify(
+        "Share updated",
+        `${s.sharedWithEmail} (${d.accessLevel} · ${d.status}).`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -418,7 +519,11 @@ export function AdminConsolePage() {
     try {
       const res = await adminManageShare({ kind: "delete_share", shareId });
       if (!res.ok) {
-        notify("Delete failed", res.error ?? "Could not remove share.", "error");
+        notify(
+          "Delete failed",
+          res.error ?? "Could not remove share.",
+          "error",
+        );
         return;
       }
       notify("Share removed", "Collaborator access revoked permanently.");
@@ -441,7 +546,10 @@ export function AdminConsolePage() {
         annualPriceLkr: Number(d.annualPriceLkr) || 0,
         monthlyPriceUsd: Number(d.monthlyPriceUsd) || 0,
         annualPriceUsd: Number(d.annualPriceUsd) || 0,
-        maxRealHouseholds: d.maxRealHouseholds === null || Number(d.maxRealHouseholds) < 0 ? null : Number(d.maxRealHouseholds),
+        maxRealHouseholds:
+          d.maxRealHouseholds === null || Number(d.maxRealHouseholds) < 0
+            ? null
+            : Number(d.maxRealHouseholds),
         maxSharedMembers: Math.max(1, Number(d.maxSharedMembers) || 1),
         features: d.featuresText
           .split(/\r?\n/)
@@ -449,10 +557,14 @@ export function AdminConsolePage() {
           .filter(Boolean),
         highlighted: d.highlighted,
         isActive: d.isActive,
-        sortOrder: Number(d.sortOrder) || 1
+        sortOrder: Number(d.sortOrder) || 1,
       });
       if (!res.ok) {
-        notify("Package save failed", res.error ?? "Could not save package.", "error");
+        notify(
+          "Package save failed",
+          res.error ?? "Could not save package.",
+          "error",
+        );
         return;
       }
       notify("Package saved", `${d.name} updated live on /pricing.`);
@@ -464,9 +576,16 @@ export function AdminConsolePage() {
 
   const handleCreateCustomPackage = async (e: React.FormEvent) => {
     e.preventDefault();
-    const slug = newPkgTier.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
+    const slug = newPkgTier
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_");
     if (!slug || !newPkgName.trim()) {
-      notify("Missing fields", "Enter a package slug and display name.", "error");
+      notify(
+        "Missing fields",
+        "Enter a package slug and display name.",
+        "error",
+      );
       return;
     }
     setBusyId("create_pkg");
@@ -477,9 +596,16 @@ export function AdminConsolePage() {
         tagline: newPkgTagline.trim() || "Custom enterprise utility package.",
         monthlyPriceLkr: Number(newPkgMonthlyLkr) || 0,
         annualPriceLkr: Number(newPkgAnnualLkr) || 0,
-        monthlyPriceUsd: Number(((Number(newPkgMonthlyLkr) || 0) / 300).toFixed(2)),
-        annualPriceUsd: Number(((Number(newPkgAnnualLkr) || 0) / 300).toFixed(2)),
-        maxRealHouseholds: Number(newPkgMaxHomes) < 0 ? null : Math.max(1, Number(newPkgMaxHomes) || 1),
+        monthlyPriceUsd: Number(
+          ((Number(newPkgMonthlyLkr) || 0) / 300).toFixed(2),
+        ),
+        annualPriceUsd: Number(
+          ((Number(newPkgAnnualLkr) || 0) / 300).toFixed(2),
+        ),
+        maxRealHouseholds:
+          Number(newPkgMaxHomes) < 0
+            ? null
+            : Math.max(1, Number(newPkgMaxHomes) || 1),
         maxSharedMembers: Math.max(1, Number(newPkgMaxMembers) || 5),
         features: newPkgFeatures
           .split(/\r?\n/)
@@ -487,17 +613,24 @@ export function AdminConsolePage() {
           .filter(Boolean),
         highlighted: false,
         isActive: true,
-        sortOrder: packages.length + 1
+        sortOrder: packages.length + 1,
       });
       if (!res.ok) {
-        notify("Create failed", res.error ?? "Unable to create package.", "error");
+        notify(
+          "Create failed",
+          res.error ?? "Unable to create package.",
+          "error",
+        );
         return;
       }
       setShowNewPkg(false);
       setNewPkgTier("");
       setNewPkgName("");
       setNewPkgTagline("");
-      notify("Package created", `${newPkgName.trim()} is now live on /pricing.`);
+      notify(
+        "Package created",
+        `${newPkgName.trim()} is now live on /pricing.`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -509,7 +642,11 @@ export function AdminConsolePage() {
     try {
       const res = await adminDeletePackage(tier);
       if (!res.ok) {
-        notify("Cannot delete", res.error ?? "Failed to remove package.", "error");
+        notify(
+          "Cannot delete",
+          res.error ?? "Failed to remove package.",
+          "error",
+        );
         return;
       }
       notify("Package removed", `Custom package "${tier}" deleted.`);
@@ -528,13 +665,20 @@ export function AdminConsolePage() {
         kind: "inquiry",
         inquiryId: inq.id,
         status: draft.status,
-        adminNotes: draft.adminNotes
+        adminNotes: draft.adminNotes,
       });
       if (!res.ok) {
-        notify("Update failed", res.error ?? "Could not update inquiry.", "error");
+        notify(
+          "Update failed",
+          res.error ?? "Could not update inquiry.",
+          "error",
+        );
         return;
       }
-      notify("Inquiry updated", `${inq.name}'s request marked as ${draft.status}.`);
+      notify(
+        "Inquiry updated",
+        `${inq.name}'s request marked as ${draft.status}.`,
+      );
       await loadOverview();
     } finally {
       setBusyId(null);
@@ -595,9 +739,15 @@ export function AdminConsolePage() {
           icon={<ShieldCheck className="h-5 w-5" />}
         />
         <StatCard
-          tone={(m?.pendingUpgradeRequests ?? 0) + (m?.openInquiries ?? 0) > 0 ? "danger" : "neutral"}
+          tone={
+            (m?.pendingUpgradeRequests ?? 0) + (m?.openInquiries ?? 0) > 0
+              ? "danger"
+              : "neutral"
+          }
           title="Pending Queue"
-          value={String((m?.pendingUpgradeRequests ?? 0) + (m?.openInquiries ?? 0))}
+          value={String(
+            (m?.pendingUpgradeRequests ?? 0) + (m?.openInquiries ?? 0),
+          )}
           subvalue={`${m?.pendingUpgradeRequests ?? 0} upgrades · ${m?.openInquiries ?? 0} inquiries`}
           icon={<Clock className="h-5 w-5" />}
         />
@@ -613,11 +763,19 @@ export function AdminConsolePage() {
       <Tabs value={tab} onValueChange={handleTabChange}>
         <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1 p-1">
           <TabsTrigger value="overview">Overview &amp; Process</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals ({m?.pendingUpgradeRequests ?? 0})</TabsTrigger>
+          <TabsTrigger value="approvals">
+            Approvals ({m?.pendingUpgradeRequests ?? 0})
+          </TabsTrigger>
           <TabsTrigger value="users">All Users ({users.length})</TabsTrigger>
-          <TabsTrigger value="permissions">Permissions &amp; Sharing ({shares.length})</TabsTrigger>
-          <TabsTrigger value="packages">Packages ({packages.length})</TabsTrigger>
-          <TabsTrigger value="inquiries">Requests ({inquiries.length})</TabsTrigger>
+          <TabsTrigger value="permissions">
+            Permissions &amp; Sharing ({shares.length})
+          </TabsTrigger>
+          <TabsTrigger value="packages">
+            Packages ({packages.length})
+          </TabsTrigger>
+          <TabsTrigger value="inquiries">
+            Requests ({inquiries.length})
+          </TabsTrigger>
         </TabsList>
 
         {/* Tab 0: Overview & Application Process */}
@@ -625,15 +783,20 @@ export function AdminConsolePage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Plan Conversion &amp; User Funnel</CardTitle>
+                <CardTitle className="text-base">
+                  Plan Conversion &amp; User Funnel
+                </CardTitle>
                 <CardDescription>
-                  Live distribution across Free, Pending Approval, and Paid Subscriber tiers
+                  Live distribution across Free, Pending Approval, and Paid
+                  Subscriber tiers
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-xs sm:text-sm">
                 <div className="space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Free Tier Users</span>
+                    <span className="text-muted-foreground">
+                      Free Tier Users
+                    </span>
                     <span className="font-semibold tabular-nums">
                       {m?.freeUsers ?? 0} ({freePct}%)
                     </span>
@@ -642,26 +805,48 @@ export function AdminConsolePage() {
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Active Paid Customers</span>
+                    <span className="text-muted-foreground">
+                      Active Paid Customers
+                    </span>
                     <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                       {m?.paidCustomers ?? 0} ({paidPct}%)
                     </span>
                   </div>
-                  <Progress value={paidPct} indicatorClassName="bg-emerald-600" />
+                  <Progress
+                    value={paidPct}
+                    indicatorClassName="bg-emerald-600"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1 text-xs">
-                  <Badge variant="outline">Pro Subscribers: {m?.proUsers ?? 0}</Badge>
-                  <Badge variant="success">Family Pro: {m?.familyProUsers ?? 0}</Badge>
-                  <Badge variant="warning">Pending Plan Requests: {m?.pendingUpgradeRequests ?? 0}</Badge>
+                  <Badge variant="outline">
+                    Pro Subscribers: {m?.proUsers ?? 0}
+                  </Badge>
+                  <Badge variant="success">
+                    Family Pro: {m?.familyProUsers ?? 0}
+                  </Badge>
+                  <Badge variant="warning">
+                    Pending Plan Requests: {m?.pendingUpgradeRequests ?? 0}
+                  </Badge>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-2 border-t">
-                  <Button size="sm" onClick={() => handleTabChange("approvals")}>
+                  <Button
+                    size="sm"
+                    onClick={() => handleTabChange("approvals")}
+                  >
                     Review Approvals ({m?.pendingUpgradeRequests ?? 0})
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleTabChange("packages")}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleTabChange("packages")}
+                  >
                     Customize Packages
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleTabChange("permissions")}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleTabChange("permissions")}
+                  >
                     Manage Permissions &amp; Sharing
                   </Button>
                 </div>
@@ -670,9 +855,12 @@ export function AdminConsolePage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Neon Database Process Telemetry</CardTitle>
+                <CardTitle className="text-base">
+                  Neon Database Process Telemetry
+                </CardTitle>
                 <CardDescription>
-                  Aggregate records synced across all active UtilitySense households
+                  Aggregate records synced across all active UtilitySense
+                  households
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -686,11 +874,18 @@ export function AdminConsolePage() {
                     ["Water Activities", telemetry.waterActivities ?? 0],
                     ["Meter Readings", telemetry.meterReadings ?? 0],
                     ["Active Shares", m?.activeSharesCount ?? 0],
-                    ["Leak Tests", telemetry.leakTests ?? 0]
+                    ["Leak Tests", telemetry.leakTests ?? 0],
                   ].map(([label, cnt]) => (
-                    <div key={String(label)} className="rounded-xl border bg-muted/30 p-2.5">
-                      <p className="text-[11px] text-muted-foreground">{label}</p>
-                      <p className="text-base font-bold tabular-nums mt-0.5">{cnt}</p>
+                    <div
+                      key={String(label)}
+                      className="rounded-xl border bg-muted/30 p-2.5"
+                    >
+                      <p className="text-[11px] text-muted-foreground">
+                        {label}
+                      </p>
+                      <p className="text-base font-bold tabular-nums mt-0.5">
+                        {cnt}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -703,13 +898,16 @@ export function AdminConsolePage() {
         <TabsContent value="approvals" className="space-y-3 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Approve or reject plan upgrade requests. Approving activates the customer&apos;s plan immediately.
+              Approve or reject plan upgrade requests. Approving activates the
+              customer&apos;s plan immediately.
             </p>
             <SelectNative
               aria-label="Filter upgrade requests"
               className="w-auto min-w-[150px] text-xs"
               value={upgradeFilter}
-              onChange={(e) => setUpgradeFilter(e.target.value as typeof upgradeFilter)}
+              onChange={(e) =>
+                setUpgradeFilter(e.target.value as typeof upgradeFilter)
+              }
             >
               <option value="pending">Pending Only</option>
               <option value="all">All Requests</option>
@@ -732,20 +930,28 @@ export function AdminConsolePage() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-semibold text-sm">
-                          {reqItem.userName ?? "Account"} ({reqItem.userEmail ?? reqItem.userId})
+                          {reqItem.userName ?? "Account"} (
+                          {reqItem.userEmail ?? reqItem.userId})
                         </p>
                         <RequestStatusBadge status={reqItem.status} />
                         <Badge variant="electricity" className="text-[10px]">
-                          Requests {tierLabel(reqItem.requestedTier, packages)} ({reqItem.billingCycle})
+                          Requests {tierLabel(reqItem.requestedTier, packages)}{" "}
+                          ({reqItem.billingCycle})
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Current tier: <strong>{tierLabel(reqItem.currentTier ?? "free", packages)}</strong> · Submitted{" "}
-                        {fmtDateTime(reqItem.createdAt)}
+                        Current tier:{" "}
+                        <strong>
+                          {tierLabel(reqItem.currentTier ?? "free", packages)}
+                        </strong>{" "}
+                        · Submitted {fmtDateTime(reqItem.createdAt)}
                       </p>
                       {reqItem.paymentReference && (
                         <p className="text-xs">
-                          Payment Ref: <code className="rounded bg-muted px-1.5 py-0.5">{reqItem.paymentReference}</code>
+                          Payment Ref:{" "}
+                          <code className="rounded bg-muted px-1.5 py-0.5">
+                            {reqItem.paymentReference}
+                          </code>
                         </p>
                       )}
                       {reqItem.notes && (
@@ -755,7 +961,8 @@ export function AdminConsolePage() {
                       )}
                       {reqItem.reviewedBy && (
                         <p className="text-[11px] text-muted-foreground">
-                          Reviewed by {reqItem.reviewedBy} on {fmtDateTime(reqItem.reviewedAt)}
+                          Reviewed by {reqItem.reviewedBy} on{" "}
+                          {fmtDateTime(reqItem.reviewedAt)}
                         </p>
                       )}
                     </div>
@@ -764,9 +971,14 @@ export function AdminConsolePage() {
                       <Input
                         aria-label={`Admin review note for ${reqItem.userEmail ?? reqItem.id}`}
                         placeholder="Optional admin approval or rejection note..."
-                        value={upgradeNotes[reqItem.id] ?? reqItem.adminNotes ?? ""}
+                        value={
+                          upgradeNotes[reqItem.id] ?? reqItem.adminNotes ?? ""
+                        }
                         onChange={(e) =>
-                          setUpgradeNotes((prev) => ({ ...prev, [reqItem.id]: e.target.value }))
+                          setUpgradeNotes((prev) => ({
+                            ...prev,
+                            [reqItem.id]: e.target.value,
+                          }))
                         }
                         className="flex-1 text-xs"
                       />
@@ -776,18 +988,24 @@ export function AdminConsolePage() {
                             type="button"
                             size="sm"
                             disabled={busyId === reqItem.id}
-                            onClick={() => void handleUpgradeDecision(reqItem, "approved")}
+                            onClick={() =>
+                              void handleUpgradeDecision(reqItem, "approved")
+                            }
                           >
-                            <CheckCircle2 className="h-4 w-4" /> Approve &amp; Activate
+                            <CheckCircle2 className="h-4 w-4" /> Approve &amp;
+                            Activate
                           </Button>
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             disabled={busyId === reqItem.id}
-                            onClick={() => void handleUpgradeDecision(reqItem, "rejected")}
+                            onClick={() =>
+                              void handleUpgradeDecision(reqItem, "rejected")
+                            }
                           >
-                            <XCircle className="h-4 w-4 text-destructive" /> Reject
+                            <XCircle className="h-4 w-4 text-destructive" />{" "}
+                            Reject
                           </Button>
                         </div>
                       )}
@@ -816,7 +1034,9 @@ export function AdminConsolePage() {
               aria-label="Filter users"
               className="sm:w-48"
               value={userFilter}
-              onChange={(e) => setUserFilter(e.target.value as typeof userFilter)}
+              onChange={(e) =>
+                setUserFilter(e.target.value as typeof userFilter)
+              }
             >
               <option value="all">All Users ({users.length})</option>
               <option value="paid">Paid Customers</option>
@@ -831,7 +1051,7 @@ export function AdminConsolePage() {
               const draft = userDrafts[u.id] ?? {
                 role: u.role,
                 planTier: u.planTier,
-                approvalStatus: u.approvalStatus
+                approvalStatus: u.approvalStatus,
               };
               const isSelf = u.id === authSession?.userId;
               const isDirty =
@@ -844,9 +1064,13 @@ export function AdminConsolePage() {
                   <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-sm truncate">{u.displayName}</p>
+                        <p className="font-semibold text-sm truncate">
+                          {u.displayName}
+                        </p>
                         {u.role === "superadmin" && (
-                          <Badge className="bg-violet-600 text-white text-[10px]">superadmin</Badge>
+                          <Badge className="bg-violet-600 text-white text-[10px]">
+                            superadmin
+                          </Badge>
                         )}
                         <Badge
                           variant={u.planTier === "free" ? "muted" : "success"}
@@ -856,16 +1080,23 @@ export function AdminConsolePage() {
                         </Badge>
                         <RequestStatusBadge status={u.approvalStatus} />
                         <Badge
-                          variant={u.emailVerified === false ? "warning" : "muted"}
+                          variant={
+                            u.emailVerified === false ? "warning" : "muted"
+                          }
                           className="text-[10px]"
                         >
-                          {u.emailVerified === false ? "Unverified Email" : "Email Verified"}
+                          {u.emailVerified === false
+                            ? "Unverified Email"
+                            : "Email Verified"}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground break-all">{u.email}</p>
+                      <p className="text-xs text-muted-foreground break-all">
+                        {u.email}
+                      </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Sessions: <strong>{u.activeSessionCount}</strong> · Last login:{" "}
-                        {fmtDateTime(u.lastLoginAt)} · Last synced: {fmtDateTime(u.lastSyncedAt)}
+                        Sessions: <strong>{u.activeSessionCount}</strong> · Last
+                        login: {fmtDateTime(u.lastLoginAt)} · Last synced:{" "}
+                        {fmtDateTime(u.lastSyncedAt)}
                       </p>
                     </div>
 
@@ -877,7 +1108,10 @@ export function AdminConsolePage() {
                         onChange={(e) =>
                           setUserDrafts((prev) => ({
                             ...prev,
-                            [u.id]: { ...draft, planTier: e.target.value as PlanTier }
+                            [u.id]: {
+                              ...draft,
+                              planTier: e.target.value as PlanTier,
+                            },
                           }))
                         }
                       >
@@ -891,7 +1125,9 @@ export function AdminConsolePage() {
                           <>
                             <option value="free">Free</option>
                             <option value="pro">UtilitySense Pro</option>
-                            <option value="family_pro">Family &amp; Property Pro</option>
+                            <option value="family_pro">
+                              Family &amp; Property Pro
+                            </option>
                           </>
                         )}
                       </SelectNative>
@@ -904,7 +1140,10 @@ export function AdminConsolePage() {
                         onChange={(e) =>
                           setUserDrafts((prev) => ({
                             ...prev,
-                            [u.id]: { ...draft, role: e.target.value as AdminUserRecord["role"] }
+                            [u.id]: {
+                              ...draft,
+                              role: e.target.value as AdminUserRecord["role"],
+                            },
                           }))
                         }
                       >
@@ -922,8 +1161,9 @@ export function AdminConsolePage() {
                             ...prev,
                             [u.id]: {
                               ...draft,
-                              approvalStatus: e.target.value as AdminUserRecord["approvalStatus"]
-                            }
+                              approvalStatus: e.target
+                                .value as AdminUserRecord["approvalStatus"],
+                            },
                           }))
                         }
                       >
@@ -971,11 +1211,15 @@ export function AdminConsolePage() {
                 Household Access &amp; Collaborator Sharing Grants
               </CardTitle>
               <CardDescription>
-                Grant, edit, or revoke multi-member and landlord household sharing permissions across accounts.
+                Grant, edit, or revoke multi-member and landlord household
+                sharing permissions across accounts.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <form onSubmit={handleCreateShare} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end rounded-xl border bg-muted/30 p-3">
+              <form
+                onSubmit={handleCreateShare}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end rounded-xl border bg-muted/30 p-3"
+              >
                 <div className="space-y-1">
                   <Label htmlFor="share-owner">Owner Account</Label>
                   <SelectNative
@@ -1014,14 +1258,20 @@ export function AdminConsolePage() {
                   <SelectNative
                     id="share-level"
                     value={newShareLevel}
-                    onChange={(e) => setNewShareLevel(e.target.value as typeof newShareLevel)}
+                    onChange={(e) =>
+                      setNewShareLevel(e.target.value as typeof newShareLevel)
+                    }
                   >
                     <option value="viewer">Viewer (Read + Reports)</option>
                     <option value="editor">Editor (Bills &amp; Meters)</option>
                     <option value="manager">Manager (Full Control)</option>
                   </SelectNative>
                 </div>
-                <Button type="submit" size="sm" disabled={busyId === "create_share"}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={busyId === "create_share"}
+                >
                   <Plus className="h-4 w-4" /> Grant Share Access
                 </Button>
               </form>
@@ -1038,7 +1288,7 @@ export function AdminConsolePage() {
                       accessLevel: s.accessLevel,
                       canEditBills: s.canEditBills,
                       canManageAppliances: s.canManageAppliances,
-                      canExportReports: s.canExportReports
+                      canExportReports: s.canExportReports,
                     };
                     return (
                       <div
@@ -1047,15 +1297,21 @@ export function AdminConsolePage() {
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-sm">{s.householdName}</span>
+                            <span className="font-semibold text-sm">
+                              {s.householdName}
+                            </span>
                             <RequestStatusBadge status={s.status} />
-                            <Badge variant="outline" className="capitalize text-[10px]">
+                            <Badge
+                              variant="outline"
+                              className="capitalize text-[10px]"
+                            >
                               {s.accessLevel}
                             </Badge>
                           </div>
                           <p className="text-muted-foreground">
-                            Owner: <strong>{s.ownerEmail ?? s.ownerUserId}</strong> → Shared with:{" "}
-                            <strong>{s.sharedWithEmail}</strong>
+                            Owner:{" "}
+                            <strong>{s.ownerEmail ?? s.ownerUserId}</strong>{" "}
+                            Shared with: <strong>{s.sharedWithEmail}</strong>
                           </p>
                           <div className="flex flex-wrap gap-3 pt-1">
                             <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -1065,7 +1321,10 @@ export function AdminConsolePage() {
                                 onChange={(e) =>
                                   setShareDrafts((prev) => ({
                                     ...prev,
-                                    [s.id]: { ...draft, canEditBills: e.target.checked }
+                                    [s.id]: {
+                                      ...draft,
+                                      canEditBills: e.target.checked,
+                                    },
                                   }))
                                 }
                               />
@@ -1078,7 +1337,10 @@ export function AdminConsolePage() {
                                 onChange={(e) =>
                                   setShareDrafts((prev) => ({
                                     ...prev,
-                                    [s.id]: { ...draft, canManageAppliances: e.target.checked }
+                                    [s.id]: {
+                                      ...draft,
+                                      canManageAppliances: e.target.checked,
+                                    },
                                   }))
                                 }
                               />
@@ -1091,7 +1353,10 @@ export function AdminConsolePage() {
                                 onChange={(e) =>
                                   setShareDrafts((prev) => ({
                                     ...prev,
-                                    [s.id]: { ...draft, canExportReports: e.target.checked }
+                                    [s.id]: {
+                                      ...draft,
+                                      canExportReports: e.target.checked,
+                                    },
                                   }))
                                 }
                               />
@@ -1110,8 +1375,9 @@ export function AdminConsolePage() {
                                 ...prev,
                                 [s.id]: {
                                   ...draft,
-                                  accessLevel: e.target.value as HouseholdShareRecord["accessLevel"]
-                                }
+                                  accessLevel: e.target
+                                    .value as HouseholdShareRecord["accessLevel"],
+                                },
                               }))
                             }
                           >
@@ -1128,8 +1394,9 @@ export function AdminConsolePage() {
                                 ...prev,
                                 [s.id]: {
                                   ...draft,
-                                  status: e.target.value as HouseholdShareRecord["status"]
-                                }
+                                  status: e.target
+                                    .value as HouseholdShareRecord["status"],
+                                },
                               }))
                             }
                           >
@@ -1173,18 +1440,22 @@ export function AdminConsolePage() {
                 Per-User Capability &amp; Permission Overrides
               </CardTitle>
               <CardDescription>
-                Grant special feature permissions directly to specific accounts regardless of their base package tier.
+                Grant special feature permissions directly to specific accounts
+                regardless of their base package tier.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {users.map((u) => {
                 const perms = permDrafts[u.id] ?? {};
-                const toggles: Array<{ key: keyof UserPermissionOverrides; label: string }> = [
+                const toggles: Array<{
+                  key: keyof UserPermissionOverrides;
+                  label: string;
+                }> = [
                   { key: "unlimitedHouseholds", label: "Unlimited Homes" },
                   { key: "cloudSync", label: "Cloud Sync" },
                   { key: "sharedMembers", label: "Household Sharing" },
                   { key: "landlordSplitReports", label: "Split Reports" },
-                  { key: "multiYearAnalytics", label: "Multi-Year Analytics" }
+                  { key: "multiYearAnalytics", label: "Multi-Year Analytics" },
                 ];
                 return (
                   <div
@@ -1194,18 +1465,25 @@ export function AdminConsolePage() {
                     <div className="min-w-0">
                       <p className="font-semibold text-sm">{u.displayName}</p>
                       <p className="text-muted-foreground">
-                        {u.email} · Base Plan: <strong>{tierLabel(u.planTier, packages)}</strong>
+                        {u.email} · Base Plan:{" "}
+                        <strong>{tierLabel(u.planTier, packages)}</strong>
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       {toggles.map((item) => (
-                        <label key={item.key} className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <label
+                          key={item.key}
+                          className="inline-flex items-center gap-1.5 cursor-pointer"
+                        >
                           <Switch
                             checked={Boolean(perms[item.key])}
                             onCheckedChange={(checked) =>
                               setPermDrafts((prev) => ({
                                 ...prev,
-                                [u.id]: { ...(prev[u.id] ?? {}), [item.key]: checked }
+                                [u.id]: {
+                                  ...(prev[u.id] ?? {}),
+                                  [item.key]: checked,
+                                },
                               }))
                             }
                           />
@@ -1233,21 +1511,36 @@ export function AdminConsolePage() {
         <TabsContent value="packages" className="space-y-4 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Customize subscription package names, LKR/USD pricing, household &amp; collaborator quotas, and feature bullets live on <code>/pricing</code>.
+              Customize subscription package names, LKR/USD pricing, household
+              &amp; collaborator quotas, and feature bullets live on{" "}
+              <code>/pricing</code>.
             </p>
-            <Button type="button" size="sm" onClick={() => setShowNewPkg(!showNewPkg)}>
-              <Plus className="h-4 w-4" /> {showNewPkg ? "Close New Package" : "New Custom Package"}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setShowNewPkg(!showNewPkg)}
+            >
+              <Plus className="h-4 w-4" />{" "}
+              {showNewPkg ? "Close New Package" : "New Custom Package"}
             </Button>
           </div>
 
           {showNewPkg && (
             <Card className="border-violet-400/50">
               <CardHeader>
-                <CardTitle className="text-base">Create Custom Package Tier</CardTitle>
-                <CardDescription>Adds a new live selectable package onto /pricing and the user tier list.</CardDescription>
+                <CardTitle className="text-base">
+                  Create Custom Package Tier
+                </CardTitle>
+                <CardDescription>
+                  Adds a new live selectable package onto /pricing and the user
+                  tier list.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleCreateCustomPackage} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <form
+                  onSubmit={handleCreateCustomPackage}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+                >
                   <div className="space-y-1">
                     <Label htmlFor="new-pkg-tier">Tier Slug *</Label>
                     <Input
@@ -1296,7 +1589,9 @@ export function AdminConsolePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="new-pkg-homes">Max Homes (-1 = Unlimited)</Label>
+                    <Label htmlFor="new-pkg-homes">
+                      Max Homes (-1 = Unlimited)
+                    </Label>
                     <Input
                       id="new-pkg-homes"
                       type="number"
@@ -1314,7 +1609,9 @@ export function AdminConsolePage() {
                     />
                   </div>
                   <div className="space-y-1 sm:col-span-2 lg:col-span-4">
-                    <Label htmlFor="new-pkg-feats">Included Features (one per line)</Label>
+                    <Label htmlFor="new-pkg-feats">
+                      Included Features (one per line)
+                    </Label>
                     <Textarea
                       id="new-pkg-feats"
                       rows={3}
@@ -1334,32 +1631,48 @@ export function AdminConsolePage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {packages.map((pkg) => {
-              const d = pkgDrafts[pkg.tier] ?? { ...pkg, featuresText: pkg.features.join("\n") };
-              const isBaseTier = pkg.tier === "free" || pkg.tier === "pro" || pkg.tier === "family_pro";
+              const d = pkgDrafts[pkg.tier] ?? {
+                ...pkg,
+                featuresText: pkg.features.join("\n"),
+              };
+              const isBaseTier =
+                pkg.tier === "free" ||
+                pkg.tier === "pro" ||
+                pkg.tier === "family_pro";
 
               return (
-                <Card key={pkg.tier} className={d.highlighted ? "border-emerald-500" : undefined}>
+                <Card
+                  key={pkg.tier}
+                  className={d.highlighted ? "border-emerald-500" : undefined}
+                >
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Package className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <CardTitle className="text-base truncate">{pkg.tier}</CardTitle>
+                        <CardTitle className="text-base truncate">
+                          {pkg.tier}
+                        </CardTitle>
                       </div>
-                      <Badge variant={d.isActive ? "success" : "muted"} className="text-[10px]">
+                      <Badge
+                        variant={d.isActive ? "success" : "muted"}
+                        className="text-[10px]"
+                      >
                         {d.isActive ? "Active" : "Hidden"}
                       </Badge>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3 text-xs">
                     <div className="space-y-1">
-                      <Label htmlFor={`pkg-name-${pkg.tier}`}>Display Name</Label>
+                      <Label htmlFor={`pkg-name-${pkg.tier}`}>
+                        Display Name
+                      </Label>
                       <Input
                         id={`pkg-name-${pkg.tier}`}
                         value={d.name}
                         onChange={(e) =>
                           setPkgDrafts((prev) => ({
                             ...prev,
-                            [pkg.tier]: { ...d, name: e.target.value }
+                            [pkg.tier]: { ...d, name: e.target.value },
                           }))
                         }
                       />
@@ -1372,14 +1685,16 @@ export function AdminConsolePage() {
                         onChange={(e) =>
                           setPkgDrafts((prev) => ({
                             ...prev,
-                            [pkg.tier]: { ...d, tagline: e.target.value }
+                            [pkg.tier]: { ...d, tagline: e.target.value },
                           }))
                         }
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-mlkr-${pkg.tier}`}>Monthly (LKR)</Label>
+                        <Label htmlFor={`pkg-mlkr-${pkg.tier}`}>
+                          Monthly (LKR)
+                        </Label>
                         <Input
                           id={`pkg-mlkr-${pkg.tier}`}
                           type="number"
@@ -1387,13 +1702,18 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, monthlyPriceLkr: Number(e.target.value) }
+                              [pkg.tier]: {
+                                ...d,
+                                monthlyPriceLkr: Number(e.target.value),
+                              },
                             }))
                           }
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-alkr-${pkg.tier}`}>Annual (LKR)</Label>
+                        <Label htmlFor={`pkg-alkr-${pkg.tier}`}>
+                          Annual (LKR)
+                        </Label>
                         <Input
                           id={`pkg-alkr-${pkg.tier}`}
                           type="number"
@@ -1401,13 +1721,18 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, annualPriceLkr: Number(e.target.value) }
+                              [pkg.tier]: {
+                                ...d,
+                                annualPriceLkr: Number(e.target.value),
+                              },
                             }))
                           }
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-musd-${pkg.tier}`}>Monthly (USD)</Label>
+                        <Label htmlFor={`pkg-musd-${pkg.tier}`}>
+                          Monthly (USD)
+                        </Label>
                         <Input
                           id={`pkg-musd-${pkg.tier}`}
                           type="number"
@@ -1416,13 +1741,18 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, monthlyPriceUsd: Number(e.target.value) }
+                              [pkg.tier]: {
+                                ...d,
+                                monthlyPriceUsd: Number(e.target.value),
+                              },
                             }))
                           }
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-ausd-${pkg.tier}`}>Annual (USD)</Label>
+                        <Label htmlFor={`pkg-ausd-${pkg.tier}`}>
+                          Annual (USD)
+                        </Label>
                         <Input
                           id={`pkg-ausd-${pkg.tier}`}
                           type="number"
@@ -1431,13 +1761,18 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, annualPriceUsd: Number(e.target.value) }
+                              [pkg.tier]: {
+                                ...d,
+                                annualPriceUsd: Number(e.target.value),
+                              },
                             }))
                           }
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-homes-${pkg.tier}`}>Max Homes (-1=Unlim)</Label>
+                        <Label htmlFor={`pkg-homes-${pkg.tier}`}>
+                          Max Homes (-1=Unlim)
+                        </Label>
                         <Input
                           id={`pkg-homes-${pkg.tier}`}
                           type="number"
@@ -1446,13 +1781,18 @@ export function AdminConsolePage() {
                             const val = Number(e.target.value);
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, maxRealHouseholds: val < 0 ? null : val }
+                              [pkg.tier]: {
+                                ...d,
+                                maxRealHouseholds: val < 0 ? null : val,
+                              },
                             }));
                           }}
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`pkg-mem-${pkg.tier}`}>Collaborator Seats</Label>
+                        <Label htmlFor={`pkg-mem-${pkg.tier}`}>
+                          Collaborator Seats
+                        </Label>
                         <Input
                           id={`pkg-mem-${pkg.tier}`}
                           type="number"
@@ -1460,7 +1800,10 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, maxSharedMembers: Number(e.target.value) }
+                              [pkg.tier]: {
+                                ...d,
+                                maxSharedMembers: Number(e.target.value),
+                              },
                             }))
                           }
                         />
@@ -1468,7 +1811,9 @@ export function AdminConsolePage() {
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor={`pkg-feats-${pkg.tier}`}>Features (one per line)</Label>
+                      <Label htmlFor={`pkg-feats-${pkg.tier}`}>
+                        Features (one per line)
+                      </Label>
                       <Textarea
                         id={`pkg-feats-${pkg.tier}`}
                         rows={4}
@@ -1476,7 +1821,7 @@ export function AdminConsolePage() {
                         onChange={(e) =>
                           setPkgDrafts((prev) => ({
                             ...prev,
-                            [pkg.tier]: { ...d, featuresText: e.target.value }
+                            [pkg.tier]: { ...d, featuresText: e.target.value },
                           }))
                         }
                       />
@@ -1489,7 +1834,7 @@ export function AdminConsolePage() {
                           onCheckedChange={(checked) =>
                             setPkgDrafts((prev) => ({
                               ...prev,
-                              [pkg.tier]: { ...d, highlighted: checked }
+                              [pkg.tier]: { ...d, highlighted: checked },
                             }))
                           }
                         />
@@ -1502,7 +1847,7 @@ export function AdminConsolePage() {
                             onCheckedChange={(checked) =>
                               setPkgDrafts((prev) => ({
                                 ...prev,
-                                [pkg.tier]: { ...d, isActive: checked }
+                                [pkg.tier]: { ...d, isActive: checked },
                               }))
                             }
                           />
@@ -1520,10 +1865,13 @@ export function AdminConsolePage() {
                           disabled={busyId === `delpkg_${pkg.tier}`}
                           onClick={() => void handleDeletePackage(pkg.tier)}
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" /> Delete
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />{" "}
+                          Delete
                         </Button>
                       ) : (
-                        <span className="text-[11px] text-muted-foreground self-center">Built-in tier</span>
+                        <span className="text-[11px] text-muted-foreground self-center">
+                          Built-in tier
+                        </span>
                       )}
                       <Button
                         type="button"
@@ -1545,13 +1893,16 @@ export function AdminConsolePage() {
         <TabsContent value="inquiries" className="space-y-3 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Review landing page &amp; customer support requests, update status, and record resolution notes.
+              Review landing page &amp; customer support requests, update
+              status, and record resolution notes.
             </p>
             <SelectNative
               aria-label="Filter customer inquiries"
               className="w-auto min-w-[150px] text-xs"
               value={inquiryFilter}
-              onChange={(e) => setInquiryFilter(e.target.value as typeof inquiryFilter)}
+              onChange={(e) =>
+                setInquiryFilter(e.target.value as typeof inquiryFilter)
+              }
             >
               <option value="open">Open (New / In Review)</option>
               <option value="all">All Requests</option>
@@ -1572,7 +1923,7 @@ export function AdminConsolePage() {
               {filteredInquiries.map((inq) => {
                 const draft = inquiryDrafts[inq.id] ?? {
                   status: inq.status,
-                  adminNotes: inq.adminNotes ?? ""
+                  adminNotes: inq.adminNotes ?? "",
                 };
                 return (
                   <Card key={inq.id}>
@@ -1582,17 +1933,23 @@ export function AdminConsolePage() {
                           <MessageSquare className="h-4 w-4 text-emerald-600" />
                           <p className="font-semibold text-sm">{inq.name}</p>
                           {inq.contact && (
-                            <span className="text-xs text-muted-foreground">({inq.contact})</span>
+                            <span className="text-xs text-muted-foreground">
+                              ({inq.contact})
+                            </span>
                           )}
                           <RequestStatusBadge status={inq.status} />
                           <Badge variant="outline" className="text-[10px]">
                             {inq.propertyType} · {inq.topic}
                           </Badge>
                         </div>
-                        <p className="text-xs sm:text-sm rounded-xl bg-muted/40 p-2.5">{inq.message}</p>
+                        <p className="text-xs sm:text-sm rounded-xl bg-muted/40 p-2.5">
+                          {inq.message}
+                        </p>
                         <p className="text-[11px] text-muted-foreground">
                           Submitted {fmtDateTime(inq.createdAt)}
-                          {inq.reviewedBy ? ` · Reviewed by ${inq.reviewedBy}` : ""}
+                          {inq.reviewedBy
+                            ? ` · Reviewed by ${inq.reviewedBy}`
+                            : ""}
                         </p>
                       </div>
 
@@ -1606,8 +1963,9 @@ export function AdminConsolePage() {
                               ...prev,
                               [inq.id]: {
                                 ...draft,
-                                status: e.target.value as AdminInquiryRecord["status"]
-                              }
+                                status: e.target
+                                  .value as AdminInquiryRecord["status"],
+                              },
                             }))
                           }
                         >
@@ -1625,7 +1983,10 @@ export function AdminConsolePage() {
                           onChange={(e) =>
                             setInquiryDrafts((prev) => ({
                               ...prev,
-                              [inq.id]: { ...draft, adminNotes: e.target.value }
+                              [inq.id]: {
+                                ...draft,
+                                adminNotes: e.target.value,
+                              },
                             }))
                           }
                           className="flex-1 text-xs"
