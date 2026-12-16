@@ -13,7 +13,19 @@ export interface LeakTestEvaluation {
   status: "no_movement" | "minor_movement" | "suspected_leak";
   guidance: string;
   disclaimer: string;
+  /** Overlooked water uses the user has not yet ruled out */
+  uncheckedSources: string[];
+  /** True only when movement was seen AND intentional use was stopped AND all overlooked sources were ruled out */
+  readyToFlagPossibleLeak: boolean;
 }
+
+export const OVERLOOKED_WATER_SOURCES: Array<{ key: string; label: string }> = [
+  { key: "tank_inlet", label: "Overhead tank is full or its inlet valve is closed (no automatic refilling)" },
+  { key: "toilets", label: "No toilet was flushed and cisterns have finished refilling" },
+  { key: "irrigation", label: "Garden sprinklers / irrigation timers are off" },
+  { key: "appliances", label: "Washing machine, dishwasher, RO purifier and water heater are not drawing water" },
+  { key: "taps", label: "All taps and showers are fully closed" }
+];
 
 /**
  * Water Leak Detection Assistant formula (Section 16):
@@ -27,6 +39,8 @@ export function evaluateWaterLeakTest(params: {
   baselineMonthlyM3?: number;
   waterTariffVersions: TariffVersion[];
   waterTariffPlanId: string;
+  /** keys from OVERLOOKED_WATER_SOURCES that the user has confirmed */
+  ruledOutSources?: string[];
 }): LeakTestEvaluation {
   const {
     startReadingM3,
@@ -90,7 +104,18 @@ export function evaluateWaterLeakTest(params: {
       : "Meter movement detected, but intentional water use was not confirmed stopped. Re-run with all taps, tanks, and automatic appliances off.";
   }
 
+  const ruledOut = new Set(params.ruledOutSources ?? []);
+  const uncheckedSources = params.ruledOutSources
+    ? OVERLOOKED_WATER_SOURCES.filter((s) => !ruledOut.has(s.key)).map((s) => s.label)
+    : [];
+  const readyToFlagPossibleLeak = status === "suspected_leak" && confirmedNoIntentionalUse && uncheckedSources.length === 0;
+  if (litresPerHour > 0 && uncheckedSources.length > 0) {
+    guidance += ` Before treating this as a possible leak, rule out: ${uncheckedSources.join("; ")}.`;
+  }
+
   return {
+    uncheckedSources,
+    readyToFlagPossibleLeak,
     differenceM3,
     differenceLitres,
     durationHours,

@@ -4,7 +4,7 @@ import React from "react";
 import { AlertCircle, CheckCircle2, Droplets, Save } from "lucide-react";
 import { db } from "@/database/db";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
-import { evaluateWaterLeakTest } from "@/engines/leakDetection";
+import { evaluateWaterLeakTest, OVERLOOKED_WATER_SOURCES } from "@/engines/leakDetection";
 import { PageHeader, EmptyState, notify } from "@/components/shared/CommonUI";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,11 @@ export function LeakDetectionPage() {
   const [durationHours, setDurationHours] = React.useState("2");
   const [confirmedOff, setConfirmedOff] = React.useState(false);
   const [notes, setNotes] = React.useState("");
+  const [ruledOut, setRuledOut] = React.useState<string[]>([]);
+  const [startTime, setStartTime] = React.useState("");
+  const [endTime, setEndTime] = React.useState("");
+  const timedHours =
+    startTime && endTime ? (new Date(endTime).getTime() - new Date(startTime).getTime()) / 3_600_000 : undefined;
 
   if (!household || !derived) {
     return (
@@ -45,8 +50,9 @@ export function LeakDetectionPage() {
     evaluation = evaluateWaterLeakTest({
       startReadingM3: Number(startReading),
       endReadingM3: Number(endReading),
-      durationHours: Number(durationHours),
+      durationHours: timedHours !== undefined ? timedHours : Number(durationHours),
       confirmedNoIntentionalUse: confirmedOff,
+      ruledOutSources: ruledOut,
       baselineMonthlyM3: derived.waterBills[0]?.consumedUnits ?? 15,
       waterTariffVersions: tariffVersions,
       waterTariffPlanId: derived.waterTariffPlanId
@@ -66,17 +72,20 @@ export function LeakDetectionPage() {
       id: generateId("leak"),
       householdId: household.id,
       meterId: waterMeter.id,
-      startDateTime: ts,
-      endDateTime: ts,
+      startDateTime: startTime ? new Date(startTime).toISOString() : ts,
+      endDateTime: endTime ? new Date(endTime).toISOString() : ts,
       startReadingM3: Number(startReading),
       endReadingM3: Number(endReading),
-      durationHours: Number(durationHours),
+      durationHours: evaluation.durationHours,
       litresPerHour: evaluation.litresPerHour,
       estimatedMonthlyLossM3: evaluation.estimatedMonthlyLossM3,
       estimatedMonthlyCostLkr: evaluation.estimatedMonthlyCostImpactLkr,
       confirmedNoIntentionalUse: confirmedOff,
       status: evaluation.status,
-      notes: notes.trim() || undefined,
+      notes:
+        [notes.trim(), evaluation.uncheckedSources.length ? `Not ruled out: ${evaluation.uncheckedSources.join("; ")}` : ""]
+          .filter(Boolean)
+          .join(" | ") || undefined,
       createdAt: ts,
       updatedAt: ts
     });
@@ -137,14 +146,43 @@ export function LeakDetectionPage() {
                 </div>
               </div>
 
+              <div className="rounded-xl border p-3 space-y-2">
+                <p className="text-xs sm:text-sm font-medium">Rule out overlooked water use</p>
+                {OVERLOOKED_WATER_SOURCES.map((src) => (
+                  <label key={src.key} className="flex items-start gap-2 text-xs min-h-[32px] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-sky-600"
+                      checked={ruledOut.includes(src.key)}
+                      onChange={(e) =>
+                        setRuledOut((cur) => (e.target.checked ? [...cur, src.key] : cur.filter((k) => k !== src.key)))
+                      }
+                    />
+                    <span>{src.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="lk-st">Test start time</Label>
+                  <Input id="lk-st" type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="lk-et">Test end time</Label>
+                  <Input id="lk-et" type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="lk-hours">Test Duration (Hours)</Label>
+                <Label htmlFor="lk-hours">Test Duration (Hours){timedHours !== undefined ? " (from start/end times)" : ""}</Label>
                 <Input
                   id="lk-hours"
                   type="number"
                   step="0.25"
                   min="0.25"
-                  value={durationHours}
+                  value={timedHours !== undefined ? timedHours.toFixed(2) : durationHours}
+                  readOnly={timedHours !== undefined}
                   onChange={(e) => setDurationHours(e.target.value)}
                 />
               </div>

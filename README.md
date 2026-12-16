@@ -1,6 +1,6 @@
-# UtilitySense - Smart Home Utility Manager
+# UtilitySense - Electricity & Water Consumption Investigation
 
-**Track. Understand. Control. Save.**
+**Where did my electricity and water go? Why did my bill go up? What can I change?**
 
 UtilitySense is a mobile-first Next.js application built with React, TypeScript, Tailwind CSS, Recharts, Dexie.js (IndexedDB), Neon PostgreSQL (`@neondatabase/serverless`), and Cloudinary to help residential households manage electricity bills, water bills, appliance inventories, water activities, meter readings, monthly budgets, leak diagnostics, and actionable utility savings.
 
@@ -9,6 +9,49 @@ Initially tailored for **Sri Lankan residential households** (CEB / EDL, LECO, a
 ---
 
 ## Core Capabilities
+
+### Consumption investigation
+
+Bill tracking is still available, but it is secondary to these features.
+
+- **Investigation dashboard (`/dashboard`)**:
+  - this period's usage for each utility
+  - actual meter units vs the inventory estimate (coverage %, unexplained or overestimated)
+  - top appliance, room, water activity and peak time of day
+  - the most recent change in a bill and why
+  - potential monthly savings, priced with the full tariff
+- **Bill investigation & root cause (`/investigate`)**:
+  - actual = current − previous reading; unexplained = actual − estimated; coverage = estimated ÷ actual
+  - breakdowns by appliance, room and category
+  - standby share and possibly missing appliances
+  - questionable assumptions and recommended steps
+  - rule-based bill-change decomposition, normalised by billing days. Duration, consumption, tariff, taxes, arrears and adjustments are kept separate. Each finding is labelled confirmed, estimated or possible.
+- **Day-by-day appliance engine**:
+  - 6 stored methods plus logged hours and logged kWh or cycles
+  - duty cycle applied once
+  - standby only during off hours
+  - weekday/weekend, per-day, seasonal and temporary schedules
+  - effective-dated history: edits take an "apply from" date
+  - actual usage logs replace the schedule for their day, never adding to it
+- **Appliance ranking**, **time-of-day bands** (morning, afternoon, evening, night) and a room view with electricity and water donuts.
+- **Measurement assistant (`/measure`)**:
+  - smart plug, sub-meter, meter isolation, energy label and nameplate methods
+  - safety guidance
+  - bucket-and-timer water flow test (L/min = litres × 60 ÷ seconds)
+- **Water engine**:
+  - fixtures, household members, flow source and logs
+  - a **tank-filling guard**: filling a storage tank is supply, not extra use, so it is not counted twice
+  - a leak test that requires overlooked uses to be ruled out first and never reports a confirmed leak
+- **Data quality (`/data-quality`)**:
+  - every figure carries a data-source class, from utility meter to default assumption
+  - reliability and completeness scores
+  - ranked fixes
+- **Forecast & targets (`/forecast`)**:
+  - pace forecast
+  - daily allowance, e.g. (150 − 110) ÷ 10 days = 4 kWh/day
+  - a reduction plan limited to flexible appliances
+
+### Platform & billing
 
 - **Interactive Landing Showcase (`/` / `/welcome`)**: Live Sri Lankan PUCSL & NWSDB bill estimator with 60/180 kWh slab-cliff alerts, on-device e-bill/SMS extraction sandbox, utility priority poll, FAQ accordion, and customer inquiry form synced to Neon PostgreSQL when configured.
 - **Personalized Dashboard & Date-Range Filtering**: Current cycle expenses, estimated next bills (electricity & water), budget pace, outstanding balances, day-normalized period comparisons, interactive charts, and explicit provenance labels (`Official Bill`, `Actual Meter`, `Estimated`, `Forecast`).
@@ -83,7 +126,7 @@ npm run test
 npm run build
 npm start
 
-# Run Playwright end-to-end tests
+# Run Playwright end-to-end tests (Mobile Chrome 390 px + Desktop Chrome 1440 px)
 npx playwright test
 ```
 
@@ -103,6 +146,7 @@ npx playwright test
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [Calculation Engine Methodology](docs/CALCULATION_ENGINE.md)
 - [Tariff Research & Verification Log](docs/TARIFF_VERIFICATION.md)
+- [Implementation Progress & Limitations](docs/PROGRESS.md)
 
 ---
 
@@ -111,3 +155,12 @@ npx playwright test
 - **Local OCR Language Pack & Smart Meter Hardware**: Bill & meter image OCR runs 100% locally in-browser via Tesseract.js WASM (first-time English OCR language data download requires internet access if not cached; pasted e-bill/SMS extraction works 100% offline). Uploaded attachment photos optionally persist via signed Cloudinary uploads when `CLOUDINARY_*` env vars are configured.
 - **Browser Notifications**: Due-date web notifications rely on browser/OS permissions and only fire when allowed by the browser environment.
 - **NWSDB Web Calculator API vs Gazette 2398/19**: As documented in `docs/TARIFF_VERIFICATION.md`, NWSDB's public `DirectPay` API still returned legacy Gazette 2343/28 unit rates during verification on `2026-12-02` despite Gazette 2398/19 being legally active; both versions are included and editable.
+- **Estimates are models, not measurements**:
+  - Inventory figures depend on the wattage, hours and flow you enter.
+  - Typical kWh for commonly missed appliances and the assumed time-of-day profiles are illustrative.
+  - Reliability scores are heuristic weights, not statistical confidence.
+- **No device integrations**:
+  - Smart plug and sub-meter readings are entered by hand.
+  - There is no live connection to plugs, smart meters or utility accounts.
+- **Time of day stops at four bands**: there is no hourly load curve.
+- See [docs/PROGRESS.md](docs/PROGRESS.md) for the full list.

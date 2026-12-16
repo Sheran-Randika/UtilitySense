@@ -5,6 +5,8 @@ import {
 } from "@/types/models";
 import { countActiveDaysInRange, diffDays, nowIso } from "@/utils/dates";
 import { generateId, roundCurrency } from "@/utils/formatters";
+import { calculateApplianceEnergyDetailed } from "@/engines/applianceEnergy";
+import { describeSchedule } from "@/engines/schedule";
 
 export interface ApplianceConsumptionResult {
   applianceId: string;
@@ -63,6 +65,36 @@ export function calculateApplianceConsumption(
     explicitTotalDays !== undefined
       ? Math.max(0, explicitTotalDays)
       : Math.max(0, diffDays(periodStart, periodEnd));
+
+  // Calendar-accurate path: delegate to the day-by-day engine so weekday/weekend, per-day,
+  // seasonal and temporary schedules are honoured on the actual dates of the period.
+  if (explicitTotalDays === undefined && appliance.isActive && appliance.quantity > 0 && totalDays > 0) {
+    const detailed = calculateApplianceEnergyDetailed({
+      appliance: { ...appliance, effectiveFrom: "", installationDate: undefined },
+      periodStart,
+      periodEnd
+    });
+    const sbW = Math.max(0, appliance.standbyWatts);
+    return {
+      applianceId: appliance.id,
+      name: appliance.name,
+      category: appliance.category,
+      roomId: appliance.roomId,
+      quantity: appliance.quantity,
+      calculationMode: appliance.calculationMode,
+      activeDays: detailed.operatingDays,
+      totalDays,
+      runningKwh: detailed.runningKwh,
+      standbyKwh: detailed.standbyKwh,
+      totalPeriodKwh: detailed.totalKwh,
+      dailyKwh: detailed.dailyKwh,
+      weeklyKwh: detailed.weeklyKwh,
+      monthly30DayKwh: detailed.monthly30DayKwh,
+      annualKwh: detailed.annualKwh,
+      standbyHoursInPeriod: sbW > 0 ? (detailed.standbyKwh * 1000) / (appliance.quantity * sbW) : 0,
+      assumptionSummary: `${describeSchedule(appliance.schedule)} · ${detailed.explanation[0]?.label ?? ""}`
+    };
+  }
 
   if (!appliance.isActive || totalDays === 0 || appliance.quantity <= 0) {
     return {

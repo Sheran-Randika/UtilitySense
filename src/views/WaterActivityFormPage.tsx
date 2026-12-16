@@ -24,7 +24,7 @@ export function WaterActivityFormPage() {
   const params = useParams();
   const id = typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : undefined;
   const router = useRouter();
-  const { household, waterActivities, rooms } = useHouseholdData();
+  const { household, waterActivities, rooms, members } = useHouseholdData();
   const existing = id ? waterActivities.find((w) => w.id === id) : undefined;
 
   const [name, setName] = React.useState(existing?.name ?? "");
@@ -61,6 +61,14 @@ export function WaterActivityFormPage() {
   );
   const [isActive, setIsActive] = React.useState(existing?.isActive ?? true);
   const [notes, setNotes] = React.useState(existing?.notes ?? "");
+  const [fixtureName, setFixtureName] = React.useState(existing?.fixtureName ?? "");
+  const [memberId, setMemberId] = React.useState(existing?.memberId ?? "");
+  const [tankFillRole, setTankFillRole] = React.useState<NonNullable<WaterActivity["tankFillRole"]>>(
+    existing?.tankFillRole ?? "supplies_modeled_activities"
+  );
+  const [flowSource, setFlowSource] = React.useState<NonNullable<WaterActivity["flowSource"]>>(
+    existing?.flowSource ?? "user_entered"
+  );
 
   const applyPreset = (p: (typeof WATER_ACTIVITY_PRESETS)[number]) => {
     setName(p.label);
@@ -76,6 +84,7 @@ export function WaterActivityFormPage() {
     setLitresPerUse(String(p.litresPerUse));
     setOperatingDays(String(p.operatingDaysPerWeek));
     setNotes(p.guidanceNote);
+    setFlowSource("preset_default");
   };
 
   const previewActivity: WaterActivity = {
@@ -93,6 +102,10 @@ export function WaterActivityFormPage() {
     litresPerUse: Math.max(0, Number(litresPerUse) || 0),
     measuredDailyLitres: Math.max(0, Number(measuredDailyLitres) || 0),
     operatingDaysPerWeek: Math.max(0, Math.min(7, Number(operatingDays) || 0)),
+    fixtureName: fixtureName.trim() || undefined,
+    memberId: memberId || undefined,
+    tankFillRole: category === "water_tank_filling" ? tankFillRole : undefined,
+    flowSource,
     isActive,
     effectiveFrom: todayIso(),
     createdAt: "",
@@ -348,6 +361,45 @@ export function WaterActivityFormPage() {
                 ))}
               </SelectNative>
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="wa-fixture">Fixture (optional)</Label>
+              <Input id="wa-fixture" value={fixtureName} onChange={(e) => setFixtureName(e.target.value)} placeholder="e.g., Master bathroom shower" />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="wa-member">Household member (optional)</Label>
+              <SelectNative id="wa-member" value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+                <option value="">Shared / whole household</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </SelectNative>
+              <p className="text-[11px] text-muted-foreground">For one person's record, set scope to household total and quantity 1 so people are not counted twice.</p>
+            </div>
+
+            {mode === "flow_based" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="wa-flowsrc">Where did the L/min figure come from?</Label>
+                <SelectNative id="wa-flowsrc" value={flowSource} onChange={(e) => setFlowSource(e.target.value as NonNullable<WaterActivity["flowSource"]>)}>
+                  <option value="preset_default">Preset example (not measured)</option>
+                  <option value="measured">Measured (bucket and timer)</option>
+                  <option value="user_entered">My own estimate</option>
+                </SelectNative>
+                <a href="/measure?tab=water" className="text-[11px] text-primary hover:underline">Measure the flow rate →</a>
+              </div>
+            )}
+
+            {category === "water_tank_filling" && (
+              <div className="sm:col-span-2 space-y-1.5 rounded-xl border border-sky-200 dark:border-sky-900 p-3">
+                <Label htmlFor="wa-tank">What does this tank supply?</Label>
+                <SelectNative id="wa-tank" value={tankFillRole} onChange={(e) => setTankFillRole(e.target.value as NonNullable<WaterActivity["tankFillRole"]>)}>
+                  <option value="supplies_modeled_activities">Showers/taps/toilets I have already added (do not count again)</option>
+                  <option value="independent_use">Uses I have not added separately (count it)</option>
+                </SelectNative>
+                <p className="text-[11px] text-muted-foreground">Tank water comes through the meter once. If the activities it feeds are already modeled, counting the tank too would double-count it.</p>
+              </div>
+            )}
 
             <div className="flex items-center justify-between rounded-xl border p-3">
               <span className="text-sm font-medium">Active</span>

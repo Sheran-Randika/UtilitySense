@@ -42,6 +42,13 @@ import {
   KeyRound,
   Package,
   MessageSquare,
+  Search,
+  ListOrdered,
+  Clock3,
+  ClipboardPen,
+  Ruler,
+  Target,
+  ShieldQuestion,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAppStore } from "@/store/useAppStore";
@@ -66,6 +73,8 @@ import { storageRepository } from "@/repositories/storageAdapter";
 export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
   const router = useRouter();
   const pathname = usePathname() || "/";
+  // Forms end in a primary Save action at the bottom; the floating add button would cover it.
+  const isFormRoute = /\/(new|edit)(\/|$)/.test(pathname) || pathname.startsWith("/onboarding");
   const searchParams = useSearchParams();
   const activeAdminTab = searchParams?.get("tab") || "overview";
   const {
@@ -92,43 +101,60 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
 
   const sidebarGroups = [
     {
-      label: "Overview",
+      label: "Investigate",
       items: [
         { to: "/dashboard", label: dict.nav.dashboard, icon: LayoutDashboard, end: true },
+        { to: "/investigate", label: "Analyze my bill", icon: Search },
         { to: "/insights", label: dict.nav.insights, icon: Lightbulb },
+        { to: "/data-quality", label: "Estimate accuracy", icon: ShieldQuestion },
         { to: "/analytics", label: dict.nav.analytics, icon: BarChart3 }
       ]
     },
     {
-      label: "Utilities",
+      label: "Electricity",
       items: [
-        { to: "/electricity", label: dict.nav.electricity, icon: Zap },
-        { to: "/electricity/bills", label: "Electricity Bills", icon: Receipt },
-        { to: "/appliances", label: dict.nav.appliances, icon: Cpu },
-        { to: "/water", label: dict.nav.water, icon: Droplets },
-        { to: "/water/bills", label: "Water Bills", icon: Receipt },
+        { to: "/electricity", label: dict.nav.electricity, icon: Zap, end: true },
+        { to: "/appliances/ranking", label: "Appliance ranking", icon: ListOrdered },
+        { to: "/appliances", label: dict.nav.appliances, icon: Cpu, end: true },
+        { to: "/electricity/time-of-day", label: "Time of day", icon: Clock3 },
+        { to: "/rooms", label: dict.nav.rooms, icon: DoorOpen },
+        { to: "/electricity/bills", label: "Electricity bills", icon: Receipt }
+      ]
+    },
+    {
+      label: "Water",
+      items: [
+        { to: "/water", label: dict.nav.water, icon: Droplets, end: true },
         { to: "/water-activities", label: dict.nav.waterActivities, icon: Waves },
-        { to: "/meters", label: dict.nav.meters, icon: Gauge },
-        { to: "/rooms", label: dict.nav.rooms, icon: DoorOpen }
-      ]
-    },
-    {
-      label: "Control & Save",
-      items: [
-        { to: "/budgets", label: dict.nav.budgets, icon: Wallet },
-        { to: "/simulator", label: dict.nav.simulator, icon: Sliders },
         { to: "/leak-detection", label: dict.nav.leakDetection, icon: AlertCircle },
-        { to: "/events", label: dict.nav.events, icon: CalendarPlus },
-        { to: "/payments", label: dict.nav.payments, icon: CreditCard },
-        { to: "/payments/calendar", label: "Due Calendar", icon: Calendar }
+        { to: "/water/bills", label: "Water bills", icon: Receipt }
       ]
     },
     {
-      label: "System",
+      label: "Record",
+      items: [
+        { to: "/usage-log", label: "Usage log", icon: ClipboardPen },
+        { to: "/meters", label: dict.nav.meters, icon: Gauge },
+        { to: "/measure", label: "Measurement assistant", icon: Ruler },
+        { to: "/events", label: dict.nav.events, icon: CalendarPlus }
+      ]
+    },
+    {
+      label: "Reduce",
+      items: [
+        { to: "/simulator", label: dict.nav.simulator, icon: Sliders },
+        { to: "/forecast", label: "Forecast & targets", icon: Target },
+        { to: "/budgets", label: dict.nav.budgets, icon: Wallet }
+      ]
+    },
+    {
+      label: "Account & billing",
       items: [
         ...(authSession?.role === "superadmin"
           ? [{ to: "/admin", label: "Superadmin Console", icon: ShieldCheck }]
           : []),
+        { to: "/payments", label: dict.nav.payments, icon: CreditCard },
+        { to: "/payments/calendar", label: "Due Calendar", icon: Calendar },
         { to: "/tariffs", label: dict.nav.tariffs, icon: Scale },
         { to: "/reports", label: dict.nav.reports, icon: FileText },
         { to: "/settings/backup", label: "Backup & Restore", icon: DatabaseBackup },
@@ -141,28 +167,28 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
 
   const quickActions = [
     {
-      title: "Scan bill (OCR & Extract)",
-      subtitle: "Extract fields from photo or pasted e-bill",
-      icon: ScanLine,
-      tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300",
-      to: "/electricity/bills/new?scan=1"
-    },
-    {
-      title: "Add electricity bill",
-      subtitle: "CEB / LECO meter bill or units",
-      icon: Zap,
+      title: "Analyze my electricity bill",
+      subtitle: "Where did my units go?",
+      icon: Search,
       tone: "text-amber-600 bg-amber-100 dark:bg-amber-950 dark:text-amber-300",
-      to: "/electricity/bills/new"
+      to: "/investigate?utility=electricity"
     },
     {
-      title: "Add water bill",
-      subtitle: "NWSDB cubic metre bill",
-      icon: Droplets,
+      title: "Analyze my water bill",
+      subtitle: "Where did my water go?",
+      icon: Search,
       tone: "text-sky-600 bg-sky-100 dark:bg-sky-950 dark:text-sky-300",
-      to: "/water/bills/new"
+      to: "/investigate?utility=water"
     },
     {
-      title: "Add meter reading",
+      title: "Record appliance usage",
+      subtitle: "Actual hours, cycles or measured kWh",
+      icon: ClipboardPen,
+      tone: "text-amber-600 bg-amber-100 dark:bg-amber-950 dark:text-amber-300",
+      to: "/usage-log"
+    },
+    {
+      title: "Record meter reading",
       subtitle: "Electricity kWh or water m³",
       icon: Gauge,
       tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300",
@@ -170,7 +196,7 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
     },
     {
       title: "Add electrical appliance",
-      subtitle: "Wattage, duty cycle & schedule",
+      subtitle: "Wattage and usage schedule",
       icon: Cpu,
       tone: "text-amber-600 bg-amber-100 dark:bg-amber-950 dark:text-amber-300",
       to: "/appliances/new"
@@ -183,19 +209,59 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
       to: "/water-activities/new"
     },
     {
-      title: "Record payment",
-      subtitle: "Log bill settlement or partial pay",
-      icon: CreditCard,
+      title: "Add a bill",
+      subtitle: "Enter or scan a CEB/LECO/NWSDB bill",
+      icon: ScanLine,
       tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300",
-      to: "/payments?action=record"
+      to: "/electricity/bills/new?scan=1"
+    },
+    {
+      title: "Investigate unusual consumption",
+      subtitle: "Estimate accuracy & unexplained use",
+      icon: ShieldQuestion,
+      tone: "text-red-600 bg-red-100 dark:bg-red-950 dark:text-red-300",
+      to: "/data-quality"
+    },
+    {
+      title: "Simulate savings",
+      subtitle: "What-if usage changes",
+      icon: Sliders,
+      tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300",
+      to: "/simulator"
     },
     {
       title: "Log consumption event",
-      subtitle: "Guests, outage, repair, solar",
+      subtitle: "Guests, new appliance, repair, leak",
       icon: CalendarPlus,
       tone: "text-violet-600 bg-violet-100 dark:bg-violet-950 dark:text-violet-300",
       to: "/events?action=new"
     }
+  ];
+
+  const mobileTabs = [
+    { to: "/dashboard", label: dict.nav.home, icon: Home, activeClass: "text-emerald-600 dark:text-emerald-400", match: (p: string) => p === "/dashboard" },
+    {
+      to: "/electricity",
+      label: "Electricity",
+      icon: Zap,
+      activeClass: "text-amber-600 dark:text-amber-400",
+      match: (p: string) => p.startsWith("/electricity") || p.startsWith("/appliances") || p.startsWith("/rooms")
+    },
+    {
+      to: "/water",
+      label: "Water",
+      icon: Droplets,
+      activeClass: "text-sky-600 dark:text-sky-400",
+      match: (p: string) => p.startsWith("/water") || p.startsWith("/leak-detection")
+    },
+    {
+      to: "/insights",
+      label: dict.nav.insights,
+      icon: Lightbulb,
+      activeClass: "text-emerald-600 dark:text-emerald-400",
+      match: (p: string) => p.startsWith("/insights") || p.startsWith("/investigate") || p.startsWith("/data-quality")
+    },
+    { to: "/more", label: dict.nav.more, icon: Menu, activeClass: "text-emerald-600 dark:text-emerald-400", match: (p: string) => p.startsWith("/more") }
   ];
 
   const handleSignOut = async () => {
@@ -472,7 +538,7 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
+        <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 pb-40 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
           {children}
         </main>
       </div>
@@ -547,72 +613,39 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
           </div>
         ) : (
           <div className="grid grid-cols-5 items-center h-16 px-1">
-          <Link
-            href="/dashboard"
-            className={cn(
-              "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium rounded-xl",
-              pathname === "/dashboard"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground"
-            )}
-          >
-            <Home className="h-5 w-5" />
-            <span>{dict.nav.home}</span>
-          </Link>
-
-          <Link
-            href="/utilities"
-            className={cn(
-              "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium rounded-xl",
-              pathname === "/utilities" || pathname.startsWith("/utilities/")
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground"
-            )}
-          >
-            <Zap className="h-5 w-5" />
-            <span>{dict.nav.utilities}</span>
-          </Link>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setQuickAddOpen(true)}
-              aria-label={dict.nav.add}
-              className="flex flex-col items-center justify-center -mt-4 h-14 w-14 rounded-2xl bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Plus className="h-6 w-6" />
-              <span className="text-[10px] font-semibold leading-none">{dict.nav.add}</span>
-            </button>
+            {mobileTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = tab.match(pathname);
+              return (
+                <Link
+                  key={tab.to}
+                  href={tab.to}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium rounded-xl",
+                    active ? tab.activeClass : "text-muted-foreground"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span>{tab.label}</span>
+                </Link>
+              );
+            })}
           </div>
-
-          <Link
-            href="/insights"
-            className={cn(
-              "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium rounded-xl",
-              pathname === "/insights" || pathname.startsWith("/insights/")
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground"
-            )}
-          >
-            <Lightbulb className="h-5 w-5" />
-            <span>{dict.nav.insights}</span>
-          </Link>
-
-          <Link
-            href="/more"
-            className={cn(
-              "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium rounded-xl",
-              pathname === "/more" || pathname.startsWith("/more/")
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground"
-            )}
-          >
-            <Menu className="h-5 w-5" />
-            <span>{dict.nav.more}</span>
-          </Link>
-        </div>
         )}
       </nav>
+
+      {/* Floating quick-add (mobile) */}
+      {!isSuperadminConsole && !isFormRoute && (
+        <button
+          type="button"
+          onClick={() => setQuickAddOpen(true)}
+          aria-label={dict.nav.add}
+          className="no-print lg:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       {/* Mobile-friendly Quick-Action Menu Bottom Sheet / Dialog */}
       <Dialog open={quickAddOpen} onOpenChange={setQuickAddOpen}>
@@ -620,10 +653,10 @@ export function AppLayout({ children }: { children?: React.ReactNode } = {}) {
           <DialogHeader>
             <DialogTitle>Quick Actions</DialogTitle>
             <DialogDescription>
-              Log a bill, meter reading, appliance, water activity, payment, or consumption event.
+              Investigate a bill, record usage or readings, or add to your household inventory.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-2 mt-1">
+          <div className="grid grid-cols-1 gap-2 mt-1 max-h-[65vh] overflow-y-auto">
             {quickActions.map((act) => {
               const Icon = act.icon;
               return (

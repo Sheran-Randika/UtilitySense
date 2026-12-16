@@ -1,6 +1,11 @@
 import Dexie, { type Table } from "dexie";
 import {
   Appliance,
+  ApplianceMeasurement,
+  ApplianceUsageLog,
+  InvestigationReportRecord,
+  WaterActivityLog,
+  WaterFlowMeasurement,
   ApplianceHistory,
   AppNotification,
   Bill,
@@ -53,6 +58,11 @@ export class UtilitySenseDB extends Dexie {
   simulationScenarios!: Table<SimulationScenario, string>;
   leakTests!: Table<LeakTestRecord, string>;
   notifications!: Table<AppNotification, string>;
+  applianceUsageLogs!: Table<ApplianceUsageLog, string>;
+  applianceMeasurements!: Table<ApplianceMeasurement, string>;
+  waterActivityLogs!: Table<WaterActivityLog, string>;
+  waterFlowMeasurements!: Table<WaterFlowMeasurement, string>;
+  investigationReports!: Table<InvestigationReportRecord, string>;
 
   constructor(dbName = "UtilitySenseDB") {
     super(dbName);
@@ -82,6 +92,14 @@ export class UtilitySenseDB extends Dexie {
       simulationScenarios: "id, householdId, utilityType",
       leakTests: "id, householdId, meterId, startDateTime",
       notifications: "id, householdId, read, category, triggeredAt"
+    });
+    // v3: consumption-investigation entities (usage logs, measurements, flow tests, saved reports)
+    this.version(3).stores({
+      applianceUsageLogs: "id, householdId, applianceId, date",
+      applianceMeasurements: "id, householdId, applianceId, measuredAt",
+      waterActivityLogs: "id, householdId, activityId, date",
+      waterFlowMeasurements: "id, householdId, activityId, measuredAt",
+      investigationReports: "id, householdId, utilityType, billId, createdAt"
     });
   }
 }

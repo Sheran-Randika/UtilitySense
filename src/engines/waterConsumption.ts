@@ -167,9 +167,15 @@ export function calculateWaterInventorySummary(
   totalAllocatedCostLkr = 0,
   explicitTotalDays?: number
 ): WaterInventorySummary {
-  const results = activities.map((act) =>
-    calculateWaterActivityConsumption(act, periodStart, periodEnd, explicitTotalDays)
+  // Tank filling that only re-supplies modeled showers/taps is excluded to avoid double counting.
+  const supplyOnlyIds = new Set(
+    activities
+      .filter((a) => a.category === "water_tank_filling" && a.tankFillRole !== "independent_use")
+      .map((a) => a.id)
   );
+  const results = activities
+    .filter((act) => !supplyOnlyIds.has(act.id))
+    .map((act) => calculateWaterActivityConsumption(act, periodStart, periodEnd, explicitTotalDays));
 
   const totalLitres = results.reduce((s, r) => s + r.totalLitres, 0);
   const totalCubicMetres = totalLitres / 1000;

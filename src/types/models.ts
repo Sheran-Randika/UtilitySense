@@ -242,7 +242,53 @@ export type ApplianceCalculationMode =
   | "measured_daily"
   | "annual_label";
 
+/** Time-of-day bands used for schedule attribution (local Asia/Colombo time). */
+export type TimeOfDayBand = "morning" | "afternoon" | "evening" | "night";
+
+/**
+ * Data-source classification attached to every consumption figure.
+ * Ordered roughly from most to least reliable.
+ */
+export type DataSourceClass =
+  | "utility_meter"
+  | "appliance_measurement"
+  | "energy_label"
+  | "user_recorded_time"
+  | "estimated_schedule"
+  | "default_assumption"
+  | "historical_forecast";
+
+export interface ScheduleSeasonalRule {
+  id: string;
+  label: string;
+  /** Calendar months 1..12 the rule applies to */
+  months: number[];
+  /** Hours per operating day while the rule applies */
+  dailyHours: number;
+}
+
+export interface ScheduleTemporaryChange {
+  id: string;
+  label: string;
+  startDate: string; // inclusive YYYY-MM-DD
+  endDate: string; // inclusive YYYY-MM-DD
+  dailyHours: number;
+}
+
 export interface ApplianceUsageSchedule {
+  /**
+   * uniform (legacy): dailyOperatingHours on operatingDaysPerWeek / specificDaysOfWeek
+   * weekday_weekend: weekdayHours Mon–Fri, weekendHours Sat–Sun
+   * per_day: perDayHours[0=Sun..6=Sat]
+   */
+  pattern?: "uniform" | "weekday_weekend" | "per_day";
+  weekdayHours?: number;
+  weekendHours?: number;
+  perDayHours?: number[];
+  /** Hours spent in each time-of-day band on a typical operating day (optional). */
+  timeOfDayHours?: Partial<Record<TimeOfDayBand, number>>;
+  seasonalRules?: ScheduleSeasonalRule[];
+  temporaryChanges?: ScheduleTemporaryChange[];
   operatingDaysPerWeek: number;
   specificDaysOfWeek?: number[]; // 0=Sun..6=Sat
   dailyOperatingHours: number;
@@ -276,9 +322,48 @@ export interface Appliance extends BaseEntity {
   condition: "excellent" | "good" | "fair" | "aging" | "faulty";
   isActive: boolean;
   isPresetDefault?: boolean;
+  /** Where the wattage figure came from. Preset values are never treated as verified. */
+  wattageSource?: "preset_default" | "nameplate_label" | "energy_label" | "measured" | "user_entered";
   effectiveFrom: string;
   notes?: string;
   imageDataUrl?: string;
+}
+
+/** Actual usage recorded for one appliance on one date. Replaces the scheduled estimate for that date. */
+export interface ApplianceUsageLog extends BaseEntity {
+  householdId: string;
+  applianceId: string;
+  date: string; // YYYY-MM-DD
+  hours?: number;
+  cycles?: number;
+  /** Directly measured kWh for the day (smart plug / submeter); takes priority over hours/cycles */
+  kwh?: number;
+  source: "user_recorded" | "smart_plug" | "submeter";
+  notes?: string;
+}
+
+export type ApplianceMeasurementMethod =
+  | "smart_plug"
+  | "submeter"
+  | "energy_label"
+  | "nameplate_label"
+  | "meter_isolation";
+
+export interface ApplianceMeasurement extends BaseEntity {
+  householdId: string;
+  applianceId: string;
+  method: ApplianceMeasurementMethod;
+  measuredAt: string; // YYYY-MM-DD
+  /** kWh measured over durationHours (smart plug / submeter / isolation test) */
+  measuredKwh?: number;
+  durationHours?: number;
+  /** Derived or entered average watts */
+  averageWatts?: number;
+  /** Label figures */
+  annualLabelKwh?: number;
+  nameplateWatts?: number;
+  appliedToEstimate: boolean;
+  notes?: string;
 }
 
 export interface ApplianceHistory extends BaseEntity {
@@ -325,6 +410,17 @@ export interface WaterActivity extends BaseEntity {
   measuredDailyLitres?: number;
   operatingDaysPerWeek: number;
   specificDaysOfWeek?: number[];
+  /** Physical fixture this activity uses, e.g. "Master bathroom shower" */
+  fixtureName?: string;
+  /** Optional household member the activity belongs to (individual records) */
+  memberId?: string;
+  /**
+   * For water_tank_filling: "supplies_modeled_activities" (default) means the tank feeds
+   * showers/taps already modeled, so its volume is NOT added again to the total.
+   */
+  tankFillRole?: "supplies_modeled_activities" | "independent_use";
+  /** Where the flow/volume figure came from */
+  flowSource?: "preset_default" | "measured" | "user_entered";
   isActive: boolean;
   effectiveFrom: string;
   notes?: string;
@@ -337,6 +433,41 @@ export interface WaterActivityHistory extends BaseEntity {
   effectiveTo?: string;
   snapshotState: Omit<WaterActivity, "id" | "createdAt" | "updatedAt">;
   changeReason: string;
+}
+
+export interface WaterActivityLog extends BaseEntity {
+  householdId: string;
+  activityId: string;
+  date: string; // YYYY-MM-DD
+  litres?: number;
+  uses?: number;
+  minutesPerUse?: number;
+  notes?: string;
+}
+
+export interface WaterFlowMeasurement extends BaseEntity {
+  householdId: string;
+  activityId?: string;
+  fixtureLabel: string;
+  containerLitres: number;
+  fillSeconds: number;
+  flowLpm: number;
+  measuredAt: string;
+  appliedToActivity: boolean;
+}
+
+export interface InvestigationReportRecord extends BaseEntity {
+  householdId: string;
+  utilityType: UtilityType;
+  billId: string;
+  compareBillId?: string;
+  title: string;
+  actualUnits: number;
+  estimatedUnits: number;
+  unexplainedUnits: number;
+  coveragePercent: number;
+  /** Frozen JSON of the report as generated, so later inventory edits do not alter it */
+  payloadJson: string;
 }
 
 export type TariffVerificationStatus = "verified" | "illustrative" | "custom" | "unverified";
@@ -600,5 +731,10 @@ export interface ExportBundle {
     simulationScenarios: SimulationScenario[];
     leakTests: LeakTestRecord[];
     notifications: AppNotification[];
+    applianceUsageLogs?: ApplianceUsageLog[];
+    applianceMeasurements?: ApplianceMeasurement[];
+    waterActivityLogs?: WaterActivityLog[];
+    waterFlowMeasurements?: WaterFlowMeasurement[];
+    investigationReports?: InvestigationReportRecord[];
   };
 }

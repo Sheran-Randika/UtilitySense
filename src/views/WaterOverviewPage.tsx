@@ -22,6 +22,7 @@ import {
   CartesianGrid
 } from "recharts";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
+import { UtilityToolStrip } from "@/components/shared/InvestigationUI";
 import { PageHeader, StatCard, DataProvenanceBadge, EmptyState } from "@/components/shared/CommonUI";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,16 @@ export function WaterOverviewPage() {
             </Button>
           </>
         }
+      />
+      <UtilityToolStrip
+        links={[
+          { href: "/investigate?utility=water", label: "Analyze my bill" },
+          { href: "/water-activities", label: "Activities" },
+          { href: "/measure?tab=water", label: "Measure tap flow" },
+          { href: "/usage-log", label: "Record usage" },
+          { href: "/leak-detection", label: "Leak test" },
+          { href: "/forecast", label: "Forecast & target" }
+        ]}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

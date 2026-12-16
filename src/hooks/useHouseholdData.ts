@@ -11,6 +11,15 @@ import { evaluateUtilityBudget } from "@/engines/budget";
 import { reconcileConsumption } from "@/engines/reconciliation";
 import { generateSmartInsights } from "@/engines/insights";
 import { getCurrentBillingWindow, todayIso } from "@/utils/dates";
+import { calculateHouseholdElectricity, identifyPeakBand } from "@/engines/applianceEnergy";
+import { calculateHouseholdWater } from "@/engines/waterUsage";
+import { investigateElectricityBill, investigateWaterBill } from "@/engines/billInvestigation";
+import {
+  assessApplianceInputs,
+  assessWaterActivityInputs,
+  rankIssues,
+  summarizeSourceQuality
+} from "@/engines/dataQuality";
 
 export function useHouseholdData() {
   const { activeHouseholdId } = useAppStore();
@@ -60,6 +69,11 @@ export function useHouseholdData() {
         scenarios: [],
         leakTests: [],
         notifications: [],
+        applianceUsageLogs: [],
+        applianceMeasurements: [],
+        waterActivityLogs: [],
+        waterFlowMeasurements: [],
+        investigationReports: [],
         utilityProviders,
         tariffPlans,
         tariffVersions
@@ -86,7 +100,12 @@ export function useHouseholdData() {
       snapshots,
       scenarios,
       leakTests,
-      notifications
+      notifications,
+      applianceUsageLogs,
+      applianceMeasurements,
+      waterActivityLogs,
+      waterFlowMeasurements,
+      investigationReports
     ] = await Promise.all([
       db.householdMembers.where("householdId").equals(hid).toArray(),
       db.rooms.where("householdId").equals(hid).toArray(),
@@ -106,7 +125,12 @@ export function useHouseholdData() {
       db.consumptionSnapshots.where("householdId").equals(hid).toArray(),
       db.simulationScenarios.where("householdId").equals(hid).toArray(),
       db.leakTests.where("householdId").equals(hid).toArray(),
-      db.notifications.where("householdId").equals(hid).toArray()
+      db.notifications.where("householdId").equals(hid).toArray(),
+      db.applianceUsageLogs.where("householdId").equals(hid).toArray(),
+      db.applianceMeasurements.where("householdId").equals(hid).toArray(),
+      db.waterActivityLogs.where("householdId").equals(hid).toArray(),
+      db.waterFlowMeasurements.where("householdId").equals(hid).toArray(),
+      db.investigationReports.where("householdId").equals(hid).toArray()
     ]);
 
     return {
@@ -133,6 +157,11 @@ export function useHouseholdData() {
       scenarios,
       leakTests,
       notifications,
+      applianceUsageLogs,
+      applianceMeasurements,
+      waterActivityLogs,
+      waterFlowMeasurements,
+      investigationReports,
       utilityProviders,
       tariffPlans,
       tariffVersions
@@ -393,6 +422,87 @@ export function useHouseholdData() {
       occupantsCount: hh.occupantsCount
     });
 
+    // ---- Consumption investigation (history- and log-aware) ----
+    const currentElectricity = calculateHouseholdElectricity({
+      appliances: raw.appliances,
+      rooms: raw.rooms,
+      periodStart: currentWindow.startDate,
+      periodEnd: currentWindow.endDate,
+      history: raw.applianceHistory,
+      logs: raw.applianceUsageLogs,
+      energyChargeToAllocate: invElecBill.energyCharge,
+      marginalSavingsFn: (baseline, saved) =>
+        calculateElectricitySavingsDelta({
+          baselineUnits: Math.max(baseline, electricityForecast.expectedFinalUnits),
+          savedUnits: saved,
+          billingDays: currentWindow.billingDays,
+          startDate: currentWindow.startDate,
+          endDate: currentWindow.endDate,
+          versions: raw.tariffVersions,
+          tariffPlanId: elecTariffPlanId,
+          includeTaxes: includeElecTax
+        }).billSavingsLkr
+    });
+    const currentWater = calculateHouseholdWater({
+      activities: raw.waterActivities,
+      rooms: raw.rooms,
+      members: raw.members,
+      occupantsCount: hh.occupantsCount,
+      periodStart: currentWindow.startDate,
+      periodEnd: currentWindow.endDate,
+      history: raw.waterActivityHistory,
+      logs: raw.waterActivityLogs,
+      usageChargeToAllocate: invWaterBill.usageCharge
+    });
+    const peakBand = identifyPeakBand(currentElectricity);
+
+    const latestElectricityInvestigation = latestElecBill
+      ? investigateElectricityBill({
+          bill: latestElecBill,
+          previousBill: electricityBills[1],
+          appliances: raw.appliances,
+          history: raw.applianceHistory,
+          logs: raw.applianceUsageLogs,
+          rooms: raw.rooms,
+          events: raw.events,
+          tariffVersions: raw.tariffVersions,
+          tariffPlanId: elecTariffPlanId,
+          includeTaxes: includeElecTax
+        })
+      : null;
+    const latestWaterInvestigation = latestWaterBill
+      ? investigateWaterBill({
+          bill: latestWaterBill,
+          previousBill: waterBills[1],
+          activities: raw.waterActivities,
+          history: raw.waterActivityHistory,
+          logs: raw.waterActivityLogs,
+          rooms: raw.rooms,
+          members: raw.members,
+          occupantsCount: hh.occupantsCount,
+          events: raw.events,
+          tariffVersions: raw.tariffVersions,
+          tariffPlanId: waterTariffPlanId,
+          includeVat: includeWaterVat,
+          seweragePercent: waterAccount?.hasSewerageConnection ? seweragePct : 0
+        })
+      : null;
+
+    const applianceIssues = rankIssues(raw.appliances.flatMap(assessApplianceInputs));
+    const waterIssues = rankIssues(raw.waterActivities.flatMap(assessWaterActivityInputs));
+    const highAppIds = new Set(applianceIssues.filter((i) => i.severity === "high").map((i) => i.entityId));
+    const highWaterIds = new Set(waterIssues.filter((i) => i.severity === "high").map((i) => i.entityId));
+    const electricityQuality = summarizeSourceQuality(
+      currentElectricity.sourceBreakdown,
+      activeAppliances.length,
+      activeAppliances.filter((a) => highAppIds.has(a.id)).length
+    );
+    const waterQuality = summarizeSourceQuality(
+      currentWater.sourceBreakdown,
+      activeWaterActivities.length,
+      activeWaterActivities.filter((a) => highWaterIds.has(a.id)).length
+    );
+
     const unpaidBills = raw.bills
       .filter((b) => b.paymentStatus !== "paid" && b.totalPayable > b.paidAmount)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -421,7 +531,21 @@ export function useHouseholdData() {
       waterReconciliation,
       insights,
       unpaidBills,
-      totalOutstandingLkr
+      totalOutstandingLkr,
+      invElecBill,
+      invWaterBill,
+      includeElecTax,
+      includeWaterVat,
+      seweragePct: waterAccount?.hasSewerageConnection ? seweragePct : 0,
+      currentElectricity,
+      currentWater,
+      peakBand,
+      latestElectricityInvestigation,
+      latestWaterInvestigation,
+      applianceIssues,
+      waterIssues,
+      electricityQuality,
+      waterQuality
     };
   }, [raw]);
 
@@ -451,6 +575,11 @@ export function useHouseholdData() {
       scenarios: [],
       leakTests: [],
       notifications: [],
+      applianceUsageLogs: [],
+      applianceMeasurements: [],
+      waterActivityLogs: [],
+      waterFlowMeasurements: [],
+      investigationReports: [],
       utilityProviders: [],
       tariffPlans: [],
       tariffVersions: []

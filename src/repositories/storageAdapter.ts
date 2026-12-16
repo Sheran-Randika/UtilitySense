@@ -44,7 +44,12 @@ export class DexieStorageRepository implements IStorageRepository {
       consumptionSnapshots,
       simulationScenarios,
       leakTests,
-      notifications
+      notifications,
+      applianceUsageLogs,
+      applianceMeasurements,
+      waterActivityLogs,
+      waterFlowMeasurements,
+      investigationReports
     ] = await Promise.all([
       this.database.userProfiles.toArray(),
       this.database.userSettings.toArray(),
@@ -70,7 +75,12 @@ export class DexieStorageRepository implements IStorageRepository {
       this.database.consumptionSnapshots.toArray(),
       this.database.simulationScenarios.toArray(),
       this.database.leakTests.toArray(),
-      this.database.notifications.toArray()
+      this.database.notifications.toArray(),
+      this.database.applianceUsageLogs.toArray(),
+      this.database.applianceMeasurements.toArray(),
+      this.database.waterActivityLogs.toArray(),
+      this.database.waterFlowMeasurements.toArray(),
+      this.database.investigationReports.toArray()
     ]);
 
     return {
@@ -102,7 +112,12 @@ export class DexieStorageRepository implements IStorageRepository {
         consumptionSnapshots,
         simulationScenarios,
         leakTests,
-        notifications
+        notifications,
+        applianceUsageLogs,
+        applianceMeasurements,
+        waterActivityLogs,
+        waterFlowMeasurements,
+        investigationReports
       }
     };
   }
@@ -144,7 +159,12 @@ export class DexieStorageRepository implements IStorageRepository {
       this.database.consumptionSnapshots,
       this.database.simulationScenarios,
       this.database.leakTests,
-      this.database.notifications
+      this.database.notifications,
+      this.database.applianceUsageLogs,
+      this.database.applianceMeasurements,
+      this.database.waterActivityLogs,
+      this.database.waterFlowMeasurements,
+      this.database.investigationReports
     ];
 
     let importedRecords = 0;
@@ -179,7 +199,12 @@ export class DexieStorageRepository implements IStorageRepository {
         [this.database.consumptionSnapshots, d.consumptionSnapshots],
         [this.database.simulationScenarios, d.simulationScenarios],
         [this.database.leakTests, d.leakTests],
-        [this.database.notifications, d.notifications]
+        [this.database.notifications, d.notifications],
+        [this.database.applianceUsageLogs, d.applianceUsageLogs],
+        [this.database.applianceMeasurements, d.applianceMeasurements],
+        [this.database.waterActivityLogs, d.waterActivityLogs],
+        [this.database.waterFlowMeasurements, d.waterFlowMeasurements],
+        [this.database.investigationReports, d.investigationReports]
       ];
 
       for (const [table, rows] of entries) {
@@ -214,7 +239,12 @@ export class DexieStorageRepository implements IStorageRepository {
       this.database.consumptionSnapshots,
       this.database.simulationScenarios,
       this.database.leakTests,
-      this.database.notifications
+      this.database.notifications,
+      this.database.applianceUsageLogs,
+      this.database.applianceMeasurements,
+      this.database.waterActivityLogs,
+      this.database.waterFlowMeasurements,
+      this.database.investigationReports
     ];
 
     await this.database.transaction("rw", tablesToWipe, async () => {

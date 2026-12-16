@@ -22,6 +22,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
+import { UtilityToolStrip } from "@/components/shared/InvestigationUI";
 import {
   PageHeader,
   StatCard,
@@ -120,6 +121,17 @@ export function ElectricityOverviewPage() {
             </Button>
           </>
         }
+      />
+      <UtilityToolStrip
+        links={[
+          { href: "/investigate?utility=electricity", label: "Analyze my bill" },
+          { href: "/appliances/ranking", label: "Appliance ranking" },
+          { href: "/electricity/time-of-day", label: "Time of day" },
+          { href: "/rooms", label: "Rooms" },
+          { href: "/usage-log", label: "Record usage" },
+          { href: "/measure", label: "Measure an appliance" },
+          { href: "/forecast", label: "Forecast & target" }
+        ]}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

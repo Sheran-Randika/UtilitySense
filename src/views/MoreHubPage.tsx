@@ -20,7 +20,15 @@ import {
   ArrowRight,
   Crown,
   LogIn,
-  ShieldCheck
+  ShieldCheck,
+  Search,
+  ListOrdered,
+  Clock3,
+  ClipboardPen,
+  Ruler,
+  Target,
+  ShieldQuestion,
+  Gauge
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/CommonUI";
@@ -29,6 +37,25 @@ import { useAppStore } from "@/store/useAppStore";
 export function MoreHubPage() {
   const { authSession } = useAppStore();
   const sections = [
+    {
+      title: "Investigate consumption",
+      links: [
+        { to: "/investigate?utility=electricity", label: "Analyze my electricity bill", desc: "Actual vs estimated, root causes", icon: Search },
+        { to: "/investigate?utility=water", label: "Analyze my water bill", desc: "Where did my water go?", icon: Search },
+        { to: "/appliances/ranking", label: "Appliance ranking", desc: "Which appliances use the most", icon: ListOrdered },
+        { to: "/electricity/time-of-day", label: "Time-of-day timeline", desc: "Morning, afternoon, evening, night", icon: Clock3 },
+        { to: "/data-quality", label: "Estimate accuracy", desc: "Unexplained use & missing inputs", icon: ShieldQuestion }
+      ]
+    },
+    {
+      title: "Record & measure",
+      links: [
+        { to: "/usage-log", label: "Usage log", desc: "Actual appliance & water use", icon: ClipboardPen },
+        { to: "/meters", label: "Meter readings", desc: "Electricity & water meters", icon: Gauge },
+        { to: "/measure", label: "Measurement assistant", desc: "Wattage label, plug monitor, tap flow", icon: Ruler },
+        { to: "/forecast", label: "Forecast & targets", desc: "Next bill & daily allowance", icon: Target }
+      ]
+    },
     {
       title: "Analysis & Planning",
       links: [
@@ -40,7 +67,7 @@ export function MoreHubPage() {
       ]
     },
     {
-      title: "Billing & Finance",
+      title: "Billing & payments (secondary)",
       links: [
         { to: "/payments", label: "Payment History", desc: "Settle bills & partial payments", icon: CreditCard },
         { to: "/payments/calendar", label: "Payment Calendar", desc: "Upcoming due dates & reminders", icon: Calendar },

@@ -273,7 +273,15 @@ export function installAutoPersistenceHooks(): void {
     db.tariffVersions,
     db.budgets,
     db.consumptionEvents,
-    db.leakTests
+    db.leakTests,
+    db.applianceHistory,
+    db.waterActivityHistory,
+    db.simulationScenarios,
+    db.applianceUsageLogs,
+    db.applianceMeasurements,
+    db.waterActivityLogs,
+    db.waterFlowMeasurements,
+    db.investigationReports
   ];
 
   for (const table of watchedTables) {

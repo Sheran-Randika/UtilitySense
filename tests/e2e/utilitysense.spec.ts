@@ -650,6 +650,26 @@ test.describe("UtilitySense End-to-End Verification", () => {
     await expect(page).toHaveURL(/\/meters$/);
     await expect(page.getByText("1,205.00 kWh").first()).toBeVisible();
 
+    // 6b. Bill investigation report compares meter vs inventory for the same period
+    await page.goto("/investigate?utility=electricity");
+    await expect(page.getByRole("heading", { name: /Why did I get this electricity bill/i })).toBeVisible();
+    await expect(page.getByText("Actual (meter)")).toBeVisible();
+    await expect(page.getByText("180.0 kWh", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Unexplained|Overestimated by/).first()).toBeVisible();
+    await expect(page.getByText("Possibly missing appliances")).toBeVisible();
+
+    // 6c. Record actual usage, which replaces the schedule for that day
+    await page.goto("/usage-log");
+    await page.getByLabel(/Hours \(0–24\)/).fill("8");
+    await page.getByRole("button", { name: /Save usage log/i }).click();
+    await expect(page.getByText(/8 h/).first()).toBeVisible();
+
+    // 6d. Ranking and time-of-day pages render the appliance
+    await page.goto("/appliances/ranking");
+    await expect(page.getByRole("link", { name: "9W LED Bulbs (10)" })).toBeVisible();
+    await page.goto("/electricity/time-of-day");
+    await expect(page.getByRole("heading", { name: /Electricity by time of day/i })).toBeVisible();
+
     // 7. Record Partial Payment on Electricity Bill
     await page.goto("/payments?action=record");
     await page.getByLabel(/Amount/i).fill("2000");
@@ -744,7 +764,7 @@ test.describe("UtilitySense End-to-End Verification", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Quick Actions" })).toBeVisible();
-    await expect(page.getByRole("dialog").getByText("Add electricity bill")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("Analyze my electricity bill")).toBeVisible();
     await page.getByRole("button", { name: "Close dialog" }).click();
 
     // Verify Dark mode toggle
@@ -783,6 +803,15 @@ test.describe("UtilitySense End-to-End Verification", () => {
       "/settings/backup",
       "/settings/app",
       "/help",
+      "/investigate",
+      "/investigate?utility=water",
+      "/appliances/ranking",
+      "/electricity/time-of-day",
+      "/usage-log",
+      "/measure",
+      "/measure?tab=water",
+      "/data-quality",
+      "/forecast",
       "/",
       "/dashboard",
       "/login",

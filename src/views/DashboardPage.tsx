@@ -2,89 +2,97 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import {
-  Zap,
-  Droplets,
-  Wallet,
-  CreditCard,
-  Calendar,
-  TrendingUp,
-  TrendingDown,
-  Cpu,
-  Waves,
-  Sparkles,
   AlertTriangle,
   ArrowRight,
-  Plus,
+  ClipboardPen,
+  Clock3,
+  Cpu,
+  DoorOpen,
+  Droplets,
+  Gauge,
+  PiggyBank,
+  Search,
+  ShieldQuestion,
+  Sliders,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Waves,
+  Zap
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Legend,
-} from "recharts";
 import { useHouseholdData } from "@/hooks/useHouseholdData";
-import { DateRangePreset, useAppStore } from "@/store/useAppStore";
-import {
-  PageHeader,
-  StatCard,
-  DataProvenanceBadge,
-  EmptyState,
-  SkeletonCard,
-} from "@/components/shared/CommonUI";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { EmptyState, SkeletonCard } from "@/components/shared/CommonUI";
+import { EvidenceBadge, QualityBadge, ShareBar, SourceBadge } from "@/components/shared/InvestigationUI";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input, SelectNative } from "@/components/ui/input";
-import { Progress } from "@/components/ui/controls";
+import { calculateElectricitySavingsDelta } from "@/engines/electricityTariff";
+import { calculateWaterSavingsDelta } from "@/engines/waterTariff";
+import { isFlexibleCategory } from "@/engines/targets";
+import { TIME_BANDS } from "@/engines/schedule";
 import { formatCurrency, formatNumber } from "@/utils/formatters";
-import { addDaysIso, formatShortDate, todayIso } from "@/utils/dates";
+import { formatShortDate } from "@/utils/dates";
+import { cn } from "@/lib/utils";
 
-const CHART_COLORS = [
-  "#059669",
-  "#f59e0b",
-  "#0ea5e9",
-  "#8b5cf6",
-  "#ec4899",
-  "#14b8a6",
+const ACTIONS = [
+  { label: "Analyze my electricity bill", to: "/investigate?utility=electricity", icon: Search, tone: "electricity" as const },
+  { label: "Analyze my water bill", to: "/investigate?utility=water", icon: Search, tone: "water" as const },
+  { label: "Add electrical appliance", to: "/appliances/new", icon: Cpu, tone: "outline" as const },
+  { label: "Record appliance usage", to: "/usage-log", icon: ClipboardPen, tone: "outline" as const },
+  { label: "Record meter reading", to: "/meters/new", icon: Gauge, tone: "outline" as const },
+  { label: "Investigate unusual consumption", to: "/data-quality", icon: ShieldQuestion, tone: "outline" as const },
+  { label: "Simulate savings", to: "/simulator", icon: Sliders, tone: "outline" as const }
 ];
 
 export function DashboardPage() {
   const router = useRouter();
-  const {
-    dateRangePreset,
-    setDateRangePreset,
-    customStartDate,
-    customEndDate,
-    setCustomDateRange,
-    setQuickAddOpen,
-  } = useAppStore();
   const data = useHouseholdData();
+
+  const savings = useMemo(() => {
+    const d = data.derived;
+    if (!d) return null;
+    const flexible = d.currentElectricity.items.filter((i) => isFlexibleCategory(i.category) && i.totalKwh > 0).slice(0, 3);
+    const kwhSaved = flexible.reduce((s, i) => s + i.totalKwh * 0.2, 0);
+    const elecBase = Math.max(d.electricityForecast.expectedFinalUnits, d.currentElectricity.totalKwh);
+    const elec = calculateElectricitySavingsDelta({
+      baselineUnits: elecBase,
+      savedUnits: kwhSaved,
+      billingDays: d.currentWindow.billingDays,
+      startDate: d.currentWindow.startDate,
+      endDate: d.currentWindow.endDate,
+      versions: data.tariffVersions,
+      tariffPlanId: d.elecTariffPlanId,
+      includeTaxes: d.includeElecTax
+    });
+    const topWater = d.currentWater.items.filter((i) => !i.supplyOnly && i.totalLitres > 0).slice(0, 3);
+    const m3Saved = topWater.reduce((s, i) => s + (i.totalLitres * 0.2) / 1000, 0);
+    const waterBase = Math.max(d.waterForecast.expectedFinalUnits, d.currentWater.totalCubicMetres);
+    let waterSaving = 0;
+    try {
+      waterSaving = calculateWaterSavingsDelta({
+        baselineUnitsM3: waterBase,
+        savedUnitsM3: m3Saved,
+        billingDays: d.currentWindow.billingDays,
+        startDate: d.currentWindow.startDate,
+        endDate: d.currentWindow.endDate,
+        versions: data.tariffVersions,
+        tariffPlanId: d.waterTariffPlanId,
+        includeVat: d.includeWaterVat,
+        seweragePercent: d.seweragePct
+      }).billSavingsLkr;
+    } catch {
+      waterSaving = 0;
+    }
+    return { flexible, kwhSaved, elecSaving: elec.billSavingsLkr, topWater, m3Saved, waterSaving };
+  }, [data.derived, data.tariffVersions]);
 
   if (data.loading) {
     return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     );
   }
@@ -94,863 +102,364 @@ export function DashboardPage() {
       <EmptyState
         icon={<Sparkles className="h-9 w-9 text-emerald-600" />}
         title="Welcome to UtilitySense"
-        description="Complete quick household onboarding to track bills, appliances, meter readings, forecasts, and personalized savings."
-        action={
-          <div className="flex flex-wrap gap-2 justify-center">
-            <Button onClick={() => router.push("/onboarding")}>
-              Start Household Setup
-            </Button>
-          </div>
-        }
+        description="Describe your home (rooms, appliances, water activities), then add a bill. UtilitySense shows where your units went and what to change."
+        action={<Button onClick={() => router.push("/onboarding")}>Start household setup</Button>}
       />
     );
   }
 
-  const { household, derived, events } = data;
+  const { household, derived } = data;
   const currency = household.currency;
   const {
     currentWindow,
-    electricityBills,
-    waterBills,
-    electricitySummary,
-    waterSummary,
-    electricityForecast,
-    waterForecast,
-    activeBudget,
-    electricityBudgetEval,
-    waterBudgetEval,
-    insights,
-    unpaidBills,
-    totalOutstandingLkr,
+    electricityForecast: ef,
+    waterForecast: wf,
+    currentElectricity: ce,
+    currentWater: cw,
+    peakBand,
+    latestElectricityInvestigation: ei,
+    latestWaterInvestigation: wi,
+    electricityQuality,
+    waterQuality,
+    insights
   } = derived;
 
-  // Date range filter logic for charts & filtered metrics
-  const refToday = todayIso(household.timezone);
-  const { filterStart, filterEnd } = (() => {
-    switch (dateRangePreset) {
-      case "current_period":
-        return {
-          filterStart: currentWindow.startDate,
-          filterEnd: currentWindow.endDate,
-        };
-      case "last_month":
-        return { filterStart: addDaysIso(refToday, -35), filterEnd: refToday };
-      case "last_3_months":
-        return { filterStart: addDaysIso(refToday, -95), filterEnd: refToday };
-      case "last_6_months":
-        return { filterStart: addDaysIso(refToday, -185), filterEnd: refToday };
-      case "last_12_months":
-        return { filterStart: addDaysIso(refToday, -370), filterEnd: refToday };
-      case "custom":
-        return {
-          filterStart: customStartDate || addDaysIso(refToday, -185),
-          filterEnd: customEndDate || refToday,
-        };
-    }
-  })();
-
-  const filteredElecBills = electricityBills.filter(
-    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd,
-  );
-  const filteredWaterBills = waterBills.filter(
-    (b) => b.billingEndDate >= filterStart && b.billingStartDate <= filterEnd,
-  );
-
-  // Compute monthly combined series for charts
-  const monthMap = new Map<
-    string,
-    {
-      month: string;
-      elecKwh: number;
-      elecEstKwh: number;
-      elecCost: number;
-      waterM3: number;
-      waterEstM3: number;
-      waterCost: number;
-    }
-  >();
-
-  for (const b of [...filteredElecBills].reverse()) {
-    const m = b.billingEndDate.slice(0, 7);
-    const cur = monthMap.get(m) ?? {
-      month: m,
-      elecKwh: 0,
-      elecEstKwh: Number(electricitySummary.totalPeriodKwh.toFixed(1)),
-      elecCost: 0,
-      waterM3: 0,
-      waterEstM3: Number(waterSummary.totalCubicMetres.toFixed(2)),
-      waterCost: 0,
-    };
-    cur.elecKwh += b.consumedUnits;
-    cur.elecCost += b.currentPeriodTotal;
-    monthMap.set(m, cur);
-  }
-
-  for (const b of [...filteredWaterBills].reverse()) {
-    const m = b.billingEndDate.slice(0, 7);
-    const cur = monthMap.get(m) ?? {
-      month: m,
-      elecKwh: 0,
-      elecEstKwh: Number(electricitySummary.totalPeriodKwh.toFixed(1)),
-      elecCost: 0,
-      waterM3: 0,
-      waterEstM3: Number(waterSummary.totalCubicMetres.toFixed(2)),
-      waterCost: 0,
-    };
-    cur.waterM3 += b.consumedUnits;
-    cur.waterCost += b.currentPeriodTotal;
-    monthMap.set(m, cur);
-  }
-
-  const trendSeries = Array.from(monthMap.values()).sort((a, b) =>
-    a.month.localeCompare(b.month),
-  );
-
-  // Current month estimated total expenses
-  const currentMonthEstimatedTotal =
-    electricityForecast.expectedFinalBillLkr +
-    waterForecast.expectedFinalBillLkr;
-
-  const combinedBudget =
-    activeBudget?.combinedCostBudget ??
-    ((activeBudget?.electricityCostBudget ?? 0) +
-      (activeBudget?.waterCostBudget ?? 0) ||
-      undefined);
-
-  const estimatedSpendToDate =
-    electricityBudgetEval.estimatedCostToDate +
-    waterBudgetEval.estimatedCostToDate;
-  const budgetRemaining =
-    combinedBudget !== undefined
-      ? combinedBudget - estimatedSpendToDate
-      : undefined;
-
-  const latestElec = electricityBills[0];
-  const prevElec = electricityBills[1];
-  const elecChangePct =
-    latestElec && prevElec && prevElec.consumedUnits > 0
-      ? ((latestElec.consumedUnits / Math.max(1, latestElec.billingDays) -
-          prevElec.consumedUnits / Math.max(1, prevElec.billingDays)) /
-          (prevElec.consumedUnits / Math.max(1, prevElec.billingDays))) *
-        100
-      : null;
-
-  const topAppliance = electricitySummary.items[0];
-  const topWaterActivity = waterSummary.items[0];
-  const nextDueBill = unpaidBills[0];
-
-  // Potential monthly savings estimate (20% AC/top load trim + LED/standby check)
-  const potentialMonthlySavings =
-    (topAppliance?.marginalSavingsIfRemoved
-      ? topAppliance.marginalSavingsIfRemoved * 0.2
-      : 0) +
-    (electricitySummary.totalStandbyKwh > 0
-      ? electricitySummary.totalStandbyKwh * 28
-      : 0);
-
-  const appliancePieData = electricitySummary.items.slice(0, 5).map((item) => ({
-    name: item.name,
-    value: Number(item.totalPeriodKwh.toFixed(1)),
-    id: item.applianceId,
-  }));
-
-  const roomBarData = electricitySummary.byRoom.slice(0, 6).map((rm) => ({
-    room: rm.roomName,
-    kWh: Number(rm.totalKwh.toFixed(1)),
-  }));
-
-  const waterBarData = waterSummary.items.slice(0, 6).map((w) => ({
-    activity: w.name,
-    m3: Number(w.totalCubicMetres.toFixed(2)),
-    id: w.activityId,
-  }));
+  const topAppliance = ce.items.find((i) => i.totalKwh > 0);
+  const topRoom = ce.byRoom.find((r) => r.totalKwh > 0 && r.roomId !== "unassigned") ?? ce.byRoom[0];
+  const topWater = cw.items.find((i) => !i.supplyOnly && i.totalLitres > 0);
+  const rc = ei?.rootCause;
+  const wrc = wi?.rootCause;
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={`Overview · ${household.name}`}
-        subtitle={`Cycle ${formatShortDate(currentWindow.startDate)} – ${formatShortDate(currentWindow.endDate)} (${currentWindow.elapsedDays}/${currentWindow.billingDays} days elapsed)`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <SelectNative
-              aria-label="Dashboard date range"
-              className="min-h-[40px] h-10 w-auto text-xs sm:text-sm"
-              value={dateRangePreset}
-              onChange={(e) =>
-                setDateRangePreset(e.target.value as DateRangePreset)
-              }
-            >
-              <option value="current_period">Current billing period</option>
-              <option value="last_month">Last month</option>
-              <option value="last_3_months">Last 3 months</option>
-              <option value="last_6_months">Last 6 months</option>
-              <option value="last_12_months">Last 12 months</option>
-              <option value="custom">Custom date range</option>
-            </SelectNative>
-            <Button size="sm" onClick={() => setQuickAddOpen(true)}>
-              <Plus className="h-4 w-4" /> Quick Log
+      <div>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{household.name}</h2>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Where did my electricity and water go?</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Current period {formatShortDate(currentWindow.startDate)} – {formatShortDate(currentWindow.endDate)} · day {currentWindow.elapsedDays} of {currentWindow.billingDays}
+        </p>
+      </div>
+
+      <div className="-mx-3 px-3 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 snap-x" role="list" aria-label="Primary actions">
+        {ACTIONS.map((a) => {
+          const Icon = a.icon;
+          return (
+            <Button key={a.to} role="listitem" variant={a.tone} size="sm" className="shrink-0 snap-start rounded-full" onClick={() => router.push(a.to)}>
+              <Icon className="h-4 w-4" /> {a.label}
             </Button>
-          </div>
-        }
-      />
-
-      {dateRangePreset === "custom" && (
-        <Card>
-          <CardContent className="p-3 flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium">From</span>
-              <Input
-                type="date"
-                className="h-9 min-h-[36px] w-auto"
-                value={customStartDate}
-                onChange={(e) =>
-                  setCustomDateRange(e.target.value, customEndDate)
-                }
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium">To</span>
-              <Input
-                type="date"
-                className="h-9 min-h-[36px] w-auto"
-                value={customEndDate}
-                onChange={(e) =>
-                  setCustomDateRange(customStartDate, e.target.value)
-                }
-              />
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Provenance Legend */}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>Data Labels:</span>
-        <DataProvenanceBadge kind="official_bill" />
-        <DataProvenanceBadge kind="meter_reading" />
-        <DataProvenanceBadge kind="estimated" />
-        <DataProvenanceBadge kind="forecast" />
+          );
+        })}
       </div>
 
-      {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          tone="emerald"
-          title="Est. Month Total Utilities"
-          value={formatCurrency(currentMonthEstimatedTotal, currency)}
-          subvalue={`Spend to date est. ${formatCurrency(estimatedSpendToDate, currency)}`}
-          icon={<Wallet className="h-5 w-5" />}
-          badge={<DataProvenanceBadge kind="forecast" />}
-          onClick={() => router.push("/analytics")}
-        />
-        <StatCard
+      {/* Current period */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <UtilityNowCard
           tone="electricity"
-          title="Estimated Next Electricity Bill"
-          value={formatCurrency(
-            electricityForecast.expectedFinalBillLkr,
-            currency,
-          )}
-          subvalue={`${formatNumber(electricityForecast.observedUnitsToDate, 1)} kWh to date → ${formatNumber(electricityForecast.expectedFinalUnits, 1)} kWh proj.`}
+          title="Electricity this period"
           icon={<Zap className="h-5 w-5" />}
-          badge={
-            <DataProvenanceBadge
-              kind={
-                electricityForecast.method === "meter_based"
-                  ? "meter_reading"
-                  : "estimated"
-              }
-            />
-          }
-          onClick={() => router.push("/electricity")}
+          observed={`${formatNumber(ef.observedUnitsToDate, 1)} kWh`}
+          observedLabel={ef.method === "meter_based" ? "Measured so far (meter)" : "Estimated so far"}
+          projected={`${formatNumber(ef.expectedFinalUnits, 0)} kWh`}
+          bill={formatCurrency(ef.expectedFinalBillLkr, currency, 0)}
+          range={`${formatCurrency(ef.lowerFinalBillLkr, currency, 0)} – ${formatCurrency(ef.upperFinalBillLkr, currency, 0)}`}
+          method={ef.methodLabel}
+          inventory={`${formatNumber(ce.totalKwh, 1)} kWh from your appliance inventory`}
+          href="/electricity"
         />
-        <StatCard
+        <UtilityNowCard
           tone="water"
-          title="Estimated Next Water Bill"
-          value={formatCurrency(waterForecast.expectedFinalBillLkr, currency)}
-          subvalue={`${formatNumber(waterForecast.observedUnitsToDate, 2)} m³ to date → ${formatNumber(waterForecast.expectedFinalUnits, 2)} m³ proj.`}
+          title="Water this period"
           icon={<Droplets className="h-5 w-5" />}
-          badge={
-            <DataProvenanceBadge
-              kind={
-                waterForecast.method === "meter_based"
-                  ? "meter_reading"
-                  : "estimated"
-              }
-            />
-          }
-          onClick={() => router.push("/water")}
-        />
-        <StatCard
-          tone={totalOutstandingLkr > 0 ? "danger" : "emerald"}
-          title="Outstanding Payments"
-          value={formatCurrency(totalOutstandingLkr, currency)}
-          subvalue={
-            nextDueBill
-              ? `Next due ${formatShortDate(nextDueBill.dueDate)} (${nextDueBill.providerName})`
-              : "All recorded bills settled"
-          }
-          icon={<CreditCard className="h-5 w-5" />}
-          badge={
-            nextDueBill ? (
-              <Badge
-                variant={
-                  nextDueBill.paymentStatus === "overdue"
-                    ? "destructive"
-                    : "warning"
-                }
-              >
-                <Calendar className="h-3 w-3" /> {unpaidBills.length} pending
-              </Badge>
-            ) : (
-              <Badge variant="success">Up to date</Badge>
-            )
-          }
-          onClick={() => router.push("/payments")}
+          observed={`${formatNumber(wf.observedUnitsToDate * 1000, 0)} L`}
+          observedLabel={wf.method === "meter_based" ? "Measured so far (meter)" : "Estimated so far"}
+          projected={`${formatNumber(wf.expectedFinalUnits, 1)} m³`}
+          bill={formatCurrency(wf.expectedFinalBillLkr, currency, 0)}
+          range={`${formatCurrency(wf.lowerFinalBillLkr, currency, 0)} – ${formatCurrency(wf.upperFinalBillLkr, currency, 0)}`}
+          method={wf.methodLabel}
+          inventory={`${formatNumber(cw.totalLitres, 0)} L from your water activities`}
+          href="/water"
         />
       </div>
 
-      {/* Secondary KPI Strip: Budget, Change vs Previous, Top Consumers, Potential Savings */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          title="Monthly Budget Remaining"
-          value={
-            budgetRemaining !== undefined
-              ? formatCurrency(budgetRemaining, currency)
-              : "Not configured"
-          }
-          subvalue={
-            combinedBudget
-              ? `Combined budget ${formatCurrency(combinedBudget, currency)}`
-              : "Tap to set electricity & water limits"
-          }
-          icon={<Wallet className="h-5 w-5" />}
-          onClick={() => router.push("/budgets")}
+      {/* Actual vs estimated */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <ReconCard
+          kind="electricity"
+          available={Boolean(ei)}
+          period={ei ? `${formatShortDate(ei.periodStart)} – ${formatShortDate(ei.periodEnd)}` : ""}
+          actual={ei ? `${formatNumber(ei.actualUnits, 1)} kWh` : ""}
+          estimated={ei ? `${formatNumber(ei.estimate.totalKwh, 1)} kWh` : ""}
+          unexplained={ei ? ei.unexplainedUnits : 0}
+          unexplainedText={ei ? `${formatNumber(Math.abs(ei.unexplainedUnits), 1)} kWh` : ""}
+          coverage={ei?.coveragePercent ?? 0}
+          over={ei?.overestimated ?? false}
         />
-        <StatCard
-          title="Consumption vs Prior Period"
-          value={
-            elecChangePct !== null
-              ? `${elecChangePct >= 0 ? "+" : ""}${elecChangePct.toFixed(1)}% /day`
-              : "Need 2+ bills"
-          }
-          subvalue={
-            latestElec && prevElec
-              ? `${latestElec.consumedUnits} vs ${prevElec.consumedUnits} kWh (day-normalized)`
-              : "Add historical bills for comparison"
-          }
-          icon={
-            elecChangePct !== null && elecChangePct > 0 ? (
-              <TrendingUp className="h-5 w-5 text-red-500" />
-            ) : (
-              <TrendingDown className="h-5 w-5 text-emerald-600" />
-            )
-          }
-          onClick={() => router.push("/insights")}
-        />
-        <StatCard
-          title="Highest Consuming Drivers"
-          value={topAppliance ? topAppliance.name : "No appliances"}
-          subvalue={`Elec: ${topAppliance ? `${formatNumber(topAppliance.totalPeriodKwh, 1)} kWh` : "-"} · Water: ${topWaterActivity ? topWaterActivity.name : "-"}`}
-          icon={
-            topAppliance ? (
-              <Cpu className="h-5 w-5" />
-            ) : (
-              <Waves className="h-5 w-5" />
-            )
-          }
-          onClick={() =>
-            router.push(
-              topAppliance
-                ? `/appliances/${topAppliance.applianceId}`
-                : "/appliances/new",
-            )
-          }
-        />
-        <StatCard
-          tone="emerald"
-          title="Potential Monthly Savings"
-          value={formatCurrency(potentialMonthlySavings, currency)}
-          subvalue="Illustrative estimate via What-If Simulator & standby trimming"
-          icon={<Sparkles className="h-5 w-5" />}
-          onClick={() => router.push("/simulator")}
+        <ReconCard
+          kind="water"
+          available={Boolean(wi)}
+          period={wi ? `${formatShortDate(wi.periodStart)} – ${formatShortDate(wi.periodEnd)}` : ""}
+          actual={wi ? `${formatNumber(wi.actualLitres, 0)} L` : ""}
+          estimated={wi ? `${formatNumber(wi.estimatedLitres, 0)} L` : ""}
+          unexplained={wi ? wi.unexplainedLitres : 0}
+          unexplainedText={wi ? `${formatNumber(Math.abs(wi.unexplainedLitres), 0)} L` : ""}
+          coverage={wi?.coveragePercent ?? 0}
+          over={wi?.overestimated ?? false}
         />
       </div>
 
-      {/* Budget Progress Bars */}
-      {(activeBudget?.electricityCostBudget ||
-        activeBudget?.waterCostBudget) && (
-        <Card>
-          <CardContent className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs sm:text-sm">
-                <span className="font-medium flex items-center gap-1.5">
-                  <Zap className="h-4 w-4 text-amber-500" /> Electricity Budget
-                  Pace
-                </span>
-                <span className="tabular-nums text-muted-foreground">
-                  {electricityBudgetEval.costProgressPercent.toFixed(0)}% used
-                </span>
-              </div>
-              <Progress
-                value={electricityBudgetEval.costProgressPercent}
-                indicatorClassName={
-                  electricityBudgetEval.costProgressPercent >= 90
-                    ? "bg-red-500"
-                    : "bg-amber-500"
-                }
-              />
-              <p className="text-xs text-muted-foreground">
-                {electricityBudgetEval.guidanceMessage}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs sm:text-sm">
-                <span className="font-medium flex items-center gap-1.5">
-                  <Droplets className="h-4 w-4 text-sky-500" /> Water Budget
-                  Pace
-                </span>
-                <span className="tabular-nums text-muted-foreground">
-                  {waterBudgetEval.costProgressPercent.toFixed(0)}% used
-                </span>
-              </div>
-              <Progress
-                value={waterBudgetEval.costProgressPercent}
-                indicatorClassName={
-                  waterBudgetEval.costProgressPercent >= 90
-                    ? "bg-red-500"
-                    : "bg-sky-500"
-                }
-              />
-              <p className="text-xs text-muted-foreground">
-                {waterBudgetEval.guidanceMessage}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* Top consumers */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <HighlightTile
+          icon={<Cpu className="h-4 w-4" />}
+          label="Highest-consuming appliance"
+          value={topAppliance?.name ?? "—"}
+          detail={topAppliance ? `${formatNumber(topAppliance.totalKwh, 1)} kWh · ${formatNumber(topAppliance.sharePercent, 0)}% · ${formatCurrency(topAppliance.allocatedEnergyCost, currency, 0)}` : "Add appliances"}
+          href={topAppliance ? `/appliances/${topAppliance.applianceId}` : "/appliances/new"}
+          tone="amber"
+        />
+        <HighlightTile
+          icon={<DoorOpen className="h-4 w-4" />}
+          label="Highest-consuming room"
+          value={topRoom && topRoom.totalKwh > 0 ? topRoom.roomName : "—"}
+          detail={topRoom && topRoom.totalKwh > 0 ? `${formatNumber(topRoom.totalKwh, 1)} kWh · ${formatNumber(topRoom.sharePercent, 0)}%` : "Assign rooms"}
+          href="/rooms"
+          tone="amber"
+        />
+        <HighlightTile
+          icon={<Waves className="h-4 w-4" />}
+          label="Highest water activity"
+          value={topWater?.name ?? "—"}
+          detail={topWater ? `${formatNumber(topWater.totalLitres, 0)} L · ${formatNumber(topWater.sharePercent, 0)}%` : "Add water activities"}
+          href={topWater ? `/water-activities/${topWater.activityId}/edit` : "/water-activities/new"}
+          tone="sky"
+        />
+        <HighlightTile
+          icon={<Clock3 className="h-4 w-4" />}
+          label="Likely peak time"
+          value={peakBand ? TIME_BANDS.find((b) => b.key === peakBand.band)!.label : "—"}
+          detail={peakBand ? `${TIME_BANDS.find((b) => b.key === peakBand.band)!.range} · ${peakBand.topAppliances.slice(0, 2).map((a) => a.name).join(", ")}` : "Needs schedules"}
+          href="/electricity/time-of-day"
+          tone="amber"
+        />
+      </div>
 
-      {/* Interactive Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Recent increases */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>
-                  Electricity Usage & Modeled Benchmark (kWh)
-                </CardTitle>
-                <CardDescription>
-                  Actual billed kWh vs current appliance inventory estimate
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/electricity")}
-              >
-                Details <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="h-64">
-            {trendSeries.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trendSeries}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Area
-                    type="monotone"
-                    dataKey="elecKwh"
-                    name="Actual Billed (kWh)"
-                    stroke="#f59e0b"
-                    fill="#f59e0b"
-                    fillOpacity={0.2}
-                    isAnimationActive={false}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="elecEstKwh"
-                    name="Modeled Inventory (kWh)"
-                    stroke="#059669"
-                    strokeDasharray="4 4"
-                    fill="transparent"
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                Add electricity bills to visualize usage trends.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Water Usage & Modeled Benchmark (m³)</CardTitle>
-                <CardDescription>
-                  Actual billed cubic metres vs activity estimate
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/water")}
-              >
-                Details <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="h-64">
-            {trendSeries.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trendSeries}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Area
-                    type="monotone"
-                    dataKey="waterM3"
-                    name="Actual Water (m³)"
-                    stroke="#0ea5e9"
-                    fill="#0ea5e9"
-                    fillOpacity={0.2}
-                    isAnimationActive={false}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="waterEstM3"
-                    name="Modeled Activities (m³)"
-                    stroke="#059669"
-                    strokeDasharray="4 4"
-                    fill="transparent"
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                Add water bills to visualize usage trends.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Monthly Utility Expense Comparison ({currency})
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              {rc?.direction === "decrease" ? <TrendingDown className="h-4 w-4 text-emerald-600" /> : <TrendingUp className="h-4 w-4 text-red-500" />}
+              Recent consumption change
             </CardTitle>
-            <CardDescription>
-              Electricity vs water charges by billing month
-            </CardDescription>
+            <CardDescription>Latest bill compared with the one before.</CardDescription>
           </CardHeader>
-          <CardContent className="h-64">
-            {trendSeries.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={trendSeries}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar
-                    dataKey="elecCost"
-                    name="Electricity"
-                    stackId="a"
-                    fill="#f59e0b"
-                    isAnimationActive={false}
-                  />
-                  <Bar
-                    dataKey="waterCost"
-                    name="Water"
-                    stackId="a"
-                    fill="#0ea5e9"
-                    radius={[4, 4, 0, 0]}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                No bill expenses recorded yet.
+          <CardContent className="space-y-3 text-sm">
+            {!rc && !wrc && <p className="text-muted-foreground">Add at least two bills for the same utility to see what changed.</p>}
+            {[rc, wrc].filter(Boolean).map((r) => (
+              <div key={r!.utilityType} className="space-y-1.5">
+                <p className="font-medium flex items-center gap-1.5">
+                  {r!.utilityType === "electricity" ? <Zap className="h-3.5 w-3.5 text-amber-500" /> : <Droplets className="h-3.5 w-3.5 text-sky-500" />}
+                  {r!.headline}
+                </p>
+                <ul className="space-y-1">
+                  {r!.contributors.filter((c) => c.kind !== "event").slice(0, 4).map((c) => (
+                    <li key={c.id} className="flex items-center gap-2 text-xs">
+                      <span className="flex-1 truncate">{c.label}</span>
+                      <EvidenceBadge kind={c.classification} />
+                      <span className="tabular-nums w-16 text-right">{c.units > 0 ? "+" : ""}{formatNumber(c.units, r!.unit === "m³" ? 2 : 1)} {r!.unit}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link href={`/investigate?utility=${r!.utilityType}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">Full root-cause analysis <ArrowRight className="h-3 w-3" /></Link>
               </div>
-            )}
+            ))}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Appliance Consumption Breakdown</CardTitle>
-                <CardDescription>
-                  Tap any slice or open inventory for details
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/appliances")}
-              >
-                Inventory <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2"><PiggyBank className="h-4 w-4 text-emerald-600" /> Potential monthly savings</CardTitle>
+            <CardDescription>If your top flexible appliances and water activities were used 20% less. Calculated with the full tariff, not the average rate.</CardDescription>
           </CardHeader>
-          <CardContent className="h-64">
-            {appliancePieData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={appliancePieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={78}
-                    paddingAngle={2}
-                    isAnimationActive={false}
-                    onClick={(entry: { id?: string }) => {
-                      if (entry?.id) router.push(`/appliances/${entry.id}`);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    {appliancePieData.map((_, i) => (
-                      <Cell
-                        key={i}
-                        fill={CHART_COLORS[i % CHART_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                Add electrical appliances to inspect load share.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Room-Based Energy Breakdown (kWh)</CardTitle>
-                <CardDescription>
-                  Modeled cycle consumption by household zone
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/rooms")}
-              >
-                Rooms <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="h-64">
-            {roomBarData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={roomBarData}
-                  layout="vertical"
-                  margin={{ left: 10 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis
-                    type="category"
-                    dataKey="room"
-                    width={100}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <Tooltip />
-                  <Bar
-                    dataKey="kWh"
-                    fill="#059669"
-                    radius={[0, 6, 6, 0]}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                Assign appliances to rooms to see room breakdown.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Water Activity Breakdown (m³)</CardTitle>
-                <CardDescription>
-                  Estimated volume by household water end-use
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/water-activities")}
-              >
-                Activities <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="h-64">
-            {waterBarData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={waterBarData}
-                  layout="vertical"
-                  margin={{ left: 10 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis
-                    type="category"
-                    dataKey="activity"
-                    width={115}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <Tooltip />
-                  <Bar
-                    dataKey="m3"
-                    fill="#0ea5e9"
-                    radius={[0, 6, 6, 0]}
-                    isAnimationActive={false}
-                    onClick={(entry: { id?: string }) => {
-                      if (entry?.id)
-                        router.push(`/water-activities/${entry.id}/edit`);
-                    }}
-                    className="cursor-pointer"
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                Add water activities to break down water use.
-              </div>
+          <CardContent className="text-sm space-y-2">
+            {savings && (
+              <>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-muted-foreground">Electricity ({formatNumber(savings.kwhSaved, 1)} kWh)</span>
+                  <span className="font-semibold tabular-nums text-emerald-600">{formatCurrency(savings.elecSaving, currency, 0)}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{savings.flexible.map((f) => f.name).join(", ") || "Add appliances"}</p>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-muted-foreground">Water ({formatNumber(savings.m3Saved * 1000, 0)} L)</span>
+                  <span className="font-semibold tabular-nums text-emerald-600">{formatCurrency(savings.waterSaving, currency, 0)}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{savings.topWater.map((f) => f.name).join(", ") || "Add water activities"}</p>
+                <Button size="sm" variant="outline" className="mt-1" onClick={() => router.push("/simulator")}>Try your own scenario</Button>
+              </>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Recent Insights & Household Events */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Smart Alerts & Insights</CardTitle>
-                <CardDescription>
-                  Explainable observations from your utility records
-                </CardDescription>
-              </div>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/insights">All Insights</Link>
-              </Button>
-            </div>
+      {/* Reasons + accuracy */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Estimated reasons for high consumption</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2.5">
-            {insights.slice(0, 4).map((ins) => (
-              <Link
-                key={ins.id}
-                href="/insights"
-                className="flex items-start gap-3 rounded-xl border p-3 hover:bg-muted/50 transition-colors"
-              >
-                <AlertTriangle
-                  className={`h-4 w-4 shrink-0 mt-0.5 ${
-                    ins.severity === "critical"
-                      ? "text-red-500"
-                      : ins.severity === "warning"
-                        ? "text-amber-500"
-                        : "text-emerald-600"
-                  }`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="text-sm font-semibold">{ins.title}</p>
-                    <Badge variant="muted" className="text-[10px] capitalize">
-                      {ins.statusLabel}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                    {ins.possibleCause}
-                  </p>
-                </div>
-              </Link>
-            ))}
-            {insights.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                No anomalies or alerts detected for current records.
-              </p>
+          <CardContent>
+            {insights.length === 0 && (ei?.investigationSteps.length ?? 0) === 0 ? (
+              <p className="text-sm text-muted-foreground">No issues detected yet. Add bills and inventory to get evidence-based explanations.</p>
+            ) : (
+              <ul className="space-y-2.5">
+                {insights.slice(0, 4).map((ins) => (
+                  <li key={ins.id} className="flex gap-2 text-sm">
+                    <AlertTriangle className={cn("h-4 w-4 shrink-0 mt-0.5", ins.severity === "critical" ? "text-red-500" : ins.severity === "warning" ? "text-orange-500" : "text-sky-500")} />
+                    <div className="min-w-0">
+                      <p className="font-medium">{ins.title}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2">{ins.possibleCause}</p>
+                    </div>
+                    <EvidenceBadge kind={ins.statusLabel} />
+                  </li>
+                ))}
+              </ul>
             )}
+            <Link href="/insights" className="text-xs text-primary hover:underline mt-3 inline-flex items-center gap-1">All insights <ArrowRight className="h-3 w-3" /></Link>
           </CardContent>
         </Card>
-
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Recent Household Events & Activity</CardTitle>
-                <CardDescription>
-                  Context timeline linked to usage periods
-                </CardDescription>
-              </div>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/events">Timeline</Link>
-              </Button>
-            </div>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Estimate accuracy</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2.5">
-            {events.slice(0, 4).map((ev) => (
-              <div
-                key={ev.id}
-                className="rounded-xl border p-3 flex items-start justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{ev.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {formatShortDate(ev.startDate)}
-                    {ev.endDate ? ` – ${formatShortDate(ev.endDate)}` : ""}
-                  </p>
-                </div>
-                <Badge
-                  variant={
-                    ev.utilityType === "electricity"
-                      ? "electricity"
-                      : ev.utilityType === "water"
-                        ? "water"
-                        : "default"
-                  }
-                >
-                  {ev.utilityType}
-                </Badge>
-              </div>
-            ))}
-            {events.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                No household consumption events logged yet.
-              </p>
-            )}
+          <CardContent className="space-y-3 text-sm">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between"><span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-amber-500" /> Electricity</span><QualityBadge rating={electricityQuality.rating} /></div>
+              <div className="flex flex-wrap gap-1">{electricityQuality.sourceShares.slice(0, 3).map((s) => <SourceBadge key={s.source} source={s.source} />)}</div>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between"><span className="flex items-center gap-1.5"><Droplets className="h-3.5 w-3.5 text-sky-500" /> Water</span><QualityBadge rating={waterQuality.rating} /></div>
+              <div className="flex flex-wrap gap-1">{waterQuality.sourceShares.slice(0, 3).map((s) => <SourceBadge key={s.source} source={s.source} />)}</div>
+            </div>
+            <p className="text-xs text-muted-foreground">{derived.applianceIssues.length + derived.waterIssues.length} input(s) could be improved.</p>
+            <Button size="sm" variant="outline" onClick={() => router.push("/data-quality")}>Improve accuracy</Button>
           </CardContent>
         </Card>
       </div>
+
+      {derived.totalOutstandingLkr > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Unpaid balance on recorded bills: {formatCurrency(derived.totalOutstandingLkr, currency)}. This affects the amount payable, not consumption. <Link href="/payments" className="text-primary hover:underline">Payments</Link>
+        </p>
+      )}
     </div>
+  );
+}
+
+function UtilityNowCard(props: {
+  tone: "electricity" | "water";
+  title: string;
+  icon: React.ReactNode;
+  observed: string;
+  observedLabel: string;
+  projected: string;
+  bill: string;
+  range: string;
+  method: string;
+  inventory: string;
+  href: string;
+}) {
+  const isE = props.tone === "electricity";
+  return (
+    <Link href={props.href} className="block">
+      <Card className={cn("h-full hover:shadow-md transition-shadow", isE ? "border-amber-200/80 dark:border-amber-900/60" : "border-sky-200/80 dark:border-sky-900/60")}>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className={cn("rounded-xl p-2", isE ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300")}>{props.icon}</div>
+            <p className="font-semibold">{props.title}</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <p className="text-[11px] text-muted-foreground">{props.observedLabel}</p>
+              <p className="text-lg font-bold tabular-nums">{props.observed}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">End of period</p>
+              <p className="text-lg font-bold tabular-nums">{props.projected}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">Estimated bill</p>
+              <p className="text-lg font-bold tabular-nums">{props.bill}</p>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Range {props.range} · {props.method}</p>
+          <p className="text-[11px] text-muted-foreground">{props.inventory}</p>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function ReconCard(props: {
+  kind: "electricity" | "water";
+  available: boolean;
+  period: string;
+  actual: string;
+  estimated: string;
+  unexplained: number;
+  unexplainedText: string;
+  coverage: number;
+  over: boolean;
+}) {
+  const isE = props.kind === "electricity";
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center gap-2">
+          {isE ? <Zap className="h-4 w-4 text-amber-500" /> : <Droplets className="h-4 w-4 text-sky-500" />}
+          Latest {isE ? "electricity" : "water"} bill: actual vs estimated
+        </CardTitle>
+        {props.available && <CardDescription>{props.period}</CardDescription>}
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {!props.available ? (
+          <div className="space-y-2">
+            <p className="text-muted-foreground">Add a {props.kind} bill to compare your meter with your inventory.</p>
+            <Link href={isE ? "/electricity/bills/new" : "/water/bills/new"} className="text-xs text-primary hover:underline">Add {props.kind} bill →</Link>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              <div><p className="text-[11px] text-muted-foreground">Actual</p><p className="font-bold tabular-nums">{props.actual}</p></div>
+              <div><p className="text-[11px] text-muted-foreground">Explained</p><p className="font-bold tabular-nums">{props.estimated}</p></div>
+              <div>
+                <p className="text-[11px] text-muted-foreground">{props.over ? "Overestimated" : "Unexplained"}</p>
+                <p className={cn("font-bold tabular-nums", props.unexplained > 0 && "text-red-600 dark:text-red-400", props.over && "text-orange-600")}>{props.unexplainedText}</p>
+              </div>
+            </div>
+            <ShareBar percent={Math.min(100, props.coverage)} color={props.over ? "#f97316" : "#059669"} />
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{formatNumber(props.coverage, 0)}% accounted for</span>
+              {props.over && <Badge variant="warning">Overestimate</Badge>}
+            </div>
+            <Link href={`/investigate?utility=${props.kind}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">Open investigation report <ArrowRight className="h-3 w-3" /></Link>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function HighlightTile({ icon, label, value, detail, href, tone }: { icon: React.ReactNode; label: string; value: string; detail: string; href: string; tone: "amber" | "sky" }) {
+  return (
+    <Link href={href} className="block">
+      <Card className="h-full hover:border-primary/60 transition-colors">
+        <CardContent className="p-3.5">
+          <div className={cn("inline-flex rounded-lg p-1.5 mb-2", tone === "amber" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300")}>{icon}</div>
+          <p className="text-[11px] text-muted-foreground">{label}</p>
+          <p className="text-sm font-semibold truncate">{value}</p>
+          <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">{detail}</p>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }
