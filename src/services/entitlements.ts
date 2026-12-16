@@ -37,7 +37,7 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       "Up to 2 households",
       "Full PUCSL & NWSDB tariff engines + What-If Simulator",
       "On-device bill scanning & e-bill SMS text extraction",
-      "26 electrical appliances & 16 water activity models",
+      "28 appliance presets & 16 water activity presets",
       "Secure cloud account backup, bill photo storage & JSON/CSV/PDF exports"
     ]
   },
@@ -56,7 +56,7 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       "Unlimited households, annexes & secondary properties",
       "Multi-device account synchronization & recovery",
       "Multi-year YoY comparison & sub-meter split worksheets",
-      "Priority tariff schedule updates & export automations"
+      "Priority tariff schedule updates (export automations coming soon)"
     ]
   },
   {
@@ -71,8 +71,8 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     maxSharedMembers: 10,
     features: [
       "Everything in UtilitySense Pro",
-      "Up to 10 shared family or property collaborator profiles",
-      "Tenant bill-split summaries & property-wide utility CSV pack",
+      "Shared access for up to 10 family members or collaborators (coming soon)",
+      "Tenant bill-split summaries & property-wide CSV pack (coming soon)",
       "Dedicated custom regional tariff onboarding support"
     ]
   }

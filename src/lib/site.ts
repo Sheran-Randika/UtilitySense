@@ -3,6 +3,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://utility-se
 
 export const SITE_NAME = "UtilitySense";
 
+export const SITE_AUTHOR = { name: "Sheran Randika", url: "https://sheranrandika.vercel.app/" } as const;
+
 export const SITE_TITLE = "UtilitySense – Find out where your electricity and water go";
 
 export const SITE_DESCRIPTION =

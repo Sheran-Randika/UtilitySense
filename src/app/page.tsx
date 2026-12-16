@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LandingPage } from "@/views/LandingPage";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -26,7 +26,8 @@ const structuredData = {
       url: `${SITE_URL}/`,
       description: SITE_DESCRIPTION,
       applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Any (web browser, installable PWA)",
+      operatingSystem: "Any (web browser)",
+      creator: { "@type": "Person", name: SITE_AUTHOR.name, url: SITE_AUTHOR.url },
       inLanguage: "en",
       areaServed: { "@type": "Country", name: "Sri Lanka" },
       image: `${SITE_URL}/images/landing/desktop-dashboard.jpg`,

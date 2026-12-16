@@ -302,7 +302,7 @@ export function PricingPage() {
               </p>
             </div>
             <div className="rounded-xl border bg-muted/30 p-3 space-y-1">
-              <p className="font-semibold text-foreground">On-Device OCR & Offline Cache</p>
+              <p className="font-semibold text-foreground">On-Device OCR & Local Storage</p>
               <p className="text-[11px]">
                 Bill scanning runs locally in your browser. Your records are backed up securely to your account, and any bill photos you attach are stored privately.
               </p>

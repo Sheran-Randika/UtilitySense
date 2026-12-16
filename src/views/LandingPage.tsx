@@ -10,7 +10,6 @@ import {
   ScanLine,
   Cpu,
   ShieldCheck,
-  WifiOff,
   Sliders,
   AlertCircle,
   Scale,
@@ -37,6 +36,7 @@ import { saveInquiryToBackend } from "@/services/backendSync";
 import { useAppStore } from "@/store/useAppStore";
 import { formatCurrency } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
+import { SITE_AUTHOR } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -209,15 +209,15 @@ const POLL_OPTIONS = [
 const FAQ_ITEMS = [
   {
     q: "How are CEB, LECO, and NWSDB bills calculated?",
-    a: "UtilitySense embeds verified PUCSL Domestic D-1 schedules (Jan 2025 through May/Jul/Nov 2026 decisions, prorated with floor(limit × days / 30)), Domestic ToU, LECO Pre-paid, and NWSDB Gazette 2398/19 & 2343/28 water tiers including optional 2.5% SSCL and 18% VAT.",
+    a: "UtilitySense is independent and is not affiliated with or endorsed by CEB, LECO, NWSDB or PUCSL. It uses the PUCSL Domestic D-1 schedules (Jan 2025 through May/Jul/Nov 2026 decisions, prorated with floor(limit × days / 30)), Domestic ToU, LECO Pre-paid, and NWSDB Gazette 2398/19 & 2343/28 water tiers, checked against the published decisions and gazettes, with optional 2.5% SSCL and 18% VAT. Always compare with your official bill.",
   },
   {
     q: "Are my bill photos or household account numbers uploaded anywhere?",
     a: "Bill scanning runs on your own device, so photos can stay local. If you choose to attach a photo, it is stored privately in your account. Your household profile, bills, appliances and meter readings are kept on your device and backed up securely to your signed-in account.",
   },
   {
-    q: "Can I use UtilitySense completely offline on mobile or desktop?",
-    a: "Yes. UtilitySense builds as an installable Progressive Web App (PWA). Once loaded, logging meter readings, bills, appliances, water checks, pasted e-bill parsing, and simulations work offline without an internet connection.",
+    q: "Does UtilitySense work without an internet connection?",
+    a: "Not fully yet. Your records are saved on your device and backed up to your account when you are online, and pasted e-bill text is read inside your browser. The app itself needs a connection to open, and photo scanning downloads a recognition pack (about 10 MB) the first time. A full offline mode is planned.",
   },
   {
     q: "Can I manage multiple houses, annexes, or rental units?",
@@ -542,7 +542,7 @@ export function LandingPage() {
             aria-hidden="true"
             className="pointer-events-none absolute -top-40 right-[-10%] h-[520px] w-[520px] rounded-full bg-gradient-to-br from-amber-400/20 via-emerald-400/10 to-sky-400/20 blur-3xl"
           />
-          <div className="relative max-w-7xl mx-auto px-3 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-24">
+          <div className="relative max-w-7xl mx-auto px-3 sm:px-6 pt-10 pb-12 ">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
               <div className="lg:col-span-5 space-y-6 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -612,7 +612,7 @@ export function LandingPage() {
                     "Actual vs estimated for every bill",
                     "Appliance, room & time-of-day ranking",
                     "Each figure marked measured or estimated",
-                    "Verified PUCSL & NWSDB tariffs",
+                    "Tariffs checked against PUCSL & NWSDB",
                   ].map((point) => (
                     <li key={point} className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -639,7 +639,7 @@ export function LandingPage() {
                   />
                   <div className="hidden sm:flex absolute -top-4 right-4 lg:right-8 items-center gap-2 rounded-full border bg-card/95 px-3 py-1.5 text-xs font-medium shadow-md backdrop-blur">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    93% of the last bill explained
+                    Sample home: 93% of the last bill explained
                   </div>
                 </div>
                 <p className="mt-4 sm:mt-16 text-center sm:text-right text-[11px] text-muted-foreground">
@@ -1429,7 +1429,7 @@ export function LandingPage() {
                 icon: Cpu,
                 tone: "text-amber-600 bg-amber-100 dark:bg-amber-950/70 dark:text-amber-300",
                 title: "Appliance & Room Profiler",
-                desc: "26 preset categories with duty cycles, per-cycle loads, annual label kWh, separated standby hours, and multi-unit grouping (e.g., 10× 9W LED bulbs).",
+                desc: "28 appliance presets with duty cycles, per-cycle loads, annual label kWh, separated standby hours, and multi-unit grouping (e.g., 10× 9W LED bulbs).",
               },
               {
                 icon: BarChart3,
@@ -1452,8 +1452,8 @@ export function LandingPage() {
               {
                 icon: Languages,
                 tone: "text-sky-600 bg-sky-100 dark:bg-sky-950/70 dark:text-sky-300",
-                title: "Offline App · Multi-Language · Cloud Backup",
-                desc: "Ready for English, Sinhala and Tamil, light and dark themes, CSV/PDF reports, JSON backups, private bill photos and secure backup to your account.",
+                title: "Cloud Backup, Reports & Themes",
+                desc: "Light and dark themes, CSV and JSON exports, printable reports, private bill photos and secure backup to your account. Sinhala and Tamil translations are in progress.",
               },
             ].map((feat) => {
               const Icon = feat.icon;
@@ -1715,8 +1715,8 @@ export function LandingPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                      Works offline · stored privately in browser storage
+                      <Send className="h-3.5 w-3.5 shrink-0" />
+                      Sent to the UtilitySense team · a copy stays in this browser
                     </span>
                     <Button type="submit">
                       <Send className="h-4 w-4" />
@@ -1849,45 +1849,159 @@ export function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t bg-card/50">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <BrandLogo variant="mark" className="h-5 w-5" />
-            <span>
-              <strong className="text-foreground">UtilitySense</strong> - Smart
-              Home Utility Manager · Track. Understand. Control. Save.
-            </span>
+      <footer className="border-t bg-muted/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          {/* Brand */}
+          <div className="space-y-4 sm:col-span-2 lg:col-span-1">
+            <Link href="/" className="inline-flex items-center gap-2">
+              <BrandLogo variant="mark" className="h-7 w-7" />
+              <span className="text-base font-bold tracking-tight">
+                UtilitySense
+              </span>
+            </Link>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
+              Smart home utility manager for electricity and water. Track.
+              Understand. Control. Save.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                <Zap className="h-3 w-3" /> Electricity
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                <Droplets className="h-3 w-3" /> Water
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <ShieldCheck className="h-3 w-3" /> Saved on your device
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/login" className="hover:text-foreground font-medium">
-              Sign In / Login
-            </Link>
-            <Link
-              href="/pricing"
-              className="hover:text-foreground font-medium text-emerald-700 dark:text-emerald-300"
-            >
-              Plans &amp; Pro
-            </Link>
-            <Link href="/login?tab=register" className="hover:text-foreground">
-              Get Started
-            </Link>
-            <button
-              type="button"
-              onClick={() => router.push(isSignedIn ? "/tariffs" : "/login")}
-              className="hover:text-foreground"
-            >
-              Tariff Schedules
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push(isSignedIn ? "/help" : "/login")}
-              className="hover:text-foreground"
-            >
-              Methodology
-            </button>
-            <span className="inline-flex items-center gap-1">
-              <Scale className="h-3.5 w-3.5" /> PUCSL & NWSDB Verified
-            </span>
+
+          {/* Product */}
+          <nav aria-label="Product" className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              Product
+            </h3>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              <li>
+                <a href="#tour" className="hover:text-foreground transition-colors">
+                  Product tour
+                </a>
+              </li>
+              <li>
+                <a href="#features" className="hover:text-foreground transition-colors">
+                  Features
+                </a>
+              </li>
+              <li>
+                <a href="#calculator" className="hover:text-foreground transition-colors">
+                  Bill calculator
+                </a>
+              </li>
+              <li>
+                <a href="#scanner-sandbox" className="hover:text-foreground transition-colors">
+                  Bill scanner
+                </a>
+              </li>
+              <li>
+                <Link
+                  href="/pricing"
+                  className="font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 transition-colors"
+                >
+                  Plans &amp; Pro
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          {/* Resources */}
+          <nav aria-label="Resources" className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              Resources
+            </h3>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => router.push(isSignedIn ? "/tariffs" : "/login")}
+                  className="hover:text-foreground transition-colors"
+                >
+                  Tariff schedules
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => router.push(isSignedIn ? "/help" : "/login")}
+                  className="hover:text-foreground transition-colors"
+                >
+                  Methodology
+                </button>
+              </li>
+              <li>
+                <a href="#faq" className="hover:text-foreground transition-colors">
+                  FAQ
+                </a>
+              </li>
+              <li>
+                <a href="#contact" className="hover:text-foreground transition-colors">
+                  Contact us
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          {/* Account */}
+          <nav aria-label="Account" className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              Account
+            </h3>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              {isSignedIn ? (
+                <li>
+                  <Link href="/dashboard" className="hover:text-foreground transition-colors">
+                    Open dashboard
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link href="/login" className="hover:text-foreground transition-colors">
+                      Sign in
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/login?tab=register"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Create free account
+                    </Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </nav>
+        </div>
+
+        <div className="border-t">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col-reverse sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground">
+            <p>
+              © 2026{" "}
+              <a
+                href={SITE_AUTHOR.url}
+                target="_blank"
+                rel="noopener"
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                {SITE_AUTHOR.name}
+              </a>
+              . All rights reserved.
+            </p>
+            <p className="inline-flex items-center gap-1.5">
+              <Scale className="h-3.5 w-3.5 shrink-0" />
+              Tariffs sourced from PUCSL &amp; NWSDB · Not affiliated with
+              either
+            </p>
           </div>
         </div>
       </footer>
