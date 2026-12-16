@@ -26,7 +26,7 @@ export const PLAN_CATALOG: PlanDefinition[] = [
   {
     tier: "free",
     name: "Free",
-    tagline: "Complete utility tracking and bill intelligence backed by your Neon workspace.",
+    tagline: "Complete utility tracking and bill intelligence in your secure cloud workspace.",
     monthlyPriceLkr: 0,
     annualPriceLkr: 0,
     monthlyPriceUsd: 0,
@@ -36,9 +36,9 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     features: [
       "Up to 2 households",
       "Full PUCSL & NWSDB tariff engines + What-If Simulator",
-      "On-device Tesseract OCR & E-Bill SMS text extraction",
+      "On-device bill scanning & e-bill SMS text extraction",
       "26 electrical appliances & 16 water activity models",
-      "Neon PostgreSQL account persistence, Cloudinary bill proofs & JSON/CSV/PDF exports"
+      "Secure cloud account backup, bill photo storage & JSON/CSV/PDF exports"
     ]
   },
   {
@@ -54,7 +54,7 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     highlighted: true,
     features: [
       "Unlimited households, annexes & secondary properties",
-      "Multi-device Neon account synchronization & recovery",
+      "Multi-device account synchronization & recovery",
       "Multi-year YoY comparison & sub-meter split worksheets",
       "Priority tariff schedule updates & export automations"
     ]

@@ -1,44 +1,25 @@
 import { NextResponse } from "next/server";
-import { ensureNeonSchema, getLiveCounts, isNeonConfigured } from "@/lib/neon";
+import { ensureNeonSchema, isNeonConfigured } from "@/lib/neon";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Public liveness check. Deliberately reveals nothing about the database product, version,
+ * name, configuration or record counts, and never returns raw error text.
+ */
 export async function GET() {
+  const attachmentsEnabled = isCloudinaryConfigured();
   if (!isNeonConfigured()) {
-    return NextResponse.json(
-      {
-        ok: false,
-        engine: "neon",
-        cloudinaryConfigured: isCloudinaryConfigured(),
-        error: "DATABASE_URL is not configured. Add your Neon PostgreSQL URL to .env.local or Vercel env vars."
-      },
-      { status: 503 }
-    );
+    return NextResponse.json({ ok: false, attachmentsEnabled, error: "Cloud sync is unavailable." }, { status: 503 });
   }
-
   try {
     const pool = await ensureNeonSchema();
-    const ver = await pool.query<{ version: string }>("SELECT version()");
-    const counts = await getLiveCounts(pool);
-    return NextResponse.json({
-      ok: true,
-      engine: "neon",
-      version: String(ver.rows[0]?.version ?? "PostgreSQL").split(",")[0],
-      database: "neondb",
-      cloudinaryConfigured: isCloudinaryConfigured(),
-      counts
-    });
+    await pool.query("SELECT 1");
+    return NextResponse.json({ ok: true, attachmentsEnabled });
   } catch (err) {
-    return NextResponse.json(
-      {
-        ok: false,
-        engine: "neon",
-        cloudinaryConfigured: isCloudinaryConfigured(),
-        error: err instanceof Error ? err.message : "Neon PostgreSQL connection unavailable"
-      },
-      { status: 503 }
-    );
+    console.error("[api] health:", err);
+    return NextResponse.json({ ok: false, attachmentsEnabled, error: "Cloud sync is unavailable." }, { status: 503 });
   }
 }

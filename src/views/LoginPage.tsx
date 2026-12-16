@@ -133,9 +133,9 @@ export function LoginPage() {
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!name.trim() || !email.trim() || password.length < 6) {
+    if (!name.trim() || !email.trim() || password.length < 8) {
       setErrorMsg(
-        "Please provide your name, valid email, and a password (at least 6 characters).",
+        "Please provide your name, valid email, and a password (at least 8 characters).",
       );
       return;
     }
@@ -311,8 +311,8 @@ export function LoginPage() {
               <Badge variant={backendHealth?.ok ? "success" : "warning"}>
                 <Database className="h-3 w-3" />
                 {backendHealth?.ok
-                  ? `Neon Postgres Connected`
-                  : "Neon Database Not Configured"}
+                  ? "Secure cloud sync online"
+                  : "Cloud sync temporarily unavailable"}
               </Badge>
             </div>
           </div>
@@ -465,9 +465,8 @@ export function LoginPage() {
 
                   {backendHealth && !backendHealth.ok && (
                     <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 text-[11px] text-amber-900 dark:text-amber-200">
-                      Neon Postgres <code>DATABASE_URL</code> is not configured
-                      or unreachable. Set <code>DATABASE_URL</code> in{" "}
-                      <code>.env.local</code> or Vercel Environment Variables.
+                      Sign-in is temporarily unavailable. Please try again in a
+                      few minutes.
                     </div>
                   )}
 
@@ -536,16 +535,16 @@ export function LoginPage() {
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="reg-password">
-                          Password (min 6 chars) *
+                          Password (min 8 chars) *
                         </Label>
                         <Input
                           id="reg-password"
                           type="password"
                           autoComplete="new-password"
-                          minLength={6}
+                          minLength={8}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Minimum 6 characters"
+                          placeholder="Minimum 8 characters"
                           required
                         />
                       </div>

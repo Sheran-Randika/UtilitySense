@@ -523,7 +523,7 @@ function installInMemoryBackendRoutes(page: Page, options?: { requireVerify?: bo
 async function registerNeonAccountInUi(page: Page, displayName: string, email: string) {
   await page.getByLabel("Full Name *").fill(displayName);
   await page.getByLabel("Email *").fill(email);
-  await page.getByLabel(/Password \(min 6 chars\)/i).fill("Password123!");
+  await page.getByLabel(/Password \(min 8 chars\)/i).fill("Password123!");
   await page.getByRole("button", { name: /Create Account & Enter/i }).click();
 }
 

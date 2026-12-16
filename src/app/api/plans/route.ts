@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureNeonSchema } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,9 +68,6 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, plans });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to load package catalog" },
-      { status: 500 }
-    );
+    return serverError("plans", err, "Failed to load package catalog");
   }
 }

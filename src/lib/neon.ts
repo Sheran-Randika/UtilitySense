@@ -299,8 +299,8 @@ const SCHEMA_STATEMENTS = [
   )`,
   `INSERT INTO package_plans (tier, name, tagline, monthly_price_lkr, annual_price_lkr, monthly_price_usd, annual_price_usd, max_real_households, max_shared_members, features_json, highlighted, is_active, sort_order, updated_at)
    VALUES
-     ('free', 'Free', 'Complete utility tracking and bill intelligence backed by your Neon workspace.', 0, 0, 0, 0, 2, 1, '["Up to 2 households","Full PUCSL & NWSDB tariff engines + What-If Simulator","On-device Tesseract OCR & E-Bill SMS text extraction","26 electrical appliances & 16 water activity models","Neon PostgreSQL account persistence, Cloudinary bill proofs & JSON/CSV/PDF exports"]', FALSE, TRUE, 1, '2026-12-07T00:00:00.000Z'),
-     ('pro', 'UtilitySense Pro', 'Multi-property portfolio scale, deeper analytics & priority tariff updates.', 690, 5900, 2.50, 22.00, -1, 2, '["Unlimited households, annexes & secondary properties","Multi-device Neon account synchronization & recovery","Multi-year YoY comparison & sub-meter split worksheets","Priority tariff schedule updates & export automations"]', TRUE, TRUE, 2, '2026-12-07T00:00:00.000Z'),
+     ('free', 'Free', 'Complete utility tracking and bill intelligence in your secure cloud workspace.', 0, 0, 0, 0, 2, 1, '["Up to 2 households","Full PUCSL & NWSDB tariff engines + What-If Simulator","On-device bill scanning & e-bill SMS text extraction","26 electrical appliances & 16 water activity models","Secure cloud account backup, bill photo storage & JSON/CSV/PDF exports"]', FALSE, TRUE, 1, '2026-12-07T00:00:00.000Z'),
+     ('pro', 'UtilitySense Pro', 'Multi-property portfolio scale, deeper analytics & priority tariff updates.', 690, 5900, 2.50, 22.00, -1, 2, '["Unlimited households, annexes & secondary properties","Multi-device account synchronization & recovery","Multi-year YoY comparison & sub-meter split worksheets","Priority tariff schedule updates & export automations"]', TRUE, TRUE, 2, '2026-12-07T00:00:00.000Z'),
      ('family_pro', 'Family & Property Pro', 'Built for shared households, landlords & multi-unit managers.', 1490, 12900, 5.00, 45.00, -1, 10, '["Everything in UtilitySense Pro","Up to 10 shared family or property collaborator profiles","Tenant bill-split summaries & property-wide utility CSV pack","Dedicated custom regional tariff onboarding support"]', FALSE, TRUE, 3, '2026-12-07T00:00:00.000Z')
    ON CONFLICT (tier) DO NOTHING`,
   `CREATE TABLE IF NOT EXISTS household_shares (
@@ -331,7 +331,24 @@ const SCHEMA_STATEMENTS = [
     created_at VARCHAR(40) NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_email_verify_user ON email_verification_tokens (user_id, created_at)`,
-  `CREATE INDEX IF NOT EXISTS idx_email_verify_token ON email_verification_tokens (token_hash)`
+  `CREATE INDEX IF NOT EXISTS idx_email_verify_token ON email_verification_tokens (token_hash)`,
+  // Security: attempt counters for login, registration, verification and public forms.
+  `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+    bucket_key VARCHAR(255) PRIMARY KEY,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // Security: which account owns a household mirror row, so sync can never touch another user's data.
+  `ALTER TABLE households ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(120) NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_households_owner ON households (owner_user_id)`,
+  // Remove internal vendor names from the default plan copy, only where admins have not edited it.
+  `UPDATE package_plans SET tagline = 'Complete utility tracking and bill intelligence in your secure cloud workspace.'
+   WHERE tier = 'free' AND tagline = 'Complete utility tracking and bill intelligence backed by your Neon workspace.'`,
+  `UPDATE package_plans SET features_json = REPLACE(REPLACE(REPLACE(features_json,
+     'Neon PostgreSQL account persistence, Cloudinary bill proofs & JSON/CSV/PDF exports', 'Secure cloud account backup, bill photo storage & JSON/CSV/PDF exports'),
+     'On-device Tesseract OCR & E-Bill SMS text extraction', 'On-device bill scanning & e-bill SMS text extraction'),
+     'Multi-device Neon account synchronization & recovery', 'Multi-device account synchronization & recovery')
+   WHERE features_json LIKE '%Neon%' OR features_json LIKE '%Tesseract%' OR features_json LIKE '%Cloudinary%'`
 ];
 
 const globalForNeon = globalThis as unknown as {
@@ -347,7 +364,7 @@ export function getNeonPool(): Pool {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
     throw new Error(
-      "DATABASE_URL is not configured. Set your Neon PostgreSQL URL in .env.local or Vercel environment variables."
+      "DATABASE_URL is not configured."
     );
   }
   if (!globalForNeon.__neonPool) {
@@ -369,6 +386,8 @@ export async function ensureNeonSchema(): Promise<Pool> {
         t6: string | null;
         t7: string | null;
         t8: string | null;
+        t9: string | null;
+        hocol: boolean;
         ucol: boolean;
         upcol: boolean;
         evcol: boolean;
@@ -383,6 +402,11 @@ export async function ensureNeonSchema(): Promise<Pool> {
           to_regclass('public.package_plans') AS t6,
           to_regclass('public.household_shares') AS t7,
           to_regclass('public.email_verification_tokens') AS t8,
+          to_regclass('public.auth_rate_limits') AS t9,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'households' AND column_name = 'owner_user_id'
+          ) AS hocol,
           EXISTS (
             SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'plan_tier'
@@ -410,6 +434,8 @@ export async function ensureNeonSchema(): Promise<Pool> {
         row?.t6 &&
         row?.t7 &&
         row?.t8 &&
+        row?.t9 &&
+        row?.hocol &&
         row?.ucol &&
         row?.upcol &&
         row?.evcol &&

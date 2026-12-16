@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,9 +30,6 @@ export async function GET(req: NextRequest) {
     const bundle = JSON.parse(res.rows[0].payload_json);
     return NextResponse.json({ ok: true, bundle, updatedAt: res.rows[0].updated_at });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Neon sync pull failed" },
-      { status: 500 }
-    );
+    return serverError("sync/pull", err, "Unable to load your cloud backup.");
   }
 }

@@ -165,7 +165,7 @@ export function PricingPage() {
           Transparent plans for single homes and multi-property portfolios.
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground">
-          Essential electricity, water, OCR scanning, and tariff simulations stay included in your Neon
+          Essential electricity, water, OCR scanning, and tariff simulations stay included in your
           account workspace. Upgrade when you manage more than 2 homes or shared tenant units.
         </p>
 
@@ -288,7 +288,7 @@ export function PricingPage() {
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              Account Security & Neon Persistence
+              Account security & privacy
             </CardTitle>
             <CardDescription>
               How UtilitySense protects household credentials, bills, and financial logs.
@@ -298,13 +298,13 @@ export function PricingPage() {
             <div className="rounded-xl border bg-muted/30 p-3 space-y-1">
               <p className="font-semibold text-foreground">Authenticated Account Sessions</p>
               <p className="text-[11px]">
-                Accounts authenticate using salted <code>scrypt</code> password hashes and SHA-256 bearer tokens in Neon PostgreSQL (<code>users</code> &amp; <code>user_sessions</code>), keeping every household isolated per user.
+                Passwords are never stored in readable form, sign-in sessions expire automatically, and each household is visible only to its own account.
               </p>
             </div>
             <div className="rounded-xl border bg-muted/30 p-3 space-y-1">
               <p className="font-semibold text-foreground">On-Device OCR & Offline Cache</p>
               <p className="text-[11px]">
-                Bill image scanning runs locally in your browser via Tesseract.js WASM while normalized records sync safely to your Neon PostgreSQL database and bill proofs upload cleanly to Cloudinary.
+                Bill scanning runs locally in your browser. Your records are backed up securely to your account, and any bill photos you attach are stored privately.
               </p>
             </div>
           </CardContent>
@@ -351,7 +351,7 @@ export function PricingPage() {
               variant="outline"
               onClick={() => router.push(inWorkspace ? "/settings/backup" : "/login")}
             >
-              {inWorkspace ? "Open Neon Backup & Sync" : "Sign In / Create Account"}
+              {inWorkspace ? "Open Backup & Sync" : "Sign In / Create Account"}
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
 
@@ -401,7 +401,7 @@ export function PricingPage() {
               Activate {selectedPlanDef?.name}
             </DialogTitle>
             <DialogDescription>
-              Plans bind directly to your authenticated Neon PostgreSQL UtilitySense account.
+              Plans apply to your signed-in UtilitySense account.
             </DialogDescription>
           </DialogHeader>
 
@@ -460,7 +460,7 @@ export function PricingPage() {
                   Step 1: Sign In to Your UtilitySense Account
                 </p>
                 <p className="text-muted-foreground text-xs">
-                  Register or sign in with your Neon-backed account first so plan requests and property quotas bind cleanly to your profile.
+                  Register or sign in first so your plan request and property limits apply to your account.
                 </p>
               </div>
 

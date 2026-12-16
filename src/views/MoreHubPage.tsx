@@ -90,7 +90,7 @@ export function MoreHubPage() {
           : []),
         { to: "/rooms", label: "Room Management", desc: "Organize rooms & zones", icon: DoorOpen },
         { to: "/settings/household", label: "Household Settings", desc: "Accounts, meters, members & switching", icon: Home },
-        { to: "/settings/backup", label: "Data Backup & Neon Sync", desc: "JSON export, restore & Neon PostgreSQL persistence", icon: DatabaseBackup },
+        { to: "/settings/backup", label: "Data Backup & Sync", desc: "JSON export, restore & cloud backup", icon: DatabaseBackup },
         { to: "/pricing", label: "Plans & Pro Subscriptions", desc: "Free plan vs. Pro multi-property tiers", icon: Crown },
         { to: "/login", label: "Account & Sign Out", desc: "Switch user, sync profile, or sign out", icon: LogIn },
         { to: "/settings/app", label: "Application Settings", desc: "Theme, currency, language & notifications", icon: Settings },

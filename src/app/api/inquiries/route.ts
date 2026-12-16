@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSuperadmin } from "@/lib/auth";
 import { isEmailConfigured, sendInquiryNotificationEmail } from "@/lib/mailer";
 import { ensureNeonSchema } from "@/lib/neon";
+import crypto from "node:crypto";
+import { clientIp, consumeRateLimits, serverError, tooManyRequests } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -15,24 +17,29 @@ export async function POST(req: NextRequest) {
     message?: string;
     createdAt?: string;
   };
-  if (!body.name?.trim() || !body.message?.trim()) {
+  const clip = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+  const cleanName = clip(body.name, 120);
+  const cleanMessage = clip(body.message, 4000);
+  if (!cleanName || !cleanMessage) {
     return NextResponse.json({ ok: false, error: "Name and message are required." }, { status: 400 });
   }
 
   try {
     const pool = await ensureNeonSchema();
-    const rowId = body.id || `inq_${Date.now()}`;
-    const ts = body.createdAt || new Date().toISOString();
-    const cleanName = body.name.trim();
-    const cleanContact = body.contact?.trim() || null;
-    const cleanPropertyType = String(body.propertyType || "General");
-    const cleanTopic = String(body.topic || "General");
-    const cleanMessage = body.message.trim();
+    const rate = await consumeRateLimits(pool, [{ key: `inquiry:ip:${clientIp(req)}`, limit: 5, windowSec: 60 * 60 }]);
+    if (rate.limited) return tooManyRequests(rate.retryAfterSec);
+
+    // IDs and timestamps are always set by the server, so a caller can never overwrite
+    // someone else's inquiry by reusing its ID.
+    const rowId = `inq_${crypto.randomUUID()}`;
+    const ts = new Date().toISOString();
+    const cleanContact = clip(body.contact, 200) || null;
+    const cleanPropertyType = clip(body.propertyType, 80) || "General";
+    const cleanTopic = clip(body.topic, 120) || "General";
 
     await pool.query(
       `INSERT INTO customer_inquiries (id, name, contact, property_type, topic, message, status, updated_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, $8)
-       ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, topic = EXCLUDED.topic, updated_at = EXCLUDED.updated_at`,
+       VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, $8)`,
       [rowId, cleanName, cleanContact, cleanPropertyType, cleanTopic, cleanMessage, ts, ts]
     );
 
@@ -52,10 +59,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, id: rowId, emailSent });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to save inquiry" },
-      { status: 500 }
-    );
+    return serverError("inquiries", err, "Failed to save inquiry");
   }
 }
 
@@ -68,9 +72,6 @@ export async function GET(req: NextRequest) {
     const res = await pool.query("SELECT * FROM customer_inquiries ORDER BY created_at DESC LIMIT 100");
     return NextResponse.json({ ok: true, inquiries: res.rows });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to list inquiries" },
-      { status: 500 }
-    );
+    return serverError("inquiries", err, "Failed to list inquiries");
   }
 }

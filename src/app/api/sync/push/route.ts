@@ -1,8 +1,10 @@
 import type { PoolClient } from "@neondatabase/serverless";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ensureNeonSchema, getLiveCounts } from "@/lib/neon";
+import { ensureNeonSchema } from "@/lib/neon";
 import type { ExportBundle } from "@/types/models";
+import { serverError } from "@/lib/security";
+import { resolveHouseholdOwnership } from "@/lib/syncOwnership";
 
 export const runtime = "nodejs";
 
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest) {
   const authUser = await getAuthenticatedUser(req);
   if (!authUser) {
     return NextResponse.json(
-      { ok: false, error: "Authentication required. Sign in to sync with Neon." },
+      { ok: false, error: "Authentication required. Please sign in." },
       { status: 401 }
     );
   }
@@ -62,7 +64,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid ExportBundle payload." }, { status: 400 });
   }
 
-  const d = bundle.data;
+  const rawData = bundle.data;
   const bundleKey = `user:${authUser.id}`;
   const now = new Date().toISOString();
   const pool = await ensureNeonSchema();
@@ -75,19 +77,70 @@ export async function POST(req: NextRequest) {
       "SELECT payload_json FROM household_sync_bundles WHERE bundle_key = $1 FOR UPDATE",
       [bundleKey]
     );
-    const householdIdSet = new Set((d.households ?? []).map((h) => h.id).filter(Boolean));
+    // Households this account synced before (server-stored, keyed to this user).
+    const previousIds = new Set<string>();
     if (existingRes.rows.length > 0) {
       try {
         const prev = JSON.parse(existingRes.rows[0].payload_json) as ExportBundle;
         for (const h of prev?.data?.households ?? []) {
-          if (h?.id) householdIdSet.add(h.id);
+          if (h?.id) previousIds.add(String(h.id));
         }
       } catch {
         // Ignore invalid legacy bundle JSON
       }
     }
+    const incomingIds = new Set(
+      (rawData.households ?? []).map((h) => String(h?.id ?? "")).filter(Boolean)
+    );
 
-    const scopedIds = [...householdIdSet];
+    // Ownership check: a household row may only be replaced by the account that owns it.
+    // Rows written before ownership was recorded are accepted only if they were in this
+    // account's own previous backup.
+    const candidateIds = [...new Set([...incomingIds, ...previousIds])];
+    const ownedIds = new Set<string>();
+    if (candidateIds.length > 0) {
+      const ownerRes = await client.query<{ id: string; owner_user_id: string | null }>(
+        "SELECT id, owner_user_id FROM households WHERE id = ANY($1) FOR UPDATE",
+        [candidateIds]
+      );
+      const decision = resolveHouseholdOwnership({
+        userId: authUser.id,
+        incomingIds,
+        previousIds,
+        existingOwner: new Map(ownerRes.rows.map((r) => [r.id, r.owner_user_id])),
+      });
+      if (decision.foreignIncomingIds.length > 0) {
+        await client.query("ROLLBACK");
+        console.warn(`[api] sync/push: user ${authUser.id} sent a household owned by another account`);
+        return NextResponse.json(
+          { ok: false, error: "This backup contains a household that belongs to another account." },
+          { status: 403 }
+        );
+      }
+      for (const id of decision.ownedIds) ownedIds.add(id);
+    }
+
+    // Only this account's households (and their child records) are written to the shared tables.
+    const keep = <T,>(rows: T[] | undefined): T[] =>
+      (rows ?? []).filter((r) => ownedIds.has(String((r as { householdId?: string })?.householdId ?? "")));
+    const d = {
+      ...rawData,
+      households: (rawData.households ?? []).filter((h) => ownedIds.has(String(h?.id ?? ""))),
+      householdMembers: keep(rawData.householdMembers),
+      rooms: keep(rawData.rooms),
+      utilityAccounts: keep(rawData.utilityAccounts),
+      meters: keep(rawData.meters),
+      meterReadings: keep(rawData.meterReadings),
+      bills: keep(rawData.bills),
+      payments: keep(rawData.payments),
+      appliances: keep(rawData.appliances),
+      waterActivities: keep(rawData.waterActivities),
+      budgets: keep(rawData.budgets),
+      consumptionEvents: keep(rawData.consumptionEvents),
+      leakTests: keep(rawData.leakTests),
+    } as ExportBundle["data"];
+
+    const scopedIds = [...ownedIds];
     if (scopedIds.length > 0) {
       const childTables = [
         "leak_tests",
@@ -109,20 +162,21 @@ export async function POST(req: NextRequest) {
       await client.query("DELETE FROM households WHERE id = ANY($1)", [scopedIds]);
     }
 
-    const mappedProfileRows = (d.userProfiles ?? []).map((u) => [
-      u.id === "profile_default" ? authUser.id : u.id,
-      u.displayName ?? authUser.displayName ?? "Home User",
-      u.email ?? authUser.email ?? null,
-      u.preferredCurrency ?? "LKR",
-      u.preferredLanguage ?? "en",
-      u.timezone ?? "Asia/Colombo",
-      toBool(u.onboardingCompleted),
-      u.updatedAt ?? now
-    ]);
-    const profileIds = mappedProfileRows.map((r) => String(r[0])).filter(Boolean);
-    if (profileIds.length > 0) {
-      await client.query("DELETE FROM user_profiles WHERE id = ANY($1)", [profileIds]);
-    }
+    // A user has exactly one profile row, always keyed by their own account id.
+    const firstProfile = (d.userProfiles ?? [])[0];
+    const mappedProfileRows = firstProfile
+      ? [[
+          authUser.id,
+          firstProfile.displayName ?? authUser.displayName ?? "Home User",
+          authUser.email,
+          firstProfile.preferredCurrency ?? "LKR",
+          firstProfile.preferredLanguage ?? "en",
+          firstProfile.timezone ?? "Asia/Colombo",
+          toBool(firstProfile.onboardingCompleted),
+          firstProfile.updatedAt ?? now
+        ]]
+      : [];
+    await client.query("DELETE FROM user_profiles WHERE id = $1", [authUser.id]);
 
     await insertBatch(
       client,
@@ -154,6 +208,7 @@ export async function POST(req: NextRequest) {
         "room_count",
         "occupants_count",
         "billing_cycle_start_day",
+        "owner_user_id",
         "created_at",
         "updated_at"
       ],
@@ -168,6 +223,7 @@ export async function POST(req: NextRequest) {
         numOrZero(h.roomCount || 1),
         numOrZero(h.occupantsCount || 1),
         numOrZero(h.billingCycleStartDay || 1),
+        authUser.id,
         h.createdAt ?? now,
         h.updatedAt ?? now
       ])
@@ -556,14 +612,10 @@ export async function POST(req: NextRequest) {
     );
 
     await client.query("COMMIT");
-    const counts = await getLiveCounts(client);
-    return NextResponse.json({ ok: true, syncedAt: now, counts, bundleKey });
+    return NextResponse.json({ ok: true, syncedAt: now });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => undefined);
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Neon sync push failed" },
-      { status: 500 }
-    );
+    return serverError("sync/push", err, "Cloud backup failed. Please try again.");
   } finally {
     client.release();
   }

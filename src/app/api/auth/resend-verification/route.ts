@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAppBaseUrl, isEmailConfigured } from "@/lib/mailer";
 import { ensureNeonSchema } from "@/lib/neon";
 import { issueAndSendVerificationChallenge } from "@/lib/verification";
+import { clientIp, consumeRateLimits, serverError, tooManyRequests } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -17,13 +18,26 @@ export async function POST(req: NextRequest) {
 
   if (!isEmailConfigured()) {
     return NextResponse.json(
-      { ok: false, error: "SMTP email delivery is not configured on the server." },
+      { ok: false, error: "Email delivery is not available right now." },
       { status: 503 }
     );
   }
 
   try {
     const pool = await ensureNeonSchema();
+    const rate = await consumeRateLimits(pool, [
+      { key: `resend:ip:${clientIp(req)}`, limit: 10, windowSec: 60 * 60 },
+      { key: `resend:email:${email}`, limit: 5, windowSec: 60 * 60 },
+    ]);
+    if (rate.limited) return tooManyRequests(rate.retryAfterSec);
+
+    // Same answer whether or not the address is registered, so this cannot be used to discover accounts.
+    const genericSent = NextResponse.json({
+      ok: true,
+      emailSent: true,
+      message: `If ${email} has an account waiting for verification, a fresh code is on its way.`
+    });
+
     const userRes = await pool.query<{
       id: string;
       email: string;
@@ -40,26 +54,12 @@ export async function POST(req: NextRequest) {
     );
 
     const user = userRes.rows[0];
-    if (!user) {
-      return NextResponse.json(
-        { ok: false, error: "No account found with that email address." },
-        { status: 404 }
-      );
-    }
-
-    if (user.approvalStatus === "suspended") {
-      return NextResponse.json(
-        { ok: false, error: "This account has been suspended by an administrator." },
-        { status: 403 }
-      );
+    if (!user || user.approvalStatus === "suspended") {
+      return genericSent;
     }
 
     if (user.emailVerified) {
-      return NextResponse.json({
-        ok: true,
-        alreadyVerified: true,
-        message: "This email address is already verified. You can sign in now."
-      });
+      return genericSent;
     }
 
     const latestRes = await pool.query<{ createdAt: string }>(
@@ -72,11 +72,8 @@ export async function POST(req: NextRequest) {
     );
     const latestTs = latestRes.rows[0]?.createdAt ? Date.parse(latestRes.rows[0].createdAt) : 0;
     if (latestTs && Date.now() - latestTs < RESEND_COOLDOWN_MS) {
-      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - latestTs)) / 1000);
-      return NextResponse.json(
-        { ok: false, error: `Please wait ${waitSec}s before requesting another verification email.` },
-        { status: 429 }
-      );
+      // A code was sent moments ago; don't send another, and answer exactly as for any address.
+      return genericSent;
     }
 
     const sent = await issueAndSendVerificationChallenge({
@@ -91,7 +88,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error: sent.error || "Unable to send verification email right now. Check SMTP configuration."
+          error: "Unable to send the verification email right now. Please try again shortly."
         },
         { status: 502 }
       );
@@ -103,9 +100,6 @@ export async function POST(req: NextRequest) {
       message: `A fresh verification code was sent to ${user.email}.`
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to resend verification email" },
-      { status: 500 }
-    );
+    return serverError("auth/resend-verification", err, "Failed to resend the verification email.");
   }
 }

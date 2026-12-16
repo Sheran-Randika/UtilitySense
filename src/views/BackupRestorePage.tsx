@@ -103,11 +103,11 @@ export function BackupRestorePage() {
     try {
       const res = await pushBundleToBackend();
       if (!res.ok) {
-        notify("Neon API unavailable", res.error ?? "Check DATABASE_URL configuration.", "error");
+        notify("Cloud backup failed", res.error ?? "Cloud sync is unavailable. Your data is safe on this device.", "error");
         return;
       }
       await checkBackendHealth(true);
-      notify("Saved to Neon", "All households, bills, appliances, meters & payments synced to Neon Postgres.");
+      notify("Saved to your cloud account", "Households, bills, appliances, meters and payments are backed up.");
     } finally {
       setSyncBusy(false);
     }
@@ -118,14 +118,14 @@ export function BackupRestorePage() {
     try {
       const res = await pullBundleFromBackend();
       if (!res.ok) {
-        notify("Neon restore failed", res.error ?? "Unable to load from Neon Postgres.", "error");
+        notify("Restore failed", res.error ?? "Unable to load your cloud backup.", "error");
         return;
       }
       if (!res.importedRecords) {
-        notify("Neon snapshot empty", "Save data to Neon first before restoring.", "info");
+        notify("No cloud backup yet", "Save your data to the cloud first, then you can restore it on any device.", "info");
         return;
       }
-      notify("Restored from Neon", `Loaded ${res.importedRecords} records from Neon Postgres.`);
+      notify("Restored from the cloud", `Loaded ${res.importedRecords} records from your cloud backup.`);
       router.push("/dashboard");
     } finally {
       setSyncBusy(false);
@@ -135,8 +135,8 @@ export function BackupRestorePage() {
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
       <PageHeader
-        title="Data Backup, Neon Sync & Restore"
-        subtitle="Your household workspace caches offline in IndexedDB and synchronizes directly with Neon PostgreSQL & Cloudinary."
+        title="Data Backup, Sync & Restore"
+        subtitle="Your household data is stored on this device for offline use and backed up securely to your account."
         actions={
           <Button size="sm" variant="outline" onClick={() => router.push("/pricing")}>
             <Crown className="h-4 w-4 text-amber-500" />
@@ -145,26 +145,25 @@ export function BackupRestorePage() {
         }
       />
 
-      {/* Neon PostgreSQL Persistence Card */}
+      {/* Cloud account sync */}
       <Card className="border-emerald-500/25">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Database className="h-5 w-5 text-emerald-600" /> Neon PostgreSQL & Cloudinary Sync
+                <Database className="h-5 w-5 text-emerald-600" /> Cloud account sync
               </CardTitle>
               <CardDescription>
-                Saves normalized PostgreSQL tables (<code>households</code>, <code>bills</code>, <code>appliances</code>,{" "}
-                <code>water_activities</code>, <code>meter_readings</code>, <code>payments</code>) in Neon, with
-                receipt images hosted on Cloudinary.
+                Backs up your households, bills, appliances, water activities, meter readings and payments to your
+                account, so you can restore them on another device. Bill and meter photos are stored privately.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <Badge variant={syncState.health?.ok ? "success" : "muted"}>
-                {syncState.health?.ok ? "Neon Connected" : "Neon Offline"}
+                {syncState.health?.ok ? "Cloud sync connected" : "Cloud sync offline"}
               </Badge>
-              <Badge variant={syncState.health?.cloudinaryConfigured ? "success" : "outline"}>
-                {syncState.health?.cloudinaryConfigured ? "Cloudinary Ready" : "Cloudinary Unset"}
+              <Badge variant={syncState.health?.attachmentsEnabled ? "success" : "outline"}>
+                {syncState.health?.attachmentsEnabled ? "Photo storage on" : "Photos stay on this device"}
               </Badge>
             </div>
           </div>
@@ -172,51 +171,26 @@ export function BackupRestorePage() {
         <CardContent className="space-y-3 text-xs sm:text-sm">
           {syncState.health?.ok ? (
             <>
-              <div className="rounded-xl border bg-muted/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span>
-                  Engine: <code>{syncState.health.version ?? "Neon PostgreSQL"}</code>
-                </span>
-                {syncState.lastSyncedAt && (
-                  <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                    Last synced: {syncState.lastSyncedAt.slice(0, 19).replace("T", " ")}
-                  </span>
-                )}
-              </div>
-
-              {syncState.health.counts && (
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
-                  {[
-                    ["Households", syncState.health.counts.households],
-                    ["Bills", syncState.health.counts.bills],
-                    ["Appliances", syncState.health.counts.appliances],
-                    ["Water Acts", syncState.health.counts.water_activities],
-                    ["Readings", syncState.health.counts.meter_readings]
-                  ].map(([lbl, val]) => (
-                    <div key={String(lbl)} className="rounded-xl border p-2 bg-card">
-                      <p className="text-[11px] text-muted-foreground">{lbl}</p>
-                      <p className="font-bold tabular-nums">{val ?? 0}</p>
-                    </div>
-                  ))}
+              {syncState.lastSyncedAt && (
+                <div className="rounded-xl border bg-muted/30 p-3 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                  Last synced: {syncState.lastSyncedAt.slice(0, 19).replace("T", " ")}
                 </div>
               )}
 
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={handleBackendPush} disabled={syncBusy}>
-                  <RefreshCw className="h-3.5 w-3.5" /> Save All to Neon Now
+                  <RefreshCw className="h-3.5 w-3.5" /> Back up now
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleBackendPull} disabled={syncBusy}>
-                  <Download className="h-3.5 w-3.5" /> Restore from Neon
+                  <Download className="h-3.5 w-3.5" /> Restore from cloud
                 </Button>
               </div>
             </>
           ) : (
             <div className="rounded-xl border bg-muted/30 p-3 space-y-2 text-xs text-muted-foreground">
-              <p>
-                Neon PostgreSQL API (<code>/api/health</code>) is unavailable or <code>DATABASE_URL</code> is not set in{" "}
-                <code>.env.local</code> / Vercel Environment Variables.
-              </p>
+              <p>Cloud sync is unavailable right now. Your data is safe on this device and will sync when the connection is back.</p>
               <Button size="sm" variant="outline" onClick={() => checkBackendHealth(true)}>
-                <RefreshCw className="h-3.5 w-3.5" /> Re-check Neon Connection
+                <RefreshCw className="h-3.5 w-3.5" /> Check again
               </Button>
             </div>
           )}

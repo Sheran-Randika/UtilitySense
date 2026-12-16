@@ -251,7 +251,7 @@ export function BillFormPage({ utilityType }: { utilityType: UtilityType }) {
         updatedAt: ts
       }
     ]);
-    notify(uploaded.storage === "cloudinary" ? "Uploaded to Cloudinary" : "Attached locally", file.name);
+    notify(uploaded.storage === "cloudinary" ? "Photo saved to your account" : "Attached on this device", file.name);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

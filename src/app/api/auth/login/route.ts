@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { isEmailConfigured } from "@/lib/mailer";
 import { ensureNeonSchema } from "@/lib/neon";
+import { clientIp, consumeRateLimits, resetRateLimits, serverError, tooManyRequests } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const pool = await ensureNeonSchema();
+    const emailKey = `login:email:${email}`;
+    const rate = await consumeRateLimits(pool, [
+      { key: `login:ip:${clientIp(req)}`, limit: 30, windowSec: 15 * 60 },
+      { key: emailKey, limit: 8, windowSec: 15 * 60 },
+    ]);
+    if (rate.limited) return tooManyRequests(rate.retryAfterSec);
+
     const res = await pool.query<{
       id: string;
       email: string;
@@ -69,7 +77,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const effectiveRole = resolveEffectiveRole(user.role, user.email);
+    await resetRateLimits(pool, [emailKey]);
+    const effectiveRole = resolveEffectiveRole(user.role, user.email, Boolean(user.emailVerified));
     const planTier = normalizePlanTier(user.planTier);
     const now = new Date().toISOString();
 
@@ -95,9 +104,6 @@ export async function POST(req: NextRequest) {
       }
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Sign in failed" },
-      { status: 500 }
-    );
+    return serverError("auth/login", err, "Sign in failed. Please try again.");
   }
 }

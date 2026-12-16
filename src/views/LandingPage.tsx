@@ -213,7 +213,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Are my bill photos or household account numbers uploaded anywhere?",
-    a: "Bill photos can stay local during Tesseract.js WASM OCR or optionally upload securely to Cloudinary. Structured household profiles, bills, appliances, and meter readings are cached locally in IndexedDB and synced to your authenticated Neon PostgreSQL database.",
+    a: "Bill scanning runs on your own device, so photos can stay local. If you choose to attach a photo, it is stored privately in your account. Your household profile, bills, appliances and meter readings are kept on your device and backed up securely to your signed-in account.",
   },
   {
     q: "Can I use UtilitySense completely offline on mobile or desktop?",
@@ -228,7 +228,13 @@ const FAQ_ITEMS = [
 export function LandingPage() {
   const router = useRouter();
   const { theme, setTheme, authSession } = useAppStore();
-  const isSignedIn = Boolean(authSession);
+  // This page is server-rendered for search engines. Values that only exist in the browser
+  // (saved session, theme, local storage) are applied after mount so the server HTML and the
+  // first client render match.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const isSignedIn = mounted && Boolean(authSession);
+  const shownTheme = mounted ? theme : "light";
 
   // Interactive Tariff Estimator state (starts clean at zero with live calculation)
   const [calcTab, setCalcTab] = React.useState<"electricity" | "water">(
@@ -249,13 +255,7 @@ export function LandingPage() {
   const [ocrText, setOcrText] = React.useState("");
 
   // Customer Priority Poll state
-  const [selectedPoll, setSelectedPoll] = React.useState<string | null>(() => {
-    try {
-      return localStorage.getItem("utilitysense_landing_poll");
-    } catch {
-      return null;
-    }
-  });
+  const [selectedPoll, setSelectedPoll] = React.useState<string | null>(null);
 
   // Customer Inquiry / Feedback Form state
   const [inqName, setInqName] = React.useState("");
@@ -269,14 +269,17 @@ export function LandingPage() {
   const [inqMessage, setInqMessage] = React.useState("");
   const [submittedInquiries, setSubmittedInquiries] = React.useState<
     SavedInquiry[]
-  >(() => {
+  >([]);
+
+  React.useEffect(() => {
     try {
+      setSelectedPoll(localStorage.getItem("utilitysense_landing_poll"));
       const raw = localStorage.getItem("utilitysense_landing_inquiries");
-      return raw ? (JSON.parse(raw) as SavedInquiry[]) : [];
+      if (raw) setSubmittedInquiries(JSON.parse(raw) as SavedInquiry[]);
     } catch {
-      return [];
+      // Storage unavailable (private mode): keep the defaults.
     }
-  });
+  }, []);
 
   // FAQ state
   const [openFaq, setOpenFaq] = React.useState<number | null>(0);
@@ -379,7 +382,7 @@ export function LandingPage() {
       "Inquiry Saved",
       syncRes.emailSent
         ? "Thank you! Your inquiry was saved and emailed to the UtilitySense support team."
-        : "Thank you! Your feedback summary is recorded and synced when Neon/SMTP is configured.",
+        : "Thank you! Your feedback has been saved.",
     );
   };
 
@@ -470,13 +473,13 @@ export function LandingPage() {
               size="icon"
               onClick={toggleTheme}
               aria-label={
-                theme === "dark"
+                shownTheme === "dark"
                   ? "Switch to light mode"
                   : "Switch to dark mode"
               }
               className="h-9 w-9 sm:h-10 sm:w-10"
             >
-              {theme === "dark" ? (
+              {shownTheme === "dark" ? (
                 <Sun className="h-4 w-4" />
               ) : (
                 <Moon className="h-4 w-4" />
@@ -1277,8 +1280,8 @@ export function LandingPage() {
                   />
                   <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    Private by design: image OCR (Tesseract.js WASM) and text
-                    parsing run strictly inside your browser.
+                    Private by design: bill scanning and text reading run
+                    entirely inside your browser.
                   </p>
                 </CardContent>
               </Card>
@@ -1420,7 +1423,7 @@ export function LandingPage() {
                 icon: ScanLine,
                 tone: "text-emerald-600 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300",
                 title: "Local OCR Bill & Meter Capture",
-                desc: "Photograph paper bills or utility meter dials, extract figures locally via Tesseract.js WASM, review cleanly, and attach up to 5 MB receipts offline.",
+                desc: "Photograph paper bills or meter dials, read the figures on your device, review them, and attach receipts up to 5 MB.",
               },
               {
                 icon: Cpu,
@@ -1449,8 +1452,8 @@ export function LandingPage() {
               {
                 icon: Languages,
                 tone: "text-sky-600 bg-sky-100 dark:bg-sky-950/70 dark:text-sky-300",
-                title: "Offline PWA · Multi-Language · Neon Sync",
-                desc: "Ready for English, Sinhala, and Tamil, light/dark themes, CSV/PDF reports, JSON backups, Cloudinary bill photos, and authenticated Neon PostgreSQL persistence.",
+                title: "Offline App · Multi-Language · Cloud Backup",
+                desc: "Ready for English, Sinhala and Tamil, light and dark themes, CSV/PDF reports, JSON backups, private bill photos and secure backup to your account.",
               },
             ].map((feat) => {
               const Icon = feat.icon;

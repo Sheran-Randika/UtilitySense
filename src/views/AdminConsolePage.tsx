@@ -856,7 +856,7 @@ export function AdminConsolePage() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">
-                  Neon Database Process Telemetry
+                  Database telemetry
                 </CardTitle>
                 <CardDescription>
                   Aggregate records synced across all active UtilitySense

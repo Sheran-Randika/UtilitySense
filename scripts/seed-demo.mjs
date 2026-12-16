@@ -31,7 +31,9 @@ function loadEnvFiles() {
 loadEnvFiles();
 
 const DEMO_EMAIL = "demo@utilitysense.lk";
-const DEMO_PASSWORD = "Demo@1234";
+// Passwords are never hard-coded: set them in .env.local (or the shell) before seeding.
+const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD?.trim() || "";
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD?.trim() || "";
 const DEMO_DISPLAY_NAME = "Kasun Perera (Demo)";
 const DEMO_USER_ID = "usr_demo_utilitysense";
 
@@ -1471,6 +1473,13 @@ async function insertBatch(client, tableName, columns, rows) {
 }
 
 async function main() {
+  if (DEMO_PASSWORD.length < 10 || ADMIN_PASSWORD.length < 14) {
+    console.error(
+      "Set SEED_DEMO_PASSWORD (10+ characters) and SEED_ADMIN_PASSWORD (14+ characters) before seeding.\n" +
+        "Use strong, unique values; the superadmin account controls every user and plan."
+    );
+    process.exit(1);
+  }
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
     console.error("DATABASE_URL is missing in .env.local.");
@@ -1513,7 +1522,7 @@ async function main() {
 
     // Seed Superadmin + Sample Paid Customer + Sample Pending Upgrade Customer
     const adminSalt = crypto.randomBytes(16).toString("hex");
-    const adminHash = hashPassword("Admin@1234", adminSalt);
+    const adminHash = hashPassword(ADMIN_PASSWORD, adminSalt);
     await client.query("DELETE FROM users WHERE email = 'superadmin@utilitysense.lk' AND id <> 'usr_superadmin_1'");
     await client.query(
       `INSERT INTO users (id, email, display_name, password_hash, password_salt, role, plan_tier, approval_status, email_verified, email_verified_at, created_at, updated_at)
@@ -1593,8 +1602,8 @@ async function main() {
     await insertBatch(
       client,
       "households",
-      ["id", "name", "country_code", "currency", "currency_symbol", "timezone", "house_type", "room_count", "occupants_count", "billing_cycle_start_day", "created_at", "updated_at"],
-      d.households.map((h) => [h.id, h.name, h.countryCode, h.currency, h.currencySymbol, h.timezone, h.houseType, h.roomCount, h.occupantsCount, h.billingCycleStartDay, h.createdAt, h.updatedAt])
+      ["id", "name", "country_code", "currency", "currency_symbol", "timezone", "house_type", "room_count", "occupants_count", "billing_cycle_start_day", "owner_user_id", "created_at", "updated_at"],
+      d.households.map((h) => [h.id, h.name, h.countryCode, h.currency, h.currencySymbol, h.timezone, h.houseType, h.roomCount, h.occupantsCount, h.billingCycleStartDay, DEMO_USER_ID, h.createdAt, h.updatedAt])
     );
 
     await insertBatch(
@@ -1751,8 +1760,8 @@ async function main() {
     await client.query("COMMIT");
 
     console.log("Demo & Superadmin accounts ready in Neon PostgreSQL:");
-    console.log(`  User Demo:   ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
-    console.log(`  Superadmin:  superadmin@utilitysense.lk / Admin@1234`);
+    console.log(`  User Demo:   ${DEMO_EMAIL} (password from SEED_DEMO_PASSWORD)`);
+    console.log("  Superadmin:  superadmin@utilitysense.lk (password from SEED_ADMIN_PASSWORD)");
     console.log(
       `  Records:  ${d.households.length} households, ${d.householdMembers.length} members, ${d.rooms.length} rooms, ${d.utilityAccounts.length} accounts, ${d.meters.length} meters, ${d.meterReadings.length} readings, ${d.bills.length} bills, ${d.payments.length} payments, ${d.appliances.length} appliances, ${d.waterActivities.length} water activities, ${d.budgets.length} budgets, ${d.consumptionEvents.length} events, ${d.leakTests.length} leak tests, ${d.simulationScenarios.length} simulator scenario`
     );

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSuperadmin } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -76,10 +77,7 @@ export async function POST(req: NextRequest) {
       });
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);
-      return NextResponse.json(
-        { ok: false, error: err instanceof Error ? err.message : "Failed to process upgrade approval" },
-        { status: 500 }
-      );
+      return serverError("admin/requests", err, "Failed to process upgrade approval");
     } finally {
       client.release();
     }

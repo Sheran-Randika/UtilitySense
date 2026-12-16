@@ -1,23 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import { WorkspaceShell } from "./WorkspaceShell";
 
-import React from "react";
-import { RequireAuth } from "@/components/providers/AppBootProvider";
-import { AppLayout } from "@/layouts/AppLayout";
+/** Signed-in app pages hold private household data: keep them out of search results. */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <RequireAuth>
-      <AppLayout>
-        <React.Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Loading page...
-            </div>
-          }
-        >
-          {children}
-        </React.Suspense>
-      </AppLayout>
-    </RequireAuth>
-  );
+  return <WorkspaceShell>{children}</WorkspaceShell>;
 }

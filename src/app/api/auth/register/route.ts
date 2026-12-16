@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createUserSession, hashPassword, isSuperadminEmail } from "@/lib/auth";
+import { createUserSession, hashPassword } from "@/lib/auth";
 import { getAppBaseUrl, isEmailConfigured } from "@/lib/mailer";
 import { ensureNeonSchema } from "@/lib/neon";
 import { issueAndSendVerificationChallenge } from "@/lib/verification";
+import { clientIp, consumeRateLimits, serverError, tooManyRequests } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -17,15 +18,25 @@ export async function POST(req: NextRequest) {
   const displayName = String(body.displayName ?? "").trim();
   const password = String(body.password ?? "");
 
-  if (!email || !email.includes("@") || !displayName || password.length < 6) {
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    email.length > 254 ||
+    !displayName ||
+    displayName.length > 120 ||
+    password.length < 8 ||
+    password.length > 200
+  ) {
     return NextResponse.json(
-      { ok: false, error: "Valid email, display name, and password (6+ characters) are required." },
+      { ok: false, error: "Valid email, display name, and password (8+ characters) are required." },
       { status: 400 }
     );
   }
 
   try {
     const pool = await ensureNeonSchema();
+    const rate = await consumeRateLimits(pool, [{ key: `register:ip:${clientIp(req)}`, limit: 10, windowSec: 60 * 60 }]);
+    if (rate.limited) return tooManyRequests(rate.retryAfterSec);
+
     const existingRes = await pool.query<{ emailVerified: boolean }>(
       `SELECT COALESCE(email_verified, FALSE) AS "emailVerified" FROM users WHERE email = $1`,
       [email]
@@ -52,9 +63,9 @@ export async function POST(req: NextRequest) {
     const userId = `usr_${crypto.randomUUID()}`;
     const salt = crypto.randomBytes(16).toString("hex");
     const pwHash = hashPassword(password, salt);
-    const isAdmin = isSuperadminEmail(email);
-    const role = isAdmin ? "superadmin" : "user";
-    const planTier = isAdmin ? "family_pro" : "free";
+    // Never grant admin at sign-up: an allow-listed address is elevated only after it is verified.
+    const role = "user";
+    const planTier = "free";
     const approvalStatus = "approved";
     const requireVerify = isEmailConfigured();
 
@@ -91,7 +102,6 @@ export async function POST(req: NextRequest) {
         requiresVerification: true,
         email,
         emailSent: sent.emailSent,
-        warning: sent.emailSent ? undefined : sent.error,
         message: sent.emailSent
           ? `Verification email sent to ${email}. Enter your 6-digit code or click the link in your inbox.`
           : "Account created, but email delivery failed. Click Resend Verification Email."
@@ -122,9 +132,6 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Registration failed" },
-      { status: 500 }
-    );
+    return serverError("auth/register", err, "Registration failed. Please try again.");
   }
 }

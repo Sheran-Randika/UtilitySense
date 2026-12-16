@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { Pool, PoolClient } from "@neondatabase/serverless";
 import { NextResponse, type NextRequest } from "next/server";
+import { isEmailConfigured } from "@/lib/mailer";
 import { ensureNeonSchema } from "@/lib/neon";
 
 export type UserRole = "user" | "superadmin";
@@ -82,8 +83,18 @@ export function parsePermissionsJson(raw: string | undefined | null): UserPermis
   }
 }
 
-export function resolveEffectiveRole(dbRole: string | undefined | null, email: string): UserRole {
-  if (dbRole === "superadmin" || isSuperadminEmail(email)) return "superadmin";
+/**
+ * The database role is authoritative. The SUPERADMIN_EMAIL allow-list only elevates an account
+ * whose ownership of that address was proven by email verification; without SMTP nobody can
+ * prove it, so the allow-list is ignored (otherwise anyone could register that address).
+ */
+export function resolveEffectiveRole(
+  dbRole: string | undefined | null,
+  email: string,
+  emailVerified: boolean
+): UserRole {
+  if (dbRole === "superadmin") return "superadmin";
+  if (emailVerified && isEmailConfigured() && isSuperadminEmail(email)) return "superadmin";
   return "user";
 }
 
@@ -141,7 +152,7 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<Authentica
     id: row.id,
     email: row.email,
     displayName: row.displayName,
-    role: resolveEffectiveRole(row.role, row.email),
+    role: resolveEffectiveRole(row.role, row.email, Boolean(row.emailVerified)),
     planTier: normalizePlanTier(row.planTier),
     approvalStatus,
     emailVerified: Boolean(row.emailVerified),

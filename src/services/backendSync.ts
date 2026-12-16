@@ -6,11 +6,8 @@ import type { ExportBundle } from "@/types/models";
 
 export interface BackendHealthInfo {
   ok: boolean;
-  engine?: string;
-  version?: string;
-  database?: string;
-  cloudinaryConfigured?: boolean;
-  counts?: Record<string, number>;
+  /** Bill and meter photo storage is available on the server */
+  attachmentsEnabled?: boolean;
   error?: string;
 }
 
@@ -99,21 +96,16 @@ export async function checkBackendHealth(force = false): Promise<BackendHealthIn
     if (!ok || json.ok !== true) {
       backendReachable = false;
       writeCachedOffline(true);
-      const errMsg = String(json.error ?? "Neon database not configured or unreachable");
+      const errMsg = String(json.error ?? "Cloud sync is unavailable.");
       emitState({
         status: "offline",
-        health: {
-          ok: false,
-          engine: "neon",
-          cloudinaryConfigured: Boolean(json.cloudinaryConfigured),
-          error: errMsg
-        }
+        health: { ok: false, attachmentsEnabled: Boolean(json.attachmentsEnabled), error: errMsg }
       });
-      return { ok: false, cloudinaryConfigured: Boolean(json.cloudinaryConfigured), error: errMsg };
+      return { ok: false, attachmentsEnabled: Boolean(json.attachmentsEnabled), error: errMsg };
     }
     backendReachable = true;
     writeCachedOffline(false);
-    const health = json as unknown as BackendHealthInfo;
+    const health: BackendHealthInfo = { ok: true, attachmentsEnabled: Boolean(json.attachmentsEnabled) };
     emitState({ status: currentState.lastSyncedAt ? "synced" : "idle", health });
     return health;
   } catch {
@@ -144,7 +136,6 @@ function compactBundleForCloudSync(bundle: ExportBundle): ExportBundle {
 export async function pushBundleToBackend(): Promise<{
   ok: boolean;
   syncedAt?: string;
-  counts?: Record<string, number>;
   error?: string;
 }> {
   try {
@@ -162,22 +153,21 @@ export async function pushBundleToBackend(): Promise<{
     );
 
     if (!ok || json.ok !== true) {
-      const errMsg = String(json.error ?? "Neon API unavailable");
+      const errMsg = String(json.error ?? "Cloud sync is unavailable.");
       emitState({ status: "offline", message: errMsg });
       return { ok: false, error: errMsg };
     }
 
     const syncedAt = String(json.syncedAt ?? new Date().toISOString());
-    const counts = (json.counts ?? {}) as Record<string, number>;
     emitState({
       status: "synced",
       lastSyncedAt: syncedAt,
-      health: currentState.health ? { ...currentState.health, ok: true, counts } : undefined,
-      message: "Saved to Neon PostgreSQL database"
+      health: currentState.health ? { ...currentState.health, ok: true } : undefined,
+      message: "Saved to your cloud account"
     });
-    return { ok: true, syncedAt, counts };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Backend offline";
+    return { ok: true, syncedAt };
+  } catch {
+    const msg = "Cloud sync is unavailable. Your data is safe on this device.";
     emitState({ status: "offline", message: msg });
     return { ok: false, error: msg };
   }
@@ -196,7 +186,7 @@ export async function pullBundleFromBackend(): Promise<{
       10000
     );
     if (!ok || json.ok !== true) {
-      return { ok: false, error: String(json.error ?? "Unable to read from Neon database") };
+      return { ok: false, error: String(json.error ?? "Unable to load your cloud backup.") };
     }
     const bundle = json.bundle as ExportBundle | null;
     if (!bundle) {
@@ -219,7 +209,7 @@ export async function pullBundleFromBackend(): Promise<{
       suppressAutoPush = false;
     }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to reach Neon backend" };
+    return { ok: false, error: "Unable to reach cloud sync. Check your connection." };
   }
 }
 

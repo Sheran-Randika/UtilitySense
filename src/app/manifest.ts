@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "UtilitySense - Smart Home Utility Manager",
+    name: "UtilitySense – Electricity & Water Investigation",
     short_name: "UtilitySense",
     description:
-      "Track electricity & water bills, meters, appliances, forecasts, and tariff simulations.",
+      "Find out where your electricity and water go, and why your CEB, LECO or NWSDB bill went up.",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

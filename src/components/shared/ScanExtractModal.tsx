@@ -172,7 +172,7 @@ export function BillScanDialog({
                 onChange={handleImageUpload}
               />
               <p className="text-[11px] text-muted-foreground">
-                Note: First-time Tesseract OCR initialization fetches the English recognition pack (~10 MB) if not yet cached. When offline without cached OCR data, switch to Paste E-Bill Text or enter manually.
+                Note: First-time scanning downloads the English recognition pack (~10 MB) if not yet cached. When offline without cached OCR data, switch to Paste E-Bill Text or enter manually.
               </p>
             </div>
 

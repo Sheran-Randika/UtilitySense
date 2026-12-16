@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,10 +27,7 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json({ ok: true, requests: res.rows });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to load upgrade requests" },
-      { status: 500 }
-    );
+    return serverError("plans/request", err, "Failed to load upgrade requests");
   }
 }
 
@@ -119,9 +117,6 @@ export async function POST(req: NextRequest) {
       }
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to submit upgrade request" },
-      { status: 500 }
-    );
+    return serverError("plans/request", err, "Failed to submit upgrade request");
   }
 }

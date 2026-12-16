@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSuperadmin } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -99,9 +100,6 @@ export async function POST(req: NextRequest) {
       }
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to update user" },
-      { status: 500 }
-    );
+    return serverError("admin/users", err, "Failed to update user");
   }
 }

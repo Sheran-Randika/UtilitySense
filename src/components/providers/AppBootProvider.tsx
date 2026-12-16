@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ensureSystemSeeded } from "@/database/seed";
 import {
   hydrateFromBackendIfLocalEmpty,
@@ -17,6 +17,10 @@ import { PricingPage } from "@/views/PricingPage";
 export function AppBootProvider({ children }: { children: React.ReactNode }) {
   const { theme, setIsOffline } = useAppStore();
   const [seeded, setSeeded] = React.useState(false);
+  // The public landing page needs no local database, so it renders immediately (and on the
+  // server), which keeps its content visible to search engines and link previews.
+  const pathname = usePathname();
+  const isPublicLanding = pathname === "/";
 
   React.useEffect(() => {
     ensureSystemSeeded()
@@ -53,7 +57,7 @@ export function AppBootProvider({ children }: { children: React.ReactNode }) {
     };
   }, [setIsOffline]);
 
-  if (!seeded) {
+  if (!seeded && !isPublicLanding) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background text-foreground text-sm">
         Initializing local utility engine...

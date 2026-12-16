@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { SITE_URL } from "@/lib/site";
 
 function cleanEnv(value: string | undefined): string {
   return String(value ?? "")
@@ -40,6 +41,10 @@ export function getAppBaseUrl(req?: {
 }): string {
   const explicit = cleanEnv(process.env.NEXT_PUBLIC_APP_URL);
   if (explicit) return explicit.replace(/\/+$/, "");
+
+  // In production, links in emails always use the configured public URL, never request headers,
+  // so a forged Host header can't make a verification email point somewhere else.
+  if (process.env.VERCEL_ENV === "production") return SITE_URL;
 
   const origin = req?.nextUrl?.origin;
   if (origin && origin !== "null") return origin.replace(/\/+$/, "");
@@ -93,6 +98,7 @@ export async function verifyEmailTransport(): Promise<{ ok: boolean; error?: str
     await transporter.verify();
     return { ok: true };
   } catch (err) {
+    console.error("[mailer] SMTP verify failed:", err);
     return { ok: false, error: err instanceof Error ? err.message : "SMTP verify failed" };
   }
 }
@@ -172,6 +178,7 @@ export async function sendVerificationEmail(params: {
     });
     return { ok: true, messageId: info.messageId };
   } catch (err) {
+    console.error("[mailer] Failed to send verification email:", err);
     return { ok: false, error: err instanceof Error ? err.message : "Failed to send verification email" };
   }
 }
@@ -251,6 +258,7 @@ export async function sendInquiryNotificationEmail(params: {
     });
     return { ok: true, messageId: info.messageId };
   } catch (err) {
+    console.error("[mailer] Failed to send inquiry email:", err);
     return { ok: false, error: err instanceof Error ? err.message : "Failed to send inquiry email" };
   }
 }

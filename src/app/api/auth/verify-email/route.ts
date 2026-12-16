@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { ensureNeonSchema } from "@/lib/neon";
 import { hashVerificationCode } from "@/lib/verification";
+import { clientIp, consumeRateLimits, serverError, tooManyRequests } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const pool = await ensureNeonSchema();
+    // A 6-digit code has a million values: cap guesses per address and per IP.
+    const rate = await consumeRateLimits(pool, [
+      { key: `verify:ip:${clientIp(req)}`, limit: 30, windowSec: 15 * 60 },
+      ...(rawLinkToken ? [] : [{ key: `verify:email:${email}`, limit: 6, windowSec: 15 * 60 }]),
+    ]);
+    if (rate.limited) return tooManyRequests(rate.retryAfterSec);
+
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -142,7 +150,7 @@ export async function POST(req: NextRequest) {
           id: user.id,
           email: user.email,
           displayName: user.displayName,
-          role: resolveEffectiveRole(user.role, user.email),
+          role: resolveEffectiveRole(user.role, user.email, true),
           planTier: normalizePlanTier(user.planTier),
           approvalStatus,
           emailVerified: true,
@@ -156,9 +164,6 @@ export async function POST(req: NextRequest) {
       client.release();
     }
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Verification failed" },
-      { status: 500 }
-    );
+    return serverError("auth/verify-email", err, "Verification failed. Please try again.");
   }
 }

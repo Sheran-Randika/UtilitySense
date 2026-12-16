@@ -458,7 +458,7 @@ async function onboard(page) {
   await page.goto(`${BASE}/login?tab=register`);
   await page.getByLabel("Full Name *").fill("Demo User");
   await page.getByLabel("Email *").fill(DEMO_EMAIL);
-  await page.getByLabel(/Password \(min 6 chars\)/i).fill("Password123!");
+  await page.getByLabel(/Password \(min 8 chars\)/i).fill("Password123!");
   await page.getByRole("button", { name: /Create Account & Enter/i }).click();
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel("Household Name *").fill("Demo Home");

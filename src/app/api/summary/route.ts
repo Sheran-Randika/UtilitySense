@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ensureNeonSchema, getLiveCounts } from "@/lib/neon";
+import { serverError } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,9 +26,6 @@ export async function GET(req: NextRequest) {
       lastSnapshot: bundleRes.rows[0] ?? null
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to inspect summary" },
-      { status: 500 }
-    );
+    return serverError("summary", err, "Failed to inspect summary");
   }
 }
